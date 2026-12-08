@@ -1,0 +1,43 @@
+name: 이슈 생성 시 브랜치 자동 생성
+on:
+  issues:
+    types: [opened]
+env:
+  LC_ALL: C.UTF-8
+  ISSUE_NUMBER: ${{ github.event.issue.number }}
+  ISSUE_TITLE: ${{ github.event.issue.title }}
+
+
+jobs:
+  create-branch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 저장소 체크아웃
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.TOKEN }}
+          ref: develop
+
+      - name: 브랜치 생성 및 푸시
+        run: |
+          if [[ "$ISSUE_TITLE" =~ ^\[([a-zA-Z]+)\][[:space:]]*(.*)$ ]]; then
+            TYPE="${BASH_REMATCH[1],,}"
+            TITLE="${BASH_REMATCH[2]}"
+          else
+            echo "🔴 제목이 [타입] 형식이 아니라서 브랜치를 생성하지 않습니다."
+            exit 0
+          fi
+          case "$TYPE" in
+            feat|fix|refactor|test|docs|chore) ;;
+            *) echo "🟠 모르는 타입: $TYPE"; exit 0 ;;
+          esac
+
+          CLEAN="${TITLE// /-}"
+          CLEAN="${CLEAN//[^a-zA-Z0-9가-힣_-]/}"
+          CLEAN="${CLEAN:0:60}"
+
+          BRANCH_NAME="${TYPE}/${ISSUE_NUMBER}-${CLEAN}"
+
+          git checkout -b "$BRANCH_NAME"
+          git push origin "$BRANCH_NAME"
+

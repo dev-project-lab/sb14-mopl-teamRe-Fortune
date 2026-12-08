@@ -1,0 +1,19 @@
+name: main PR 출처 검사
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  main-pr-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - name: develop에서 온 PR인지 확인
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          if [[ "$HEAD_REF" != "develop" ]]; then
+            echo "🔴 main에는 develop 브랜치에서만 PR을 올릴 수 있어요. (현재: $HEAD_REF)"
+          exit 1
+          fi
+          echo "🟢 develop → main PR 확인 완료"

@@ -1,0 +1,21 @@
+name: 브랜치 이름 검사
+
+on:
+  pull_request:
+    branches: [develop]
+
+jobs:
+  branch-name-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 브랜치 이름 형식 확인
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          PATTERN='^(feat|fix|refactor|test|docs|chore)/[0-9]+-.+$'
+          if [[ ! "$HEAD_REF" =~ $PATTERN ]]; then
+            echo "🔴 브랜치 이름이 규칙에 맞지 않습니다: $HEAD_REF"
+            echo "   형식: 타입/이슈번호-제목 (예: feat/12-로그인-구현)"
+            exit 1
+          fi
+          echo "🟢 브랜치 이름 확인 완료: $HEAD_REF"
