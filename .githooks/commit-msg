@@ -1,0 +1,21 @@
+#!/bin/sh
+# 커밋 메시지 첫 줄이 "Gitmoji타입: 설명" 형식인지 검사
+msg=$(head -n1 "$1")
+
+case "$msg" in
+  Merge*|Revert*) exit 0 ;;   # Git이 자동으로 생성하는 메시지는 통과
+esac
+
+if ! echo "$msg" | grep -Eq '^[^[:alnum:][:space:]]+(feat|fix|refactor|test|docs|chore)(\([a-z0-9-]+\))?: .+'; then
+  echo "❌ 커밋 메시지 규칙 위반: $msg"
+  echo "형식: Gitmoji타입(scope): 설명"
+  echo "타입: feat fix refactor test docs chore"
+  echo "사용 예시:"
+  echo "✨feat: 지수 정보 생성 API 추가"
+  echo "🐛fix: 지수 데이터 중복 저장 오류 수정"
+  echo "♻️refactor: 동기화 서비스 로직 분리"
+  echo "🧪test: 지수 계산 로직 단위 테스트 추가"
+  echo "📝docs: README 실행 방법 추가"
+  echo "🔧chore: build.gradle 의존성 정리"
+  exit 1
+fi

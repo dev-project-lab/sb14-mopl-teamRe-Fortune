@@ -90,3 +90,9 @@ checkstyle {
 tasks.named('test') {
     useJUnitPlatform()
 }
+
+
+// Gradle 실행 시 Git 훅 경로를 커스텀 경로로 지정하여 프로젝트 공통 훅을 사용
+if (file('.git').exists()) {
+    providers.exec { commandLine 'git', 'config', 'core.hooksPath', '.githooks' }.result.get()
+}
