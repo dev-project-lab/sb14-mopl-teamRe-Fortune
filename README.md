@@ -1,0 +1,39 @@
+# MOPL 백엔드
+
+Java 17 · Spring Boot 4.2 · Gradle Wrapper · PostgreSQL 15 · Redis 7
+
+현재는 웹 앱 기동, 요청 로깅, 데이터 연결과 빌드를 검증할 수 있습니다. 도메인 기능은 아직 구현 전입니다.
+
+## 처음 실행하기
+
+JDK 17과 Docker Compose v2 이상을 준비합니다. 저장소 루트에서 실행하세요. Windows에서는 Git Bash를 사용할 수 있습니다.
+
+```sh
+java -version
+docker compose version
+git config --local core.hooksPath .githooks
+docker compose up -d --wait
+./gradlew clean build
+./gradlew bootRun --args='--spring.profiles.active=local'
+```
+
+다른 터미널에서 `curl -fsS http://localhost:8080/actuator/health`를 실행해 `"status":"UP"`을 확인합니다. 앱은 Ctrl+C로 종료하고 DB와 Redis는 `docker compose down`으로 중지합니다. PostgreSQL 데이터는 볼륨에 남습니다.
+
+| 용도 | PostgreSQL | Redis |
+| --- | --- | --- |
+| local | 127.0.0.1:15432 / mopl / public | 127.0.0.1:16379 / 0 |
+| Gradle test | 같은 DB의 mopl_test 스키마 | 같은 Redis의 15 |
+
+로컬 전용 계정은 [Compose 설정](compose.yaml)에 있습니다. 별도 .env는 필요 없습니다. IDE에서 테스트를 직접 실행하면 test 프로필을 지정하세요. 외부 DB 환경 변수가 프로필 값을 덮어쓸 수 있으므로 개발 전용 환경에서 실행하세요.
+
+## 팀 작업
+
+- [기여 가이드](CONTRIBUTING.md)에서 이슈, 커밋, PR 순서를 확인합니다.
+- [개발 문서 작성 가이드](docs/design.md)에서 요구사항, API, 데이터 모델, 설계 결정 양식을 복사합니다.
+- [저장소 운영 가이드](docs/operations.md)에서 초기 설정, 필수 검사 후보와 배포 전 논의 항목을 확인합니다.
+
+## 실행이 막히면
+
+- 포트 충돌은 `docker compose ps`와 기존 컨테이너를 확인합니다. DB와 Redis 포트를 바꾸면 local과 test 설정도 함께 수정합니다.
+- DB 기동 오류는 `docker compose logs postgres redis`, 앱 오류는 `logs/app.log`에서 확인합니다. 로그 원문에 포함된 인증 정보나 개인정보를 공개 이슈에 올리지 마세요.
+- 테스트 결과는 `build/reports/tests/test/index.html`, 스타일 위반은 `build/reports/checkstyle/`에서 확인합니다.

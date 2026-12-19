@@ -1,0 +1,43 @@
+name: Build and deliver
+on:
+  pull_request:
+    branches: [develop, main]
+    types: [opened, synchronize, reopened, edited]
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - run: docker compose up -d --wait --wait-timeout 90
+      - run: ./gradlew --no-daemon clean build
+      - run: scripts/smoke-test.sh
+      - name: 실행 파일과 체크섬 준비
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        working-directory: build/libs
+        run: sha256sum mopl.jar > mopl.jar.sha256
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: mopl-${{ github.sha }}
+          path: |
+            build/libs/mopl.jar
+            build/libs/mopl.jar.sha256
+          if-no-files-found: error
+          retention-days: 14
+      - if: always()
+        run: docker compose down

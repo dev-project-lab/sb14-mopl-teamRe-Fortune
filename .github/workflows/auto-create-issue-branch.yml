@@ -2,6 +2,8 @@ name: 이슈 생성 시 브랜치 자동 생성
 on:
   issues:
     types: [opened]
+permissions:
+  contents: write
 env:
   LC_ALL: C.UTF-8
   ISSUE_NUMBER: ${{ github.event.issue.number }}
@@ -10,12 +12,12 @@ env:
 
 jobs:
   create-branch:
+    if: contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association)
     runs-on: ubuntu-latest
     steps:
       - name: 저장소 체크아웃
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
-          token: ${{ secrets.TOKEN }}
           ref: develop
 
       - name: 브랜치 생성 및 푸시
@@ -36,8 +38,8 @@ jobs:
           CLEAN="${CLEAN//[^a-zA-Z0-9가-힣_-]/}"
           CLEAN="${CLEAN:0:60}"
 
+          CLEAN=${CLEAN:-issue}
           BRANCH_NAME="${TYPE}/${ISSUE_NUMBER}-${CLEAN}"
 
-          git checkout -b "$BRANCH_NAME"
-          git push origin "$BRANCH_NAME"
+          git push origin "HEAD:refs/heads/$BRANCH_NAME"
 

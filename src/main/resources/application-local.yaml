@@ -1,0 +1,9 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://127.0.0.1:15432/mopl
+    username: mopl
+    password: mopl_local
+  data:
+    redis:
+      host: 127.0.0.1
+      port: 16379
