@@ -2,17 +2,24 @@
 
 ## 최초 설정
 
-1. GitHub CLI로 로그인한 뒤 `scripts/setup-github.sh`를 실행해 누락된 develop과 라벨을 확인합니다. 관리자가 `scripts/setup-github.sh --apply`를 실행하면 없는 항목만 생성합니다.
+1. GitHub CLI로 로그인한 뒤 `scripts/setup-github.sh`를 실행해 누락된 `develop` 브랜치, 라벨, 브랜치 보호 Ruleset(`protect-develop`, `protect-main`)을 확인합니다. 관리자가 `scripts/setup-github.sh --apply`를 실행하면 없는 항목만 생성합니다.
 2. 초기 설정 PR을 develop에 병합한 후 develop → main PR을 엽니다. 이슈 양식과 이슈 생성 워크플로는 기본 브랜치 main에 반영된 뒤 확인합니다. 기존 main의 자동 생성 작업은 별도 TOKEN을 참조합니다. 새 버전은 기본 GitHub 토큰과 contents 쓰기 권한을 사용합니다.
 3. 팀원이 실제 작업 이슈를 열어 라벨과 브랜치 생성을 확인합니다. 자동 생성은 OWNER, MEMBER, COLLABORATOR에 한정합니다.
-4. 아래 검사들이 실제로 실행된 후 Settings → Rules → Rulesets에서 대상 브랜치별로 PR 필수, 강제 푸시 및 삭제 제한을 검토합니다. 승인 인원과 예외 권한은 팀 합의 후 적용합니다.
+4. 브랜치 보호 Ruleset은 `develop`/`main` 모두 삭제·강제 푸시 금지, PR + 1명 승인, 아래 필수 검사 통과를 요구하며 저장소 관리자(Admin)에게 예외 권한이 부여됩니다.
 
-| 대상 | 필수 검사 후보 |
+| 대상 | 필수 검사 |
 | --- | --- |
-| develop | branch-name-check, commit-lint, build |
-| main | main-only-from-develop, build |
+| develop | `branch-name-check`, `commit-lint`, `build` |
+| main | `main-only-from-develop`, `build` |
 
-issue-notice는 이슈 연결 안내용입니다. 필수 검사에서 제외합니다.
+`issue-notice`는 이슈 연결 안내용이며 필수 검사에서 제외합니다.
+
+## CI · 품질 리포트 · 외부 연동
+
+- **스마트 빌드([build.yml](../.github/workflows/build.yml))**: PR에서 `docs/**`, `*.md`, 이슈/PR 템플릿, `.coderabbit.yaml`, `discord-notify.yml`만 바뀐 경우 Docker·Gradle 빌드를 생략하고 즉시 통과 처리합니다.
+- **PR 테스트·품질 댓글([ci-report.mjs](../scripts/ci-report.mjs))**: PR마다 JUnit 테스트 결과, Checkstyle 위반 내역, JaCoCo 라인/브랜치 커버리지를 하나의 댓글로 갱신합니다. 커버리지(권장 80%)는 참고용이며 빌드를 차단하지 않습니다.
+- **AI 코드 리뷰([.coderabbit.yaml](../.coderabbit.yaml))**: `develop` 대상 PR에 한국어 자동 리뷰를 수행합니다. GitHub 저장소 관리자가 [CodeRabbit GitHub App](https://github.com/apps/coderabbitai)을 저장소에 설치하면 바로 동작합니다.
+- **Discord 알림([discord-notify.yml](../.github/workflows/discord-notify.yml))**: PR 오픈(Draft 제외)·리뷰 승인/수정 요청·머지 시 Discord 채널로 알림을 보냅니다. GitHub 저장소 `Settings → Secrets and variables → Actions`에 `DISCORD_WEBHOOK_URL` 시크릿을 등록하면 활성화되며, 미등록 시 오류 없이 건너뜁니다.
 
 ## 빌드와 인수 확인
 

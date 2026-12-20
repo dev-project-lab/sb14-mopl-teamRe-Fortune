@@ -24,7 +24,9 @@ docker compose up -d --wait
 | local | 127.0.0.1:15432 / mopl / public | 127.0.0.1:16379 / 0 |
 | Gradle test | 같은 DB의 mopl_test 스키마 | 같은 Redis의 15 |
 
-로컬 전용 계정은 [Compose 설정](compose.yaml)에 있습니다. 별도 .env는 필요 없습니다. IDE에서 테스트를 직접 실행하면 test 프로필을 지정하세요. 외부 DB 환경 변수가 프로필 값을 덮어쓸 수 있으므로 개발 전용 환경에서 실행하세요.
+로컬 전용 계정은 [Compose 설정](compose.yaml)에 있습니다. `local` 프로필로 `bootRun`을 실행하면 `spring-boot-docker-compose`가 PostgreSQL·Redis 컨테이너를 자동으로 시작합니다(`start_only` 정책이라 앱 종료 시 컨테이너는 유지됩니다). `./gradlew clean build`로 테스트를 돌릴 때만 먼저 `docker compose up -d --wait`를 실행하세요.
+
+외부 키(JWT, 소셜 로그인, 메일 등)나 포트 변경이 필요하면 [.env.example](.env.example)을 `.env`로 복사해 사용합니다. `.env` 파일은 `.gitignore`에 포함되어 있으며 앱 기동 시 자동으로 읽힙니다. IDE에서 테스트를 직접 실행하면 `test` 프로필을 지정하세요. 외부 DB 환경 변수가 프로필 값을 덮어쓸 수 있으므로 개발 전용 환경에서 실행하세요.
 
 ## 팀 작업
 

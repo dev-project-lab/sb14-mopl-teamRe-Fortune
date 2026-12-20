@@ -1,0 +1,91 @@
+name: Discord PR 알림
+
+on:
+  pull_request:
+    branches: [develop, main]
+    types: [opened, ready_for_review, closed]
+  pull_request_review:
+    types: [submitted]
+
+permissions: {}
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    if: >-
+      (github.event_name == 'pull_request' && (
+        (github.event.action == 'opened' && !github.event.pull_request.draft) ||
+        github.event.action == 'ready_for_review' ||
+        (github.event.action == 'closed' && github.event.pull_request.merged == true)
+      )) ||
+      (github.event_name == 'pull_request_review' && (
+        github.event.review.state == 'approved' ||
+        github.event.review.state == 'changes_requested'
+      ))
+    steps:
+      - name: Discord 웹훅 전송
+        env:
+          WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          EVENT_NAME: ${{ github.event_name }}
+          ACTION: ${{ github.event.action }}
+          REVIEW_STATE: ${{ github.event.review.state }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR_HEAD: ${{ github.event.pull_request.head.ref }}
+          PR_BASE: ${{ github.event.pull_request.base.ref }}
+          ACTOR: ${{ github.actor }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ -z "$WEBHOOK_URL" ]; then
+            echo "ℹ️ DISCORD_WEBHOOK_URL 시크릿이 설정되지 않아 알림을 건너뜁니다."
+            exit 0
+          fi
+
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            if [ "$ACTION" = "closed" ]; then
+              TITLE="🟣 PR #${PR_NUMBER} 머지 완료"
+              COLOR=10181046
+              DESC="${ACTOR}님이 PR을 \`${PR_BASE}\` 브랜치에 머지했습니다."
+            else
+              TITLE="🔵 새 PR #${PR_NUMBER} 리뷰 요청"
+              COLOR=3447003
+              DESC="${PR_AUTHOR}님이 \`${PR_HEAD}\` → \`${PR_BASE}\` PR을 열었습니다."
+            fi
+          else
+            if [ "$REVIEW_STATE" = "approved" ]; then
+              TITLE="🟢 PR #${PR_NUMBER} 승인됨"
+              COLOR=3066993
+              DESC="${ACTOR}님이 ${PR_AUTHOR}님의 PR을 승인했습니다."
+            else
+              TITLE="🟠 PR #${PR_NUMBER} 수정 요청"
+              COLOR=15105570
+              DESC="${ACTOR}님이 ${PR_AUTHOR}님의 PR에 수정을 요청했습니다."
+            fi
+          fi
+
+          PAYLOAD=$(jq -n \
+            --arg title "$TITLE" \
+            --arg pr_title "$PR_TITLE" \
+            --arg url "$PR_URL" \
+            --arg desc "$DESC" \
+            --arg branch "${PR_HEAD} → ${PR_BASE}" \
+            --arg repo "$REPO" \
+            --argjson color "$COLOR" \
+            '{
+              embeds: [{
+                title: $title,
+                url: $url,
+                description: ($pr_title + "\n" + $desc),
+                color: $color,
+                fields: [
+                  { name: "브랜치", value: ("`" + $branch + "`"), inline: true },
+                  { name: "저장소", value: $repo, inline: true }
+                ]
+              }]
+            }')
+
+          curl -fsS -H "Content-Type: application/json" -d "$PAYLOAD" "$WEBHOOK_URL"
+          echo "✅ Discord 알림 전송 완료"
