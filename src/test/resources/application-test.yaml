@@ -1,0 +1,12 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://127.0.0.1:15432/mopl?currentSchema=mopl_test
+    username: mopl
+    password: mopl_local
+    hikari:
+      connection-init-sql: CREATE SCHEMA IF NOT EXISTS mopl_test
+  data:
+    redis:
+      host: 127.0.0.1
+      port: 16379
+      database: 15

@@ -3,6 +3,9 @@ name: 브랜치 이름 검사
 on:
   pull_request:
     branches: [develop]
+    types: [opened, synchronize, reopened, edited]
+
+permissions: {}
 
 jobs:
   branch-name-check:
