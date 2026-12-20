@@ -3,7 +3,7 @@ name: PR Convention
 on:
   pull_request:
     branches: [develop]
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, edited]
 
 permissions: {}
 
@@ -17,6 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
+          persist-credentials: false
           fetch-depth: 0              # PR의 모든 커밋을 보려면 전체 기록
 
       - name: 커밋 메시지 검사
@@ -60,4 +61,4 @@ jobs:
             exit 0
           fi
           gh pr comment "$PR_NUMBER" --repo "$REPO" \
-            --body 'ℹ️ 연결된 이슈가 없습니다. 관련 이슈가 있다면 본문에 `Closes #번호`(머지 시 닫기)를 적어주세요.'
+            --body 'ℹ️ 연결된 이슈가 없습니다. 관련 이슈가 있다면 본문에 `Refs #번호`를 적어주세요.'
