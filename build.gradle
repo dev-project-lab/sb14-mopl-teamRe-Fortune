@@ -39,6 +39,12 @@ dependencies {
     annotationProcessor 'org.mapstruct:mapstruct-processor:1.6.3'
     implementation 'org.mapstruct:mapstruct:1.6.3'
 
+    // Docker
+    developmentOnly 'org.springframework.boot:spring-boot-docker-compose'    // 로컬 실행 시 compose.yaml 보고 컨테이너 자동 실행
+    testImplementation 'org.springframework.boot:spring-boot-testcontainers' // 테스트 시 DB 환경격리를 위해
+    testImplementation 'org.testcontainers:testcontainers-junit-jupiter'     // 테스트에서 컨테이너 켜고 끄기 위해
+    testImplementation 'org.testcontainers:testcontainers-postgresql'        // 테스트용 PostgreSQL 컨테이너
+
     // DB
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
     runtimeOnly 'org.postgresql:postgresql'
@@ -78,7 +84,7 @@ dependencies {
     // 임시 비밀번호 메일
     // 캐시
 
-    // Test
+    // Test (Gradle에서 JUnit 테스트 실행용)
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 

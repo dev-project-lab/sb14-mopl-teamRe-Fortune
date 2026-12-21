@@ -1,10 +1,10 @@
 name: Build and deliver
 on:
   pull_request:
-    branches: [develop, main]
-    types: [opened, synchronize, reopened, edited]
+    branches: [ develop, main ]
+    types: [ opened, synchronize, reopened, edited ]
   push:
-    branches: [develop, main]
+    branches: [ develop, main ]
   workflow_dispatch:
 
 permissions:
@@ -63,15 +63,16 @@ jobs:
           java-version: '17'
           cache: gradle
 
-      - name: 로컬 DB·Redis 실행
-        if: steps.changes.outputs.should_build == 'true'
-        run: docker compose up -d --wait --wait-timeout 90
-
       - name: Gradle 빌드·테스트·커버리지
         id: gradle_build
         if: steps.changes.outputs.should_build == 'true'
         continue-on-error: true
         run: ./gradlew --no-daemon clean build --continue
+
+      # 테스트는 Testcontainers로 격리된 DB·Redis를 쓰므로 compose는 스모크 테스트(실제 기동 확인)에서만 필요하다.
+      - name: 스모크 테스트용 DB·Redis 실행
+        if: steps.changes.outputs.should_build == 'true' && steps.gradle_build.outcome == 'success'
+        run: docker compose up -d --wait --wait-timeout 90
 
       - name: 스모크 테스트
         id: smoke_test
