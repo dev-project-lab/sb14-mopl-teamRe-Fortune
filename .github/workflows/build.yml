@@ -69,6 +69,13 @@ jobs:
         continue-on-error: true
         run: ./gradlew --no-daemon clean build --continue
 
+      - name: Codecov 업로드
+        if: steps.changes.outputs.should_build == 'true'
+        uses: codecov/codecov-action@v5
+        with:
+          files: ${{ github.workspace }}/build/reports/jacoco/test/jacocoTestReport.xml
+          token: ${{ secrets.CODECOV_TOKEN }}
+
       # 테스트는 Testcontainers로 격리된 DB·Redis를 쓰므로 compose는 스모크 테스트(실제 기동 확인)에서만 필요하다.
       - name: 스모크 테스트용 DB·Redis 실행
         if: steps.changes.outputs.should_build == 'true' && steps.gradle_build.outcome == 'success'

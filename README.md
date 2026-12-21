@@ -1,3 +1,5 @@
+[![codecov](https://codecov.io/gh/dev-project-lab/sb14-mopl-teamRe-Fortune/graph/badge.svg?token=0OUTDMUAJY)](https://codecov.io/gh/dev-project-lab/sb14-mopl-teamRe-Fortune)
+
 # MOPL 백엔드
 
 Java 17 · Spring Boot 4.2 · Gradle Wrapper · PostgreSQL 15 · Redis 7
@@ -17,25 +19,31 @@ docker compose up -d --wait
 ./gradlew bootRun --args='--spring.profiles.active=local'
 ```
 
-다른 터미널에서 `curl -fsS http://localhost:8080/actuator/health`를 실행해 `"status":"UP"`을 확인합니다. 앱은 Ctrl+C로 종료하고 DB와 Redis는 `docker compose down`으로 중지합니다. PostgreSQL 데이터는 볼륨에 남습니다.
+다른 터미널에서 `curl -fsS http://localhost:8080/actuator/health`를 실행해 `"status":"UP"`을 확인합니다. 앱은 Ctrl+C로 종료하고 DB와 Redis는 `
+docker compose down`으로 중지합니다. PostgreSQL 데이터는 볼륨에 남습니다.
 
-| 용도 | PostgreSQL | Redis |
-| --- | --- | --- |
-| local | 127.0.0.1:15432 / mopl / public | 127.0.0.1:16379 / 0 |
-| Gradle test | 같은 DB의 mopl_test 스키마 | 같은 Redis의 15 |
+| 용도          | PostgreSQL                      | Redis               |
+|-------------|---------------------------------|---------------------|
+| local       | 127.0.0.1:15432 / mopl / public | 127.0.0.1:16379 / 0 |
+| Gradle test | Testcontainers가 띄우는 별도 컨테이너 (랜덤 포트) | 별도 컨테이너 (랜덤 포트)   |
 
-로컬 전용 계정은 [Compose 설정](compose.yaml)에 있습니다. `local` 프로필로 `bootRun`을 실행하면 `spring-boot-docker-compose`가 PostgreSQL·Redis 컨테이너를 자동으로 시작합니다(`start_only` 정책이라 앱 종료 시 컨테이너는 유지됩니다). `./gradlew clean build`로 테스트를 돌릴 때만 먼저 `docker compose up -d --wait`를 실행하세요.
+로컬 전용 계정은 [Compose 설정](compose.yaml)에 있습니다. `local` 프로필로 `bootRun`을 실행하면 `spring-boot-docker-compose`가 PostgreSQL·Redis
+컨테이너를 자동으로 시작합니다(`start_only` 정책이라 앱 종료 시 컨테이너는 유지됩니다). 테스트(`./gradlew clean build`)는 Testcontainers로 테스트 전용 PostgreSQL·Redis
+컨테이너를 따로 띄우므로 로컬 DB와 완전히 분리됩니다. `docker compose up`은 필요 없고 Docker만 켜져 있으면 됩니다. 컨테이너는 테스트가 끝나면 삭제됩니다.
 
-외부 키(JWT, 소셜 로그인, 메일 등)나 포트 변경이 필요하면 [.env.example](.env.example)을 `.env`로 복사해 사용합니다. `.env` 파일은 `.gitignore`에 포함되어 있으며 앱 기동 시 자동으로 읽힙니다. IDE에서 테스트를 직접 실행하면 `test` 프로필을 지정하세요. 외부 DB 환경 변수가 프로필 값을 덮어쓸 수 있으므로 개발 전용 환경에서 실행하세요.
+외부 키(JWT, 소셜 로그인, 메일 등)나 포트 변경이 필요하면 [.env.example](.env.example)을 `.env`로 복사해 사용합니다. `.env` 파일은 `.gitignore`에 포함되어 있으며
+앱 기동 시 자동으로 읽힙니다. IDE에서 테스트를 직접 실행하면 `test` 프로필을 지정하세요. DB가 필요한 테스트는 `@Import(PostgresTestConfig.class)`를 붙여야 격리된 컨테이너에 연결됩니다.
 
 ## 팀 작업
 
 - [기여 가이드](CONTRIBUTING.md)에서 이슈, 커밋, PR 순서를 확인합니다.
 - [개발 문서 작성 가이드](docs/design.md)에서 요구사항, API, 데이터 모델, 설계 결정 양식을 복사합니다.
+- [Checkstyle 로컬 적용 가이드](docs/checkstyle-local-setup.md)에서 IntelliJ 플러그인, 저장 시 자동 정리, hook 설정을 확인합니다.
 - [저장소 운영 가이드](docs/operations.md)에서 초기 설정, 필수 검사 후보와 배포 전 논의 항목을 확인합니다.
 
 ## 실행이 막히면
 
-- 포트 충돌은 `docker compose ps`와 기존 컨테이너를 확인합니다. DB와 Redis 포트를 바꾸면 local과 test 설정도 함께 수정합니다.
+- 포트 충돌은 `docker compose ps`와 기존 컨테이너를 확인합니다. DB와 Redis 포트를 바꾸면 local 설정도 함께 수정합니다. 테스트는 랜덤 포트를 쓰므로 영향이 없습니다.
 - DB 기동 오류는 `docker compose logs postgres redis`, 앱 오류는 `logs/app.log`에서 확인합니다. 로그 원문에 포함된 인증 정보나 개인정보를 공개 이슈에 올리지 마세요.
+- 테스트가 `Could not find a valid Docker environment`로 실패하면 Docker Desktop이 켜져 있는지 확인합니다.
 - 테스트 결과는 `build/reports/tests/test/index.html`, 스타일 위반은 `build/reports/checkstyle/`에서 확인합니다.
