@@ -1,0 +1,17 @@
+# 운영 환경. 접속 정보는 기본값 없이 환경변수로만 받는다. (값이 없으면 기동 실패 → 잘못된 DB 접속 방지)
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT:6379}
+  jpa:
+    hibernate:
+      ddl-auto: validate   # 운영 DB 테이블을 지우거나 바꾸지 않고 엔티티와 일치하는지만 검사
+logging:
+  level:
+    root: info
+    com.sprint.mopl: info
