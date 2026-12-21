@@ -245,10 +245,10 @@
         </module>
 
         <!-- Blank lines (빈 줄) -->
-        <!-- [import-grouping] import 순서: static, java, javax, org, net, com, 기타, com.sprint.deokhugam (그룹 사이 빈 줄, 그룹 안 알파벳순) -->
+        <!-- [import-grouping] import 순서: static, java, javax, org, net, com, 기타, com.sprint.mopl (그룹 사이 빈 줄, 그룹 안 알파벳순) -->
         <module name="ImportOrder">
             <property name="groups"
-                      value="java., javax., org., net., /com\.(?!sprint\.deokhugam)/, /(?!java\.|javax\.|com\.|org\.|net\.)/, com.sprint.deokhugam."/>
+                      value="java., javax., org., net., /com\.(?!sprint\.mopl)/, /(?!java\.|javax\.|com\.|org\.|net\.)/, com.sprint.mopl."/>
             <property name="ordered" value="true"/>
             <property name="separated" value="true"/>
             <property name="option" value="top"/>
