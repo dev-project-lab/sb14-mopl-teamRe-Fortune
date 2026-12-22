@@ -1,13 +1,36 @@
 #!/bin/sh
-# 커밋 메시지 첫 줄이 "Gitmoji타입: 설명" 형식인지 검사
-msg=$(head -n1 "$1")
+before=$(head -n 1 "$1")
 
-case "$msg" in
-  Merge*|Revert*) exit 0 ;;   # Git이 자동으로 생성하는 메시지는 통과
+# Git이 자동으로 생성하는 메시지는 통과
+case "$before" in
+  Merge*|Revert*|fixup!*|squash!*) exit 0 ;;
 esac
 
-if ! echo "$msg" | grep -Eq '^[^[:alnum:][:space:]]+(feat|fix|refactor|test|docs|chore)(\([a-z0-9-]+\))?: .+'; then
-  echo "❌ 커밋 메시지 규칙 위반: $msg"
+# 1. 이모지 뒤 띄어쓰기 없애기 (✨ feat: → ✨feat:)
+sed -i.bak -E '1s/^(✨|🐛|♻️|🧪|📝|🔧) +/\1/' "$1"
+
+# 2. 깃모지가 없을 때만 붙이기
+if ! head -n 1 "$1" | grep -qE '✨|🐛|♻️|🧪|📝|🔧'; then
+  sed -i.bak -E \
+    -e '1s/^feat(\(|:)/✨&/' \
+    -e '1s/^fix(\(|:)/🐛&/' \
+    -e '1s/^refactor(\(|:)/♻️&/' \
+    -e '1s/^test(\(|:)/🧪&/' \
+    -e '1s/^docs(\(|:)/📝&/' \
+    -e '1s/^chore(\(|:)/🔧&/' \
+    "$1"
+fi
+rm -f "$1.bak"
+
+# 3. 바뀌었으면 터미널에 안내하기
+after=$(head -n 1 "$1")
+if [ "$before" != "$after" ]; then
+  echo "커밋 메시지를 바꿨어요: $before → $after" >&2
+fi
+
+# 4. 첫 줄이 "Gitmoji타입: 설명" 형식인지 검사
+if ! echo "$after" | grep -Eq '^[^[:alnum:][:space:]]+(feat|fix|refactor|test|docs|chore)(\([a-z0-9-]+\))?: .+'; then
+  echo "❌ 커밋 메시지 규칙 위반: $after"
   echo "형식: Gitmoji타입(scope): 설명"
   echo "타입: feat fix refactor test docs chore"
   echo "사용 예시:"
