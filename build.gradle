@@ -124,3 +124,9 @@ tasks.named('jacocoTestReport') {
 tasks.named('bootJar') {
     archiveFileName = 'mopl.jar'
 }
+
+
+// Gradle이 실행될 때(IntelliJ 동기화 포함) git 훅 경로를 자동 설정
+if (file('.git').exists()) {
+    providers.exec { commandLine 'git', 'config', 'core.hooksPath', '.githooks' }.result.get()
+}
