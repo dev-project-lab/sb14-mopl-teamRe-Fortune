@@ -1,6 +1,7 @@
 name: mopl
 include:
   - compose.elk.yaml             # ELK 로깅 스택 (Elasticsearch, Logstash, Kibana)
+  - compose.monitoring.yaml      # 모니터링 스택 (Grafana, Prometheus, exporter). 설명: docs/monitoring-logging.md
 services:
   postgres:
     container_name: mopl-postgres
@@ -14,7 +15,7 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: [ "CMD", "pg_isready", "-U", "mopl", "-d", "mopl" ]
+      test: [ "CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}" ]   # .env 의 DB_USERNAME·DB_NAME 을 따라간다
       interval: 2s
       timeout: 3s
       retries: 30

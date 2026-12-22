@@ -12,6 +12,11 @@ spring:
   jpa:
     defer-datasource-initialization: true  #
 
+management:
+  metrics:
+    tags:
+      application: ${spring.application.name}   # Grafana에서 앱별로 구분
+
 logging:
   file:
     path: ${LOG_PATH:logs}    # 로깅 저장 경로

@@ -1,0 +1,11 @@
+# Grafana 대시보드 프로비저닝 설정
+# 컨테이너가 시작될 때 아래 path 폴더의 *.json 대시보드를 자동으로 불러온다.
+apiVersion: 1
+
+providers:
+  - name: mopl                      # 이 설정의 이름 (구분용)
+    type: file                      # 파일에서 대시보드를 읽는다
+    disableDeletion: false          # JSON 파일을 지우면 Grafana에서도 대시보드가 지워진다
+    allowUiUpdates: true            # Grafana 화면에서 수정·저장 허용 (재시작하면 JSON 내용으로 되돌아감)
+    options:
+      path: /var/lib/grafana/dashboards   # 컨테이너 안 경로. compose volumes로 mopl-overview.json이 있는 폴더를 연결해야 함

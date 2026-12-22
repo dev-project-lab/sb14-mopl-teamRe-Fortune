@@ -49,7 +49,6 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
     runtimeOnly 'org.postgresql:postgresql'
     testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
-    developmentOnly 'org.springframework.boot:spring-boot-docker-compose'
 
     // querydsl
     implementation 'io.github.openfeign.querydsl:querydsl-jpa:7.0'
@@ -74,6 +73,9 @@ dependencies {
     annotationProcessor 'org.projectlombok:lombok'
     testCompileOnly 'org.projectlombok:lombok'
     testAnnotationProcessor 'org.projectlombok:lombok'
+
+    // 모니터링
+    runtimeOnly 'io.micrometer:micrometer-registry-prometheus'    // Actuator 데이터를 Prometheus가 이해하는 포맷으로 변환
 
     // Swagger
     implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1'

@@ -1,0 +1,11 @@
+# Grafana 데이터 소스 프로비저닝 설정
+# 컨테이너가 시작될 때 Grafana에 Prometheus를 데이터 소스로 자동 등록한다.
+apiVersion: 1
+
+datasources:
+  - name: Prometheus              # Grafana 화면에 보이는 이름
+    uid: prometheus               # 고유 ID. 대시보드 JSON의 "datasource": {"uid": "prometheus"}가 이 값을 가리킴
+    type: prometheus              # 데이터 소스 종류
+    access: proxy                 # 브라우저가 아니라 Grafana 서버가 대신 Prometheus에 요청한다
+    url: http://prometheus:9090   # compose 서비스 이름 + 컨테이너 안쪽 포트 (Grafana 컨테이너 기준 주소)
+    isDefault: true               # 새 패널을 만들 때 기본으로 선택되는 데이터 소스

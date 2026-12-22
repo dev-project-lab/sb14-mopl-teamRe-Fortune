@@ -1,0 +1,21 @@
+global:
+  scrape_interval: 10s #N초 마다 데이터 수집
+  evaluation_interval: 10s
+
+scrape_configs:
+  - job_name: mopl
+    metrics_path: /actuator/prometheus  # 스프링 부트 데이터 경로
+    static_configs:
+      - targets: [ "host.docker.internal:8080" ]
+
+  - job_name: postgres
+    static_configs:
+      - targets: [ "postgres-exporter:9187" ]
+
+  - job_name: redis
+    static_configs:
+      - targets: [ "redis-exporter:9121" ]
+
+  - job_name: prometheus
+    static_configs:
+      - targets: [ "localhost:9090" ]
