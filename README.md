@@ -39,6 +39,7 @@ docker compose down`으로 중지합니다. PostgreSQL 데이터는 볼륨에 �
 - [기여 가이드](CONTRIBUTING.md)에서 이슈, 커밋, PR 순서를 확인합니다.
 - [개발 문서 작성 가이드](docs/design.md)에서 요구사항, API, 데이터 모델, 설계 결정 양식을 복사합니다.
 - [Checkstyle 로컬 적용 가이드](docs/checkstyle-local-setup.md)에서 IntelliJ 플러그인, 저장 시 자동 정리, hook 설정을 확인합니다.
+- [로컬 모니터링·로깅 가이드](docs/monitoring-logging.md)에서 Grafana, Prometheus(모니터링)와 ELK(로깅)를 로컬에 띄우는 방법을 확인합니다.
 - [저장소 운영 가이드](docs/operations.md)에서 초기 설정, 필수 검사 후보와 배포 전 논의 항목을 확인합니다.
 
 ## 실행이 막히면
