@@ -1,0 +1,63 @@
+# ELK 로깅 스택 (Elasticsearch + Logstash + Kibana)
+#   앱 로그 파일(./logs/app.log) → Logstash(파싱) → Elasticsearch → Kibana
+# compose.yaml 의 include 로 함께 실행된다. 보안(인증/TLS)은 로컬 전용이라 꺼 둔다.
+#   Kibana        http://localhost:5601
+#   Elasticsearch http://localhost:19200
+services:
+  elasticsearch:
+    container_name: mopl-elasticsearch
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.19.0
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+    ports:
+      - "127.0.0.1:19200:9200"
+    volumes:
+      - elasticsearch-data:/usr/share/elasticsearch/data
+    ulimits:
+      memlock: { soft: -1, hard: -1 }
+    healthcheck:
+      test: [ "CMD-SHELL", "curl -s http://localhost:9200/_cluster/health | grep -qE '\"status\":\"(green|yellow)\"'" ]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  logstash:
+    container_name: mopl-logstash
+    image: docker.elastic.co/logstash/logstash:8.19.0
+    environment:
+      LS_JAVA_OPTS: -Xms256m -Xmx256m
+      XPACK_MONITORING_ENABLED: "false"
+    volumes:
+      - ./observability/elk/logstash/pipeline.conf:/usr/share/logstash/pipeline/logstash.conf:ro
+      - ./logs:/var/log/mopl:ro
+      - logstash-data:/usr/share/logstash/data
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD-SHELL", "curl -s http://localhost:9600/ | grep -q '\"status\"'" ]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  kibana:
+    container_name: mopl-kibana
+    image: docker.elastic.co/kibana/kibana:8.19.0
+    environment:
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+    ports:
+      - "127.0.0.1:5601:5601"
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD-SHELL", "curl -s http://localhost:5601/api/status | grep -q '\"level\":\"available\"'" ]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+
+volumes:
+  elasticsearch-data:
+  logstash-data:

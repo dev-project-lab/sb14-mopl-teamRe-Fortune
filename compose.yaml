@@ -1,26 +1,30 @@
 name: mopl
+include:
+  - compose.elk.yaml             # ELK 로깅 스택 (Elasticsearch, Logstash, Kibana)
 services:
   postgres:
+    container_name: mopl-postgres
     image: postgres:15-alpine
     environment:
-      POSTGRES_USER: mopl
-      POSTGRES_PASSWORD: mopl_local
-      POSTGRES_DB: mopl
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
     ports:
       - "127.0.0.1:15432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "mopl", "-d", "mopl"]
+      test: [ "CMD", "pg_isready", "-U", "mopl", "-d", "mopl" ]
       interval: 2s
       timeout: 3s
       retries: 30
   redis:
+    container_name: mopl-redis
     image: redis:7-alpine
     ports:
       - "127.0.0.1:16379:6379"
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: [ "CMD", "redis-cli", "ping" ]
       interval: 2s
       timeout: 3s
       retries: 30
