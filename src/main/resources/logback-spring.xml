@@ -1,12 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <configuration>
     <!-- 커스텀 하이라이팅 경로 설정 -->
-    <conversionRule conversionWord="highlight"
-                    class="com.sprint.mopl.common.logging.LogLevelHighlightConverter"/>
+    <conversionRule conversionWord="highlight" class="com.sprint.mopl.common.logging.LogLevelHighlightConverter"/>
+    <!-- 로그 저장 폴더: application.yaml 의 logging.file.path (환경변수 LOG_PATH, 기본 logs).
+         compose.elk.yaml 의 Logstash 마운트도 같은 LOG_PATH 를 읽는다. -->
+    <springProperty scope="context" name="LOG_DIR" source="logging.file.path" defaultValue="logs"/>
+
     <!--    Spring 앱이 로그를 어떤 모양으로 어디에 남길지 정한다.-->
     <property name="LOG_PATTERN"
               value="%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %highlight(%-5level) %cyan([%logger{36}]) %green([%X{requestedIp:--}] [%X{requestedUserId:--}] [%X{requestMethod:--}] [%X{requestUrl:--}]) - %msg%n"/>
 
+    <!-- 주의: 이 파일 패턴을 바꾸면 observability/elk/logstash/pipeline.conf 의 grok 패턴도 같이 바꿔야 한다. -->
     <property name="FILE_LOG_PATTERN"
               value="%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level [%logger{36}] [%X{requestedIp:--}] [%X{requestedUserId:--}] [%X{requestMethod:--}] [%X{requestUrl:--}] - %msg%n"/>
 
@@ -17,9 +21,9 @@
     </appender>
 
     <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
-        <file>logs/app.log</file>
+        <file>${LOG_DIR}/app.log</file>
         <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
-            <fileNamePattern>logs/app-%d{yyyy-MM-dd}.%i.log</fileNamePattern>
+            <fileNamePattern>${LOG_DIR}/app-%d{yyyy-MM-dd}.%i.log</fileNamePattern>
             <maxFileSize>10MB</maxFileSize>
             <maxHistory>7</maxHistory>
         </rollingPolicy>
@@ -27,6 +31,11 @@
             <pattern>${FILE_LOG_PATTERN}</pattern>
         </encoder>
     </appender>
+
+    <!-- SQL 바인딩 값은 개인정보 보호를 위해 콘솔에만 출력하고 파일 로그에서는 제외한다. -->
+    <logger name="org.hibernate.orm.jdbc.bind" additivity="false">
+        <appender-ref ref="CONSOLE"/>
+    </logger>
 
     <root level="INFO">
         <appender-ref ref="CONSOLE"/>

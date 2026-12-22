@@ -3,9 +3,14 @@
 # compose.yaml 의 include 로 함께 실행된다. 보안(인증/TLS)은 로컬 전용이라 꺼 둔다.
 #   Kibana        http://localhost:5601
 #   Elasticsearch http://localhost:19200
+x-spring-ignore: &spring-ignore
+  # Spring Boot(docker-compose 연동)가 이 컨테이너의 healthy 를 기다리지 않게 한다. 앱 기동과 무관한 서비스에 붙인다.
+  org.springframework.boot.ignore: "true"
+
 services:
   elasticsearch:
     container_name: mopl-elasticsearch
+    labels: *spring-ignore
     image: docker.elastic.co/elasticsearch/elasticsearch:8.19.0
     environment:
       discovery.type: single-node
@@ -23,19 +28,47 @@ services:
       timeout: 5s
       retries: 30
 
+  # 로그 보관 정책: mopl-app-* 인덱스를 생성 1일 뒤 자동 삭제한다. (로컬 디스크 보호용)
+  # 한 번 실행하고 종료되는 서비스이며, 여러 번 실행해도 같은 결과다. (정책·템플릿 덮어쓰기)
+  elasticsearch-init:
+    container_name: mopl-elasticsearch-init
+    labels: *spring-ignore
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.19.0
+    restart: "no"
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    entrypoint: [ "/bin/sh", "-c" ]
+    command:
+      - |
+        set -e
+        H='Content-Type: application/json'
+        curl -fsS -X PUT http://elasticsearch:9200/_ilm/policy/mopl-1day -H "$$H" \
+          -d '{"policy":{"phases":{"delete":{"min_age":"1d","actions":{"delete":{}}}}}}'
+        curl -fsS -X PUT http://elasticsearch:9200/_index_template/mopl-app -H "$$H" \
+          -d '{"index_patterns":["mopl-app-*"],"template":{"settings":{"index.lifecycle.name":"mopl-1day"}}}'
+        curl -fsS -X PUT 'http://elasticsearch:9200/mopl-app-*/_settings' -H "$$H" \
+          -d '{"index.lifecycle.name":"mopl-1day"}'
+
   logstash:
     container_name: mopl-logstash
+    labels: *spring-ignore
     image: docker.elastic.co/logstash/logstash:8.19.0
     environment:
       LS_JAVA_OPTS: -Xms256m -Xmx256m
       XPACK_MONITORING_ENABLED: "false"
     volumes:
       - ./observability/elk/logstash/pipeline.conf:/usr/share/logstash/pipeline/logstash.conf:ro
-      - ./logs:/var/log/mopl:ro
+      - type: bind
+        source: ${LOG_PATH:-./logs}   # 앱의 logging.file.path(LOG_PATH)와 같은 폴더. 기본값 ./logs
+        target: /var/log/mopl
+        read_only: true
       - logstash-data:/usr/share/logstash/data
     depends_on:
       elasticsearch:
         condition: service_healthy
+      elasticsearch-init:
+        condition: service_completed_successfully   # 보관 정책이 먼저 만들어져야 첫 인덱스에도 적용된다
     healthcheck:
       test: [ "CMD-SHELL", "curl -s http://localhost:9600/ | grep -q '\"status\"'" ]
       interval: 5s
@@ -44,6 +77,7 @@ services:
 
   kibana:
     container_name: mopl-kibana
+    labels: *spring-ignore
     image: docker.elastic.co/kibana/kibana:8.19.0
     environment:
       ELASTICSEARCH_HOSTS: http://elasticsearch:9200
