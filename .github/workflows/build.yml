@@ -15,6 +15,11 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      # CI 러너 안에서만 떴다가 사라지는 격리 DB용 값이다. 진짜 비밀이 아니다. (compose.yaml, 스모크 테스트 앱이 함께 읽는다)
+      DB_USERNAME: mopl
+      DB_PASSWORD: ci-dummy-password
+      DB_NAME: mopl
     steps:
       - uses: actions/checkout@v6
         with:

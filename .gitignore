@@ -62,4 +62,4 @@ out/
 .env.*
 !.env.example
 
-logs/
+/logs
