@@ -13,7 +13,8 @@ import com.sprint.mopl.common.exception.ErrorCode;
 @RequiredArgsConstructor
 @FieldDefaults(makeFinal = true, level = AccessLevel.PRIVATE)
 public enum ConversationErrorCode implements ErrorCode {
-    CONVERSATION_NOT_FOUND(HttpStatus.NOT_FOUND, "대화방을 찾을 수 없습니다.");
+    CONVERSATION_NOT_FOUND(HttpStatus.NOT_FOUND, "대화방을 찾을 수 없습니다."),
+    DIRECT_MESSAGE_NOT_FOUND(HttpStatus.NOT_FOUND, "다이렉트 메시지를 찾을 수 없습니다.");
 
     private final HttpStatus status;
     private final String message;
