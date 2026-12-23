@@ -5,50 +5,102 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>MOPL ERD</title>
 <style>
-:root { --bg: #E9ECF2; --ground: #F4F6F9; --surface: #FFF; --ink: #151B2C; --ink-2: #434C63; --ink-3: #626C84; --line: #DCE1EA; --line-2: #AEB8C9; --pl: .48; --pc: .115; color-scheme: light dark;
-  --sans: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
-@media (prefers-color-scheme: dark) { :root { --bg: #0E121B; --ground: #141925; --surface: #1D2433; --ink: #EBEEF6; --ink-2: #B7BFD1; --ink-3: #8F99AF; --line: #2A3244; --line-2: #4C5873; --pl: .77; --pc: .1; } }
-* { box-sizing: border-box; margin: 0; }
-body { height: 100dvh; display: flex; flex-direction: column; font-family: var(--sans); color: var(--ink); background: var(--bg); }
-header { display: flex; align-items: center; gap: 14px; padding: 10px 18px; background: var(--surface); border-bottom: 1px solid var(--line); }
-h1 { font-size: 16px; } #info { flex: 1; font-size: 13px; color: var(--ink-3); }
-#zoom { display: flex; align-items: center; gap: 6px; font-size: 13px; } #zoom output { min-width: 42px; text-align: center; }
-.btn { min-height: 32px; min-width: 32px; padding: 0 10px; font: inherit; font-size: 13px; color: var(--ink); background: var(--surface); border: 1px solid var(--line-2); border-radius: 8px; cursor: pointer; }
-.btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; display: block; } .btn.icon { padding: 0 7px; }
+/* 바탕은 중립색이고 구역은 색상각(--h)만 다르다. 구역 색의 명도(-l)와 채도(-c)는 여기서 한 번에 정한다 */
+:root {
+  color-scheme: light dark;
+  --bg: #FFF; --surface: #FFF; --chip: oklch(.945 .004 262); --line: oklch(.915 .007 262); --line-2: oklch(.83 .012 262);
+  --ink: oklch(.25 .02 262); --ink-2: oklch(.42 .02 262); --ink-3: oklch(.52 .02 262); --on: #FFF; --wire: oklch(.64 .022 262);
+  --field: oklch(.988 .002 262); --head-l: .905; --head-c: .029; --rim-l: .79; --rim-c: .036; --tone-l: .43; --tone-c: .085;
+  --sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Segoe UI", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg: oklch(.175 .007 262); --surface: oklch(.255 .011 262); --chip: oklch(.34 .012 262); --line: oklch(.305 .011 262); --line-2: oklch(.42 .015 262);
+  --ink: oklch(.95 .006 262); --ink-2: oklch(.82 .012 262); --ink-3: oklch(.72 .016 262); --on: oklch(.2 .02 262); --wire: oklch(.55 .022 262);
+  --field: oklch(.198 .009 262); --head-l: .365; --head-c: .04; --rim-l: .46; --rim-c: .04; --tone-l: .8; --tone-c: .08;
+} }
+.hue {
+  --c: oklch(var(--tone-l) calc(var(--tone-c) * var(--m, 1)) var(--h)); --head: oklch(var(--head-l) calc(var(--head-c) * var(--m, 1)) var(--h));
+  --rim: oklch(var(--rim-l) calc(var(--rim-c) * var(--m, 1)) var(--h)); --zone: color-mix(in oklab, var(--c) 3%, var(--field));
+}
+.none { --m: .15; } /* 미분류: 색을 거의 뺀다 */
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { height: 100dvh; display: flex; flex-direction: column; font-family: var(--sans); color: var(--ink); background: var(--bg); -webkit-text-size-adjust: 100%; }
+ul { list-style: none; } .m { font-family: var(--mono); } :focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+
+/* 머리글 */
+header { display: flex; align-items: center; gap: 8px 18px; padding: 9px 18px; font-size: 13px; border-bottom: 1px solid var(--line); }
+h1 { font-size: 15px; font-weight: 700; }
+#info { display: flex; flex-wrap: wrap; gap: 2px 14px; color: var(--ink-3); } #info b { font-weight: 600; color: var(--ink-2); }
+#legend, #legend ul { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; } #legend { flex: 1; justify-content: flex-end; column-gap: 22px; font-size: 12px; color: var(--ink-2); }
+#legend li { display: flex; align-items: center; gap: 6px; } #legend svg { display: block; } #legend rect { fill: var(--head); stroke: var(--rim); }
+#zoom { display: flex; height: 32px; border: 1px solid var(--line-2); border-radius: 8px; } #zoom output { width: 46px; line-height: 30px; text-align: center; font-variant-numeric: tabular-nums; }
+.btn { flex: none; min-width: 34px; height: 30px; padding: 0 10px; font: inherit; color: var(--ink); background: none; border: 0; border-radius: 7px; cursor: pointer; }
+.btn svg { display: block; width: 16px; height: 16px; margin: auto; fill: none; stroke: currentColor; stroke-width: 2; }
+#zoom .btn:last-child { border-left: 1px solid var(--line-2); border-radius: 0 7px 7px 0; }
+@media (max-width: 1379px) { header { flex-wrap: wrap; } #legend { order: 2; flex-basis: 100%; justify-content: flex-start; } #zoom { margin-left: auto; } }
+@media (max-width: 767px) { #info { order: 1; flex-basis: 100%; } }
+
+/* 도면 */
 main { flex: 1; position: relative; min-height: 0; overflow: hidden; }
 .canvas { position: absolute; inset: 0; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; } .canvas.dragging { cursor: grabbing; }
 .canvas > svg { display: block; width: 100%; height: 100%; }
-svg text { font-family: var(--sans); fill: var(--ink); } svg text.m, .mono { font-family: var(--mono); }
-.zone, .tb, .edge { --c: oklch(var(--pl) var(--pc) var(--h, 260)); }
-.zone.none, .tb.none { --c: var(--ink-3); }
-.zone rect { fill: var(--ground); stroke: var(--line); } .zone text { font-size: 15px; font-weight: 700; fill: var(--c); }
-.tb, .edge { cursor: pointer; outline: none; transition: opacity .15s; }
-.tb-bg { fill: var(--surface); } .tb-head { fill: color-mix(in oklab, var(--c) 15%, var(--surface)); }
-.tb-line { fill: none; stroke: color-mix(in oklab, var(--c) 55%, var(--surface)); stroke-width: 1.3; }
-.tb:hover .tb-line, .tb:focus-visible .tb-line { stroke: var(--c); stroke-width: 2; } .tb.on .tb-line { stroke: var(--c); stroke-width: 3; }
-.tb-name { font-size: 13px; font-weight: 700; } .tb-ln { font-size: 11px; fill: var(--ink-2); }
-.col { font-size: 11px; } .typ { font-size: 10px; fill: var(--ink-3); text-anchor: end; }
-.key { fill: color-mix(in oklab, var(--c) 16%, var(--surface)); } .key.P { fill: var(--c); }
-svg text.key-t { font: 700 8.5px var(--mono); fill: var(--c); text-anchor: middle; } svg text.key-t.P { fill: var(--surface); }
-.e-hit { fill: none; stroke: transparent; stroke-width: 12; } .e-line, .e-mark { fill: none; stroke: var(--line-2); stroke-width: 1.4; } .e-zero { fill: var(--ground); stroke: var(--line-2); stroke-width: 1.4; }
-.edge:hover :is(.e-line, .e-mark, .e-zero), .edge:focus-visible .e-line, .edge.on :is(.e-line, .e-mark, .e-zero) { stroke: var(--c); stroke-width: 2.2; }
-.off { opacity: .13; }
-#panel { position: absolute; top: 12px; right: 12px; bottom: 12px; width: min(440px, calc(100% - 24px)); overflow: auto; padding: 18px 20px 28px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 32px -8px rgb(0 0 0 / .3); }
-#panel[hidden] { display: none; } #panel .btn { float: right; } h2 { font-size: 19px; } h3 { font-size: 14px; margin: 22px 0 6px; }
-#panel p, #panel li small { color: var(--ink-2); font-size: 13px; line-height: 1.5; } #panel ul { list-style: none; padding: 0; }
-#panel li { padding: 7px 0; border-top: 1px solid var(--line); font-size: 12.5px; overflow-wrap: anywhere; } #panel li small { display: block; font-family: var(--sans); } #panel li span { color: var(--ink-3); }
+svg text { font-family: var(--sans); fill: var(--ink); text-rendering: geometricPrecision; } svg text.m { font-family: var(--mono); }
+.zone rect { fill: var(--zone); stroke: var(--line); } .zone.none rect { stroke: var(--line-2); stroke-dasharray: 5 4; } .zone text { font-size: 15px; font-weight: 700; fill: var(--c); }
+.tb, .edge { cursor: pointer; outline: none; } .tb { transition: opacity .15s; }
+.tb-bg { fill: var(--surface); } .tb-head { fill: var(--head); } .tb-line { fill: none; stroke: var(--rim); stroke-width: 1.2; }
+.tb-name { font-size: 16px; font-weight: 700; } .tb-label { font-size: 11.5px; fill: var(--ink-2); }
+.col { font-size: 12px; } .col.P { font-weight: 700; } .typ { font-size: 10.5px; fill: var(--ink-3); }
+.key { fill: var(--head); } .key.P { fill: var(--c); } .key.U { fill: none; stroke: var(--rim); } .null { fill: var(--chip); }
+svg text.key-t { font: 700 9px var(--mono); fill: var(--c); text-anchor: middle; } svg text.key-t.P { fill: var(--on); } svg text.null-t { font: 8.5px var(--mono); fill: var(--ink-2); text-anchor: middle; }
+.row-bg { fill: none; } .row:is(.link, .hot) .row-bg { fill: var(--head); } .row:is(.link, .hot) :is(.key.F, .null) { fill: var(--surface); } .row:is(.link, .hot) .typ { fill: var(--ink-2); }
+.tb-focus { fill: none; } .tb:focus-visible .tb-focus { stroke: var(--ink); stroke-width: 2.5; }
+.tb.on .tb-head { fill: var(--c); } .tb.on :is(.tb-name, .tb-label) { fill: var(--on); } .tb.on .tb-line { stroke: var(--c); stroke-width: 2.4; }
+.tb.off { opacity: .32; }
+@media (hover: hover) { .btn:hover { background: var(--chip); } .tb:not(.on):hover .tb-line { stroke: var(--c); } .tb.off:hover { opacity: .8; } } /* 터치 화면에서는 누른 자리에 호버가 남으므로 뺀다 */
+
+/* 관계선. 모든 선은 .wires에 한 번만 그리고, 강조한 선은 .lit 층에 부모 구역의 색으로 덧그린다 */
+.wires, .lit { pointer-events: none; } .e-hit { fill: none; stroke: transparent; stroke-width: 12; }
+.e-line, .e-mark, .e-zero { fill: none; stroke: var(--wire); stroke-width: 1.3; } .e-zero { fill: var(--surface); }
+.dim > .wires { --wire: var(--line); } .lit .hue { --wire: var(--c); } .lit :is(.e-line, .e-mark, .e-zero) { stroke-width: 2.2; }
+
+/* 축소하면 읽을 수 없는 컬럼 대신 이름을 키우고, 구역 이름은 테두리에 걸쳐 놓는다. 더 줄이면 구역 이름만 남긴다.
+   .far는 10px 글자를 배율(--k)에 맞춰 키워 화면에서 늘 11.5px로 보이게 하되, 상자를 넘지 않는 크기(--fit)까지만 키운다 */
+.far { display: none; font-size: 10px; font-weight: 700; pointer-events: none; transform: translate(var(--x), var(--y)) scale(min(1.15 / var(--k), var(--fit))); }
+.small :is(.row, .tb-name, .tb-label, .tb-head, .e-mark, .e-zero, .zone text) { display: none; } .small .tb-bg { fill: var(--head); } .small .tb.on .tb-bg { fill: var(--c); } .small .tb.on .far { fill: var(--on); }
+.small .e-line { vector-effect: non-scaling-stroke; stroke-width: 1; } .small .lit .e-line { stroke-width: 2; }
+.small .far { display: inline; } .small .tb .far { text-anchor: middle; } .tiny .tb .far { display: none; }
+.small > .far { fill: var(--c); stroke: var(--zone); stroke-width: 3.5; stroke-linejoin: round; paint-order: stroke; }
+
+/* 배지 */
+.k { display: inline-block; min-width: 20px; padding: 3px 3px 2px; font: 700 10px/1 var(--mono); text-align: center; color: var(--c); background: var(--head); border: 1px solid transparent; border-radius: 3px; }
+.k.P { color: var(--on); background: var(--c); } .k.U { background: none; border-color: var(--rim); } .k.C, .k.I { color: var(--ink-2); background: var(--chip); }
+.k.N { padding: 3px 6px 2px; font-weight: 400; color: var(--ink-2); background: var(--chip); border-radius: 9px; }
+
+/* 상세: 가로 화면은 오른쪽, 세로 화면은 아래에 연다 */
+#panel { --from: 20px 0; position: absolute; inset: 0 0 0 auto; width: min(420px, 50%); overflow: auto; overscroll-behavior: contain; word-break: keep-all; overflow-wrap: anywhere; padding-bottom: 28px; font-size: 13px; line-height: 1.5; background: var(--surface); border-left: 1px solid var(--line-2); animation: open .2s ease-out; }
+#panel[hidden] { display: none; } @keyframes open { from { translate: var(--from); } }
+@media (max-aspect-ratio: 1/1) { #panel { --from: 0 20px; inset: auto 0 0; width: auto; height: 56%; border: 0; border-top: 1px solid var(--line-2); border-radius: 14px 14px 0 0; } }
+.p-head { position: sticky; top: 0; display: flex; align-items: flex-start; gap: 12px; padding: 14px 10px 12px 20px; background: var(--zone); border-bottom: 1px solid var(--line); }
+.p-head div { flex: 1; min-width: 0; } h2 { font: 700 18px/1.4 var(--mono); } .p-head p { color: var(--ink-2); } .p-desc { padding: 14px 20px 0; color: var(--ink-2); }
+h3 { padding: 20px 20px 7px; font-size: 13px; font-weight: 700; } h3 span { margin-left: 5px; font-weight: 400; color: var(--ink-3); }
+.rows { padding: 0 20px; } .rows li { display: grid; grid-template-columns: 30px minmax(0, 1fr); column-gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.keys { grid-row: 1 / span 2; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding-top: 1px; color: var(--ink-3); }
+.pair { grid-column: 2; display: flex; justify-content: space-between; gap: 12px; } .pair > :first-child { min-width: 0; } .pair > :last-child { flex: none; max-width: 62%; text-align: right; }
+.main { font: 600 13px/1.55 var(--mono); } .side { font: 12px/1.7 var(--mono); color: var(--ink-2); } .sub, .note { color: var(--ink-3); } .sub b { margin-right: 3px; font-weight: 500; color: var(--ink-2); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 </head>
 <body>
-<header><h1>MOPL ERD</h1><p id="info"></p><div id="zoom"></div></header>
-<main><div class="canvas" id="canvas"></div><aside id="panel" aria-label="테이블 상세" hidden></aside></main>
+<header><h1>MOPL ERD</h1><p id="info"></p><div id="legend" class="hue none" style="--h:262" role="group" aria-label="표기 안내"></div><div id="zoom" role="group" aria-label="확대와 축소"></div></header>
+<main><div class="canvas" id="canvas"></div><aside id="panel" aria-label="테이블 상세" tabindex="0" hidden></aside></main>
 <script>
 "use strict";
 // build.mjs가 DB에서 뽑은 구조를 여기에 넣는다. 이 파일에 테이블 이름을 직접 적지 않는다.
 const DATA = /*ERD_DATA*/null;
 const $ = id => document.getElementById(id);
 const NS = "http://www.w3.org/2000/svg";
-const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const el = (n, a = {}, parent, text) => {
   const e = document.createElementNS(NS, n);
   for (const k in a) e.setAttribute(k, a[k]);
@@ -56,31 +108,36 @@ const el = (n, a = {}, parent, text) => {
   if (parent) parent.appendChild(e);
   return e;
 };
+// 문자열은 글자(Text 노드)로만 들어가므로 DB에서 온 값도 이스케이프 없이 안전하다
+const h = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter(Boolean)); return e; };
 const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /* ================= 데이터 ================= */
-const shortType = t => t.replace("character varying", "varchar").replace("timestamp with time zone", "timestamptz").replace("timestamp without time zone", "timestamp").toUpperCase();
+const shortType = t => t.replace("character varying", "varchar").replace("character(", "char(").replace(/^(time(?:stamp)?)(\(\d+\))? with time zone/, "$1tz$2").replace(" without time zone", "");
 const label = c => (c || "").split(":")[0].trim(), detail = c => (c || "").split(":").slice(1).join(":").trim();
 const TABLES = DATA.schema.tables.map(t => {
-  const has = (type, col) => t.constraints.some(k => k.type === type && k.columns.includes(col));
-  return { ...t, columns: t.columns.map(c => ({ ...c, type: shortType(c.type), keys: (has("p", c.name) ? "P" : "") + (has("f", c.name) ? "F" : "") + (t.constraints.some(k => k.type === "u" && k.columns.length === 1 && k.columns[0] === c.name) ? "U" : "") })) };
+  const has = (type, col) => t.constraints.some(k => k.type === type && k.columns.includes(col) && (type !== "u" || k.columns.length === 1));
+  return { ...t, columns: t.columns.map(c => ({ ...c, type: shortType(c.type), keys: ["p", "f", "u"].filter(k => has(k, c.name)).slice(0, 2).map(k => k.toUpperCase()) })) };
 });
 const T = new Map(TABLES.map(t => [t.name, t]));
 const same = (a, b) => a.length === b.length && a.every(x => b.includes(x));
 const EDGES = TABLES.flatMap(t => t.constraints.filter(k => k.type === "f" && T.has(k.refTable)).map(k => ({
   id: `${t.name}.${k.name}`, p: k.refTable, c: t.name, cols: k.columns, rule: (k.def.match(/ON DELETE (CASCADE|SET NULL|SET DEFAULT|RESTRICT)/) || [])[1],
+  refs: (k.def.match(/REFERENCES .+?\(([^)]+)\)/) || [, ""])[1].split(", ").map(c => c.replace(/^"|"$/g, "")),
   pk: k.columns.some(n => t.columns.find(c => c.name === n).nullable) ? "01" : "1",
   ck: t.constraints.some(u => "pu".includes(u.type) && same(u.columns, k.columns)) ? "01" : "N" })));
+const edgesOf = name => EDGES.filter(e => e.p === name || e.c === name);
 
-/* ================= 직교 라우터 (9px 격자 A*) ================= */
-const G = 9, HEAD = 45, ROW = 18, STUB = 3;
+/* ================= 직교 라우터 (9px 격자 A*) =================
+   같은 부모 컬럼으로 모이는 선(trunk가 같은 선)은 한 줄기로 겹쳐 가고, 나머지 선은 서로 떨어져 지나간다. */
+const G = 9, HEAD = 45, ROW = 18, STUB = 3, SHARE = .6; // SHARE: 자기 줄기를 따라갈 때 한 칸의 비용. 보통 칸은 1이다
 function portXY(b, [side, n]) {
   if (side === "L" || side === "R") return { x: side === "L" ? b.x : b.x + b.w, y: b.y + HEAD + G + n * ROW, dx: side === "L" ? -1 : 1, dy: 0 };
   return { x: b.x + n * G, y: side === "T" ? b.y : b.y + b.h, dx: 0, dy: side === "T" ? -1 : 1 };
 }
 function route(W, H, boxes, reqs, keepOut) {
   const nx = Math.ceil(W / G) + 1, ny = Math.ceil(H / G) + 1, N = nx * ny;
-  const block = new Uint8Array(N), hu = new Uint8Array(N), vu = new Uint8Array(N), cost = new Uint8Array(N);
+  const block = new Uint8Array(N), hu = new Uint16Array(N), vu = new Uint16Array(N), cost = new Uint8Array(N), ids = new Map(); // hu, vu: 가로·세로로 지나간 줄기 번호(0은 빈칸, 1은 선이 나오는 자리)
   const fill = (a, x0, y0, x1, y1, v) => { for (let j = Math.max(0, Math.ceil(y0 / G)); j <= Math.min(ny - 1, Math.floor(y1 / G)); j++) for (let i = Math.max(0, Math.ceil(x0 / G)); i <= Math.min(nx - 1, Math.floor(x1 / G)); i++) a[j * nx + i] = v; };
   for (const k of keepOut) fill(cost, k.x, k.y, k.x + k.w, k.y + k.h, 14);
   for (const b of boxes) { fill(cost, b.x - 10, b.y - 10, b.x + b.w + 10, b.y + b.h + 10, 4); }
@@ -90,8 +147,9 @@ function route(W, H, boxes, reqs, keepOut) {
   const D = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   const out = {};
   for (const r of [...reqs].sort((p, q) => (Math.abs(p.a.x - p.b.x) + Math.abs(p.a.y - p.b.y)) - (Math.abs(q.a.x - q.b.x) + Math.abs(q.a.y - q.b.y)))) {
+    const line = r.trunk ?? r.id, me = ids.get(line) ?? ids.size + 2, other = v => v && v !== me; ids.set(line, me);
     const s = at(r.a.x + r.a.dx * STUB * G, r.a.y + r.a.dy * STUB * G), g = at(r.b.x + r.b.dx * STUB * G, r.b.y + r.b.dy * STUB * G);
-    const gx = g % nx, gy = (g / nx) | 0, dirOf = (dx, dy) => dx === 1 ? 0 : dx === -1 ? 1 : dy === 1 ? 2 : 3;
+    const gx = g % nx, gy = (g / nx) | 0, dirOf = (dx, dy) => dx === 1 ? 0 : dx === -1 ? 1 : dy === 1 ? 2 : 3, left = (x, y) => SHARE * (Math.abs(x - gx) + Math.abs(y - gy));
     const d0 = dirOf(r.a.dx, r.a.dy), dEnd = dirOf(-r.b.dx, -r.b.dy);
     const dist = new Float32Array(N * 4).fill(1e9), from = new Int32Array(N * 4).fill(-1), heap = [];
     const push = (f, k) => { let i = heap.push([f, k]) - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
@@ -105,22 +163,22 @@ function route(W, H, boxes, reqs, keepOut) {
       for (let nd = 0; nd < 4; nd++) {
         if ((nd ^ 1) === d) continue;
         if (nd !== d) { // 제자리 회전
-          const v = here + 9 + (hu[c] || vu[c] ? (c === s || c === g ? 0 : 30) : 0), nk = c * 4 + nd;
-          if (v < dist[nk]) { dist[nk] = v; from[nk] = k; push(v + Math.abs(x - gx) + Math.abs(y - gy), nk); }
+          const v = here + 9 + (other(hu[c]) || other(vu[c]) ? (c === s || c === g ? 0 : 30) : 0), nk = c * 4 + nd;
+          if (v < dist[nk]) { dist[nk] = v; from[nk] = k; push(v + left(x, y), nk); }
           continue;
         }
         const X = x + D[nd][0], Y = y + D[nd][1];
         if (X < 0 || Y < 0 || X >= nx || Y >= ny) continue;
         const n = Y * nx + X; if (block[n] && n !== g) continue;
-        const hz = nd < 2, same = hz ? hu : vu, cross = hz ? vu : hu, off = hz ? nx : 1;
-        const v = here + 1 + (n === g ? 0 : cost[n] / 6 + (same[n] ? 45 : 0) + (cross[n] ? 5 : 0) + (same[n + off] || same[n - off] ? 2.5 : 0));
+        const hz = nd < 2, same = hz ? hu : vu, cross = hz ? vu : hu, off = hz ? nx : 1, own = same[n] === me;
+        const v = here + (own ? SHARE : 1) + (n === g ? 0 : (own ? 0 : cost[n] / 6) + (other(same[n]) ? 45 : 0) + (other(cross[n]) ? 5 : 0) + (same[n + off] || same[n - off] ? 2.5 : 0));
         const nk = n * 4 + nd;
-        if (v < dist[nk]) { dist[nk] = v; from[nk] = k; push(v + Math.abs(X - gx) + Math.abs(Y - gy), nk); }
+        if (v < dist[nk]) { dist[nk] = v; from[nk] = k; push(v + left(X, Y), nk); }
       }
     }
     const pts = [[r.b.x, r.b.y]];
     if (end < 0) { console.warn("route failed", r.id); out[r.id] = [[r.a.x, r.a.y], [r.b.x, r.b.y]]; continue; }
-    for (let k = end; k >= 0; k = from[k]) { const c = k >> 2, d = k & 3; pts.push([(c % nx) * G, ((c / nx) | 0) * G]); (d < 2 ? hu : vu)[c] = 1; }
+    for (let k = end; k >= 0; k = from[k]) { const c = k >> 2, d = k & 3; pts.push([(c % nx) * G, ((c / nx) | 0) * G]); (d < 2 ? hu : vu)[c] = me; }
     pts.push([r.a.x, r.a.y]); pts.reverse();
     const uniq = pts.filter((p, i) => !i || p[0] !== pts[i - 1][0] || p[1] !== pts[i - 1][1]);
     out[r.id] = uniq.filter((p, i) => !i || i === uniq.length - 1 || !((uniq[i - 1][0] === p[0] && p[0] === uniq[i + 1][0]) || (uniq[i - 1][1] === p[1] && p[1] === uniq[i + 1][1])));
@@ -130,30 +188,47 @@ function route(W, H, boxes, reqs, keepOut) {
 function roundPath(pts, r = 7) {
   let d = `M${pts[0][0]} ${pts[0][1]}`;
   for (let i = 1; i < pts.length - 1; i++) {
-    const [a, b, c] = [pts[i - 1], pts[i], pts[i + 1]], u = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, v = Math.hypot(c[0] - b[0], c[1] - b[1]) || 1, q = Math.min(r, u / 2, v / 2);
+    const [a, b, c] = [pts[i - 1], pts[i], pts[i + 1]], u = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, v = Math.hypot(c[0] - b[0], c[1] - b[1]) || 1, q = Math.min(r, i > 1 ? u / 2 : u, i < pts.length - 2 ? v / 2 : v);
     d += `L${b[0] - (b[0] - a[0]) / u * q} ${b[1] - (b[1] - a[1]) / u * q}Q${b[0]} ${b[1]} ${b[0] + (c[0] - b[0]) / v * q} ${b[1] + (c[1] - b[1]) / v * q}`;
   }
   return d + `L${pts.at(-1)[0]} ${pts.at(-1)[1]}`;
 }
-function crow(parent, p, kind) {
-  const { x, y, dx, dy } = p, nx = -dy, ny = dx, P = (t, n) => `${x + dx * t + nx * n} ${y + dy * t + ny * n}`;
-  const bar = t => `M${P(t, -6)}L${P(t, 6)}`;
-  let d = "", c = 0;
-  if (kind === "N") { d = `M${P(0, -7)}L${P(13, 0)}L${P(0, 7)}`; c = 17.5; }
-  else if (kind === "01") { d = bar(8); c = 16.5; }
-  else d = bar(8) + bar(13);
-  el("path", { class: "e-mark", d }, parent);
-  if (c) el("circle", { class: "e-zero", cx: x + dx * c, cy: y + dy * c, r: 4.2 }, parent);
+/* 선 끝의 표기: 막대와 까마귀발의 경로(d), 0을 뜻하는 동그라미의 중심(zero) */
+function crow({ x, y, dx, dy }, kind) {
+  const at = (t, n) => `${x + dx * t - dy * n} ${y + dy * t + dx * n}`, bar = t => `M${at(t, -6)}L${at(t, 6)}`;
+  if (kind === "N") return { d: `M${at(0, -7)}L${at(13, 0)}L${at(0, 7)}`, zero: at(17.5, 0) };
+  return kind === "01" ? { d: bar(8), zero: at(16.5, 0) } : { d: bar(8) + bar(13) };
 }
+/* 이미 그린 줄기를 따라가는 앞부분을 뺀 경로. 갈라지는 모서리가 둥글게 이어지도록 한 칸 앞에서 시작한다 */
+function branch(pts, drawn) {
+  const dots = [pts[0]], at = [0]; // 한 칸(G)씩 나눈 점과, 그 가운데 꺾이는 점의 번호
+  pts.slice(1).forEach(([x, y], i) => {
+    const [u, v] = pts[i], n = Math.round((Math.abs(x - u) + Math.abs(y - v)) / G);
+    for (let s = 1; s <= n; s++) dots.push([u + (x - u) * s / n, v + (y - v) * s / n]);
+    at.push(dots.length - 1);
+  });
+  const steps = dots.slice(1).map(([x, y], i) => `${x + dots[i][0]},${y + dots[i][1]}`), from = Math.max(0, steps.findIndex(s => !drawn.has(s)) - 1);
+  steps.forEach(s => drawn.add(s));
+  return [dots[from], ...pts.filter((_, i) => at[i] > from)];
+}
+/* 여러 관계를 한 번에 그린다. 겹치는 자리를 여러 번 그리면 브라우저에 따라 그 부분만 굵어 보이므로 한 번씩만 그린다 */
+function ink(edges, parent) {
+  const drawn = new Set(), ends = edges.flatMap(e => e.ends), once = k => [...new Set(ends.map(p => p[k]).filter(Boolean))];
+  el("path", { class: "e-line", d: edges.map(e => roundPath(branch(e.pts, drawn))).join("") }, parent); el("path", { class: "e-mark", d: once("d").join("") }, parent);
+  for (const c of once("zero")) { const [cx, cy] = c.split(" "); el("circle", { class: "e-zero", cx, cy, r: 4.2 }, parent); }
+  return parent;
+}
+
 /* ================= Pan / zoom ================= */
+const SMALL = .5, TINY = .22; // 이 배율보다 작으면 각각 테이블 이름만, 구역 이름만 보여 준다(CSS의 .small, .tiny)
 class PanZoom {
-  constructor(wrap, zoomBar, { wheelPan, minFit = 0 }) {
-    Object.assign(this, { wrap, wheelPan, minFit, k: 1, x: 0, y: 0, touched: false, W: 1, H: 1 });
+  constructor(wrap, zoomBar, { wheelPan, minFit = 0, covered = () => [0, 0] }) {
+    Object.assign(this, { wrap, wheelPan, minFit, covered, k: 1, x: 0, y: 0, touched: false, W: 1, H: 1 });
     zoomBar.innerHTML = `
-      <button class="btn icon" type="button" data-z="out" aria-label="축소" title="축소 (−)"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+      <button class="btn" type="button" data-z="out" aria-label="축소" title="축소"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
       <output aria-label="배율">100%</output>
-      <button class="btn icon" type="button" data-z="in" aria-label="확대" title="확대 (+)"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
-      <button class="btn" type="button" data-z="fit" title="전체 맞춤 (0)">맞춤</button>`;
+      <button class="btn" type="button" data-z="in" aria-label="확대" title="확대"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+      <button class="btn" type="button" data-z="fit" title="전체 맞춤">맞춤</button>`;
     this.out = zoomBar.querySelector("output");
     zoomBar.addEventListener("click", e => {
       const z = e.target.closest("[data-z]")?.dataset.z;
@@ -191,9 +266,10 @@ class PanZoom {
     new ResizeObserver(() => { if (!this.touched) this.fit(); }).observe(wrap);
   }
   mount(svg, world, W, H) { this.world = world; this.W = W; this.H = H; this.touched = false; this.wrap.replaceChildren(svg); this.fit(); }
-  size() { return [this.wrap.clientWidth, this.wrap.clientHeight]; }
-  fitView() {
-    const [cw, ch] = this.size(), pad = 10;
+  full() { return [this.wrap.clientWidth, this.wrap.clientHeight]; }
+  size() { const [w, h] = this.full(), [right, bottom] = this.covered(); return [w - right, h - bottom]; } // 패널에 가려지지 않은 크기
+  fitView([cw, ch] = this.size()) {
+    const pad = 10;
     const k = Math.max(this.minFit, Math.min((cw - pad * 2) / this.W, (ch - pad * 2) / this.H, 1.6));
     return { k, x: Math.max((cw - this.W * k) / 2, pad), y: Math.max((ch - this.H * k) / 2, pad) };
   }
@@ -220,52 +296,63 @@ class PanZoom {
     this.y = Math.min(h - m, Math.max(m - this.H * this.k, this.y));
     this.world.setAttribute("transform", `translate(${this.x.toFixed(2)} ${this.y.toFixed(2)}) scale(${this.k.toFixed(4)})`);
     this.out.textContent = `${Math.round(this.k * 100)}%`;
+    const small = this.k < SMALL - .005, list = this.world.classList; list.toggle("small", small); list.toggle("tiny", this.k < TINY - .005); // 딱 그 배율에서 멈출 때의 계산 오차는 넘긴다
+    if (small) this.world.style.setProperty("--k", this.k.toFixed(3));
   }
-  /* 인스펙터에 가려지지 않는 영역(free) 안에 bbox가 들어오도록 최소한으로만 이동 */
-  reveal(b, free) {
-    const pad = 24, fw = free.w - pad * 2, fh = free.h - pad * 2;
-    const k = this.clamp(Math.min(this.k, Math.max(0.5, Math.min(fw / b.w, fh / b.h))));
-    const cx = (free.w / 2 - this.x) / this.k, cy = (free.h / 2 - this.y) / this.k;
-    let x = free.w / 2 - cx * k, y = free.h / 2 - cy * k;
+  /* 패널에 가려지지 않은 곳에 bbox가 들어오도록 최소한으로만 이동. 손대지 않은 화면이면 전체 맞춤을 기준으로 삼는다 */
+  reveal(b) {
+    const [w, h] = this.size(), pad = 10, fw = w - pad * 2, fh = h - pad * 2, from = this.touched ? this : this.fitView(this.full());
+    const k = this.clamp(Math.min(from.k, Math.max(from.k < SMALL ? TINY : SMALL, Math.min(fw / b.w, fh / b.h))));
+    const cx = (w / 2 - from.x) / from.k, cy = (h / 2 - from.y) / from.k;
+    let x = w / 2 - cx * k, y = h / 2 - cy * k;
     const shift = (o, lo, len, size) => {
       const s = o + lo * k, e = s + len * k;
       if (len * k > size - pad * 2) return o + (size / 2 - (s + e) / 2);
       return s < pad ? o + pad - s : e > size - pad ? o - (e - size + pad) : o;
     };
-    if (k === this.k) { x = this.x; y = this.y; }
-    this.to({ k, x: shift(x, b.x, b.w, free.w), y: shift(y, b.y, b.h, free.h) });
+    if (k === from.k) { x = from.x; y = from.y; }
+    this.to({ k, x: shift(x, b.x, b.w, w), y: shift(y, b.y, b.h, h) });
   }
 }
 
-/* ================= 배치: 구역 → 열 → 테이블 순서로 쌓아서 겹치지 않는다 ================= */
-const HUES = [205, 260, 135, 310, 30, 85];
-const ROW_GAP = 63, COL_GAP = 81, ZONE_GAP = 45, PAD = 27, TITLE = 45;
+/* ================= 배치: 구역 → 열 → 테이블 순서로 쌓아서 겹치지 않는다. 좌표와 크기는 모두 G의 배수다 ================= */
+// 글꼴이 달라도 배치가 같도록 글자 폭은 재지 않고 넉넉하게 어림한다(영문 .62em, 한글 1em)
+const textW = (s, px) => [...s].reduce((w, c) => w + (c > "\u2E7F" ? 1 : .62), 0) * px;
+const cut = (s, px, max) => { const a = [...s]; if (textW(s, px) <= max) return s; while (a.length && textW(a.join("") + "…", px) > max) a.pop(); return a.join("").trim() + "…"; };
+const HUES = [190, 260, 72, 340, 145, 25];
+const ROW_GAP = 63, COL_GAP = 81, ZONE_GAP = 45, PAD = 36, TITLE = 45, EDGE = 18; // PAD는 선이 꺾이는 자리(STUB)보다 한 칸 넓어 선과 구역 테두리가 겹치지 않는다
+const SIZE = new Map(TABLES.map(t => {
+  const wide = (key, px) => Math.max(...t.columns.map(c => textW(c[key], px))), keys = Math.max(0, ...t.columns.map(c => c.keys.length));
+  const nx = keys ? keys * 19 + 15 : 12; // 컬럼 이름이 시작하는 자리. 그 앞에 키 배지가 온다
+  return [t.name, { nx, name: nx + wide("name", 12), type: wide("type", 10.5), null: t.columns.some(c => c.nullable) ? 36 : 0, head: textW(t.name, 16) + 24 }];
+}));
 function arrange() {
   let hue = 0;
   const cols = DATA.layout.columns.map(c => c.map(z => ({ ...z, hue: HUES[hue++ % HUES.length], tables: z.tables.map(l => l.filter(n => T.has(n))) })).filter(z => z.tables.some(l => l.length)));
   const placed = new Set(cols.flat().flatMap(z => z.tables.flat()));
   const rest = TABLES.filter(t => !placed.has(t.name)).map(t => t.name);
-  if (rest.length) cols[0].push({ title: "미분류", none: true, hue: 0, tables: [rest.filter((_, i) => i % 2 === 0), rest.filter((_, i) => i % 2)] });
-  const width = n => Math.max(234, ...T.get(n).columns.map(c => Math.ceil((45 + c.name.length * 6.8 + c.type.length * 6.1 + 24) / G) * G));
-  const box = {}, zones = []; let x = PAD, H = 0;
-  for (const col of cols) {
-    let y = PAD, W = 0; const mine = [];
+  if (rest.length) (cols[0] ??= []).push({ title: "미분류", none: true, hue: 262, tables: [rest.filter((_, i) => i % 2 === 0), rest.filter((_, i) => i % 2)] });
+  const box = {}, zones = []; let x = EDGE, H = 0;
+  for (const col of cols.filter(c => c.length)) {
+    let y = EDGE, W = 0; const mine = [];
     for (const z of col) {
       let zx = x + PAD, zh = 0; const h = z.hue;
       for (const list of z.tables.filter(l => l.length)) {
-        const w = Math.max(...list.map(width)); let ty = y + TITLE;
-        for (const n of list) { box[n] = { x: zx, y: ty, w, h: HEAD + T.get(n).columns.length * ROW + G, hue: h, none: z.none }; ty += box[n].h + ROW_GAP; }
+        // 위아래로 쌓인 테이블끼리는 폭과 타입·NULL이 놓이는 자리를 맞춘다
+        const max = k => Math.max(...list.map(n => SIZE.get(n)[k])), right = max("type") + max("null") + 10;
+        const w = Math.ceil(Math.max(234, max("head"), max("name") + 14 + right) / G) * G; let ty = y + TITLE;
+        for (const n of list) { box[n] = { x: zx, y: ty, w, h: HEAD + T.get(n).columns.length * ROW + G, hue: h, none: z.none, nx: SIZE.get(n).nx, tx: w - right }; ty += box[n].h + ROW_GAP; }
         zh = Math.max(zh, ty - ROW_GAP + PAD - y); zx += w + COL_GAP;
       }
       const zone = { title: z.title, none: z.none, hue: h, x, y, w: zx - COL_GAP + PAD - x, h: zh }; mine.push(zone); W = Math.max(W, zone.w); y += zh + ZONE_GAP;
     }
-    mine.forEach(z => z.w = W); zones.push(...mine); H = Math.max(H, y - ZONE_GAP + PAD); x += W + 81;
+    mine.forEach(z => z.w = W); zones.push(...mine); H = Math.max(H, y - ZONE_GAP + EDGE); x += W + ZONE_GAP;
   }
-  return { box, zones, W: x - 81 + PAD, H };
+  return { box, zones, W: x - ZONE_GAP + EDGE, H };
 }
-/* 선이 붙는 자리: 자식은 FK 컬럼 줄, 부모는 자식 높이에 가까운 빈 줄 */
+/* 선이 붙는 자리: 자식은 FK 컬럼 줄, 부모는 참조되는 컬럼 줄. 같은 부모 컬럼으로 가는 선은 한 자리에서 만나 한 줄기가 된다 */
 function ports(box) {
-  const used = new Set(), key = (n, p) => `${n}|${p.dx}|${p.dy}|${p.dx ? p.y : p.x}`;
+  const used = new Set(), trunks = new Map(), key = (n, p) => `${n}|${p.dx}|${p.dy}|${p.dx ? p.y : p.x}`;
   const take = (n, list) => { const p = list.find(q => !used.has(key(n, q))) || list[0]; used.add(key(n, p)); return p; };
   const reqs = EDGES.map(e => {
     const A = box[e.p], B = box[e.c], self = e.p === e.c;
@@ -273,11 +360,15 @@ function ports(box) {
     const side = self ? "RR" : shared < 90 ? (A.x + A.w / 2 < B.x + B.w / 2 ? "RL" : "LR") : A.y < B.y ? "BT" : "TB";
     return { id: e.id, e, A, B, side, row: T.get(e.c).columns.findIndex(c => c.name === e.cols[0]) };
   });
+  const near = (n, at) => [...Array(n).keys()].sort((i, j) => Math.abs(i - at) - Math.abs(j - at));
   for (const r of reqs) if (r.side !== "BT" && r.side !== "TB") { r.b = portXY(r.B, [r.side[1], r.row]); used.add(key(r.e.c, r.b)); }
-  for (const r of reqs.sort((p, q) => (p.b ? p.b.y : 0) - (q.b ? q.b.y : 0))) {
-    const near = (n, at) => [...Array(n).keys()].sort((i, j) => Math.abs(i - at) - Math.abs(j - at));
-    if (r.b) r.a = take(r.e.p, near(T.get(r.e.p).columns.length, (r.b.y - r.A.y - HEAD - G) / ROW).map(i => portXY(r.A, [r.side[0], i])));
-    else {
+  for (const r of reqs) {
+    if (r.b) {
+      const cols = T.get(r.e.p).columns, at = Math.max(0, cols.findIndex(c => c.name === r.e.refs[0]));
+      r.trunk = [r.e.p, at, r.side[0], r.e.pk].join("|");
+      if (!trunks.has(r.trunk)) trunks.set(r.trunk, take(r.e.p, near(cols.length, at).map(i => portXY(r.A, [r.side[0], i]))));
+      r.a = trunks.get(r.trunk);
+    } else {
       const lo = Math.max(r.A.x, r.B.x) / G + 2, hi = Math.min(r.A.x + r.A.w, r.B.x + r.B.w) / G - 2;
       const xs = near(Math.floor((hi - lo) / 2) + 1, (hi - lo) / 4).map(i => lo + i * 2);
       const free = xs.find(v => !used.has(key(r.e.p, portXY(r.A, [r.side[0], v - r.A.x / G]))) && !used.has(key(r.e.c, portXY(r.B, [r.side[1], v - r.B.x / G])))) ?? xs[0];
@@ -289,54 +380,130 @@ function ports(box) {
 
 /* ================= 그리기 ================= */
 const CARD = { 1: "1", "01": "0..1", N: "0..N" };
+const BAND = 41, R = 7; // 머리 띠의 높이(선 자리를 정하는 HEAD보다 낮춰 첫 줄과 간격을 둔다), 상자 모서리
 function pressable(g, name, fn) {
   g.setAttribute("role", "button"); g.setAttribute("tabindex", "0"); g.setAttribute("aria-label", name);
-  g.addEventListener("click", e => { e.stopPropagation(); fn(); });
+  g.addEventListener("click", e => { e.stopPropagation(); if (e.detail) g.blur(); fn(e); }); // 마우스로 누른 뒤에는 초점 테두리를 남기지 않는다
   g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fn(); } });
 }
+/* 가리키거나 키보드로 옮겨 간 관계를 미리 보여 준다 */
+function preview(g, edges) {
+  g.addEventListener("pointermove", e => mark("hot", edges(e))); g.addEventListener("pointerleave", () => mark("hot", []));
+  g.addEventListener("focus", () => { if (g.matches(":focus-visible")) mark("hot", edges()); }); g.addEventListener("blur", () => mark("hot", []));
+}
+/* 멀리서 볼 이름. (x, y)에 가운데를 맞춰 놓는다 */
+function farName(lines, x, y, fit, attrs, parent) {
+  const t = el("text", attrs, parent); for (const [k, v] of [["--x", `${x}px`], ["--y", `${y}px`], ["--fit", (fit / 10).toFixed(2)]]) t.style.setProperty(k, v);
+  lines.forEach((l, i) => el("tspan", { x: 0, y: (i - (lines.length - 1) / 2) * 11.5 + 3.5 }, t, l));
+}
+/* 긴 테이블 이름은 가운데에 가까운 밑줄에서 두 줄로 나눈다 */
+function twoLines(s) {
+  const at = s.length > 10 ? [...s.matchAll(/_/g)].map(m => m.index + 1).filter(i => i < s.length).sort((a, b) => Math.abs(a * 2 - s.length) - Math.abs(b * 2 - s.length))[0] : 0;
+  return at ? [s.slice(0, at), s.slice(at)] : [s];
+}
+const tint = (cls, o) => ({ class: `${cls} hue${o.none ? " none" : ""}`, style: `--h:${o.hue}` }); // 구역의 색을 물려받는 요소
 function draw() {
-  const L = arrange(), svg = el("svg", { role: "group", "aria-label": "전체 ERD" }), world = el("g", {}, svg);
-  for (const z of L.zones) { const g = el("g", { class: z.none ? "zone none" : "zone", style: `--h:${z.hue}` }, world); el("rect", { x: z.x, y: z.y, width: z.w, height: z.h, rx: 14 }, g); el("text", { x: z.x + 18, y: z.y + 28 }, g, z.title); }
-  const reqs = ports(L.box), paths = route(L.W, L.H, Object.values(L.box), reqs, L.zones.map(z => ({ x: z.x + 10, y: z.y, w: z.w - 20, h: 36 })));
-  for (const { e, a, b, B } of reqs) {
-    const g = el("g", { class: "edge", "data-p": e.p, "data-c": e.c, style: `--h:${B.hue}` }, world), d = roundPath(paths[e.id]);
-    el("path", { class: "e-hit", d }, g); el("path", { class: "e-line", d }, g); crow(g, a, e.pk); crow(g, b, e.ck);
-    const name = `${e.p} ${CARD[e.pk]} : ${CARD[e.ck]} ${e.c}.${e.cols.join(", ")}`; el("title", {}, g, name); pressable(g, name, () => select(e.c));
+  const L = arrange(), svg = el("svg", { role: "group", "aria-label": "전체 ERD" }), world = el("g", {}, svg), rows = new Map(), lit = {};
+  for (const z of L.zones) { const g = el("g", tint("zone", z), world); el("rect", { x: z.x, y: z.y, width: z.w, height: z.h, rx: 12 }, g); el("text", { x: z.x + PAD, y: z.y + 29 }, g, cut(z.title, 15, z.w - PAD * 2)); }
+  // 구역 제목과 테두리를 따라서는 되도록 선이 지나가지 않게 한다
+  const keepOut = L.zones.flatMap(z => [{ x: z.x + 10, y: z.y, w: z.w - 20, h: 36 }, { x: z.x, y: z.y, w: 0, h: z.h }, { x: z.x + z.w, y: z.y, w: 0, h: z.h }, { x: z.x, y: z.y + z.h, w: z.w, h: 0 }]);
+  const reqs = ports(L.box), paths = route(L.W, L.H, Object.values(L.box), reqs, keepOut);
+  for (const { e, a, b } of reqs) {
+    const g = e.g = el("g", { class: "edge", "data-p": e.p, "data-c": e.c }, world), name = `${e.p} ${CARD[e.pk]} : ${CARD[e.ck]} ${e.c}.${e.cols.join(", ")}`;
+    e.pts = paths[e.id]; e.ends = [crow(a, e.pk), crow(b, e.ck)]; e.hit = el("path", { class: "e-hit", d: roundPath(e.pts) }, g); el("title", {}, g, name);
+    // 여러 선이 한 줄기로 겹친 자리는 겹친 선을 모두 가리킨 것으로 보고, 누르면 부모를 고른다
+    const under = ev => { if (!ev) return [e]; const at = document.elementsFromPoint(ev.clientX, ev.clientY); return EDGES.filter(o => o.p === e.p && at.includes(o.hit)); };
+    pressable(g, name, ev => select(under(ev).length > 1 ? e.p : e.c)); preview(g, under);
   }
+  ink(EDGES, el("g", { class: "wires" }, world));
+  for (const k of ["link", "hot"]) lit[k] = el("g", { class: "lit" }, world);
   for (const t of TABLES) {
-    const b = L.box[t.name], g = el("g", { class: b.none ? "tb none" : "tb", "data-t": t.name, style: `--h:${b.hue}` }, world);
-    el("rect", { class: "tb-bg", x: b.x, y: b.y, width: b.w, height: b.h, rx: 9 }, g);
-    el("path", { class: "tb-head", d: `M${b.x} ${b.y + HEAD}V${b.y + 9}a9 9 0 0 1 9-9H${b.x + b.w - 9}a9 9 0 0 1 9 9V${b.y + HEAD}Z` }, g);
-    el("rect", { class: "tb-line", x: b.x, y: b.y, width: b.w, height: b.h, rx: 9 }, g);
-    el("text", { class: "tb-name m", x: b.x + 12, y: b.y + 20 }, g, t.name); el("text", { class: "tb-ln", x: b.x + 12, y: b.y + 36 }, g, label(t.comment));
+    const b = L.box[t.name], g = el("g", tint("tb", b), world), { x, y, w, h } = b; g.dataset.t = t.name;
+    el("rect", { class: "tb-focus", x: x - 5, y: y - 5, width: w + 10, height: h + 10, rx: R + 4 }, g); el("rect", { class: "tb-bg", x, y, width: w, height: h, rx: R }, g);
+    el("path", { class: "tb-head", d: `M${x} ${y + BAND}V${y + R}a${R} ${R} 0 0 1 ${R}-${R}H${x + w - R}a${R} ${R} 0 0 1 ${R} ${R}V${y + BAND}Z` }, g);
+    el("text", { class: "tb-name m", x: x + 12, y: y + 18 }, g, t.name); el("text", { class: "tb-label", x: x + 12, y: y + 34.5 }, g, cut(label(t.comment), 11.5, w - 24));
     t.columns.forEach((c, i) => {
-      const cy = b.y + HEAD + G + i * ROW, k = c.keys.replace(/^(.F)U$/, "$1");
-      [...k].slice(0, 2).forEach((s, j) => { const x = b.x + 8 + j * 17; el("rect", { class: `key ${s}`, x, y: cy - 6, width: 15.5, height: 12, rx: 3 }, g); el("text", { class: `key-t ${s}`, x: x + 7.75, y: cy + 3 }, g, s + "K"); });
-      el("text", { class: "col m", x: b.x + 45, y: cy + 4 }, g, c.name); el("text", { class: "typ m", x: b.x + b.w - 9, y: cy + 4 }, g, c.type + (c.nullable ? "?" : ""));
+      const cy = y + HEAD + G + i * ROW, row = el("g", { class: "row" }, g); rows.set(`${t.name}.${c.name}`, row);
+      el("rect", { class: "row-bg", x: x + 5, y: cy - 8, width: w - 10, height: 16, rx: 4 }, row);
+      c.keys.forEach((k, j) => { const kx = x + 10 + j * 19; el("rect", { class: `key ${k}`, x: kx + .5, y: cy - 6, width: 16, height: 12, rx: 3 }, row); el("text", { class: `key-t ${k}`, x: kx + 8.5, y: cy + 3.2 }, row, k + "K"); });
+      el("text", { class: `col m ${c.keys[0] || ""}`, x: x + b.nx, y: cy + 4 }, row, c.name); el("text", { class: "typ m", x: x + b.tx, y: cy + 3.6 }, row, c.type);
+      if (c.nullable) { el("rect", { class: "null", x: x + w - 38, y: cy - 6, width: 28, height: 12, rx: 6 }, row); el("text", { class: "null-t", x: x + w - 24, y: cy + 3 }, row, "NULL"); }
     });
-    pressable(g, `${t.name} ${label(t.comment)} 테이블`, () => select(t.name));
+    el("rect", { class: "tb-line", x, y, width: w, height: h, rx: R }, g); const far = twoLines(t.name); farName(far, x + w / 2, y + h / 2, Math.min((w - 20) / Math.max(...far.map(l => textW(l, 1))), (h - 14) / far.length / 1.15), { class: "far m" }, g);
+    pressable(g, `${t.name} ${label(t.comment)} 테이블`, () => select(t.name)); preview(g, () => edgesOf(t.name));
   }
-  return { svg, world, ...L };
+  for (const z of L.zones) farName([z.title], z.x + PAD, z.y, (z.w - PAD * 2) / textW(z.title, 1), tint("far", z), world);
+  for (const e of EDGES) e.rows = [...e.cols.map(c => rows.get(`${e.c}.${c}`)), ...e.refs.map(c => rows.get(`${e.p}.${c}`))].filter(Boolean);
+  return { svg, world, lit, ...L };
+}
+/* 관계를 강조한다: 선은 부모마다 묶어 다른 선보다 위에 그리고, 그 선이 잇는 컬럼을 칠한다 */
+function mark(cls, edges) {
+  const layer = D.lit[cls], ids = edges.map(e => e.id).join(); if (layer.dataset.ids === ids) return;
+  layer.dataset.ids = ids; layer.replaceChildren(...[...new Set(edges.map(e => e.p))].map(p => ink(edges.filter(e => e.p === p), el("g", tint("", D.box[p])))));
+  D.svg.querySelectorAll(`.row.${cls}`).forEach(r => r.classList.remove(cls)); edges.forEach(e => e.rows.forEach(r => r.classList.add(cls)));
 }
 
 /* ================= 선택과 상세 ================= */
-const D = draw(), pz = new PanZoom($("canvas"), $("zoom"), { wheelPan: true });
+const badge = (k, text = `${k}K`) => h("span", `k ${k}`, text);
+const breakable = s => (s.match(/[^_.]*[_.]|[^_.]+$/g) || []).flatMap((p, i) => i ? [h("wbr"), p] : [p]); // 긴 이름은 밑줄과 점 뒤에서 줄을 바꾼다
+/* PostgreSQL이 덧붙인 형 변환과 겹괄호를 걷어 낸다. 따옴표 안의 글자는 건드리지 않는다 */
+function pretty(sql) {
+  const type = String.raw`::(?:character varying|bit varying|double precision|time(?:stamp)?(?:\(\d+\))? with(?:out)? time zone|[\w."]+)(?:\(\d+(?:,\s*\d+)?\))?(?:\[\])*`, text = [];
+  let s = sql.replace(/'(-?\d+(?:\.\d+)?)'::(?:smallint|integer|bigint|numeric|real|double precision)/g, "$1").replace(/'(?:[^']|'')*'/g, q => `\u0001${text.push(q) - 1}\u0001`);
+  s = s.replace(new RegExp(`(\u0001\\d+\u0001)${type}`, "g"), "$1").replace(new RegExp(`\\B\\((-?[\\d.]+)\\)${type}`, "g"), "$1").replace(/\B\((\w+)\)::(?:text|character varying)(?![([])/g, "$1")
+    .replace(new RegExp(`\\((ARRAY\\[[^[\\]]*\\])\\)${type}|(ARRAY\\[[^[\\]]*\\])${type}`, "g"), "$1$2").replace(/= ANY \(ARRAY\[([^[\]]*)\]\)/g, "IN ($1)").replace(/<> ALL \(ARRAY\[([^[\]]*)\]\)/g, "NOT IN ($1)");
+  const whole = () => { let n = 0; for (let i = 0; i < s.length; i++) { if (s[i] === "(") n++; else if (s[i] === ")" && !--n) return i === s.length - 1; } };
+  while (s[0] === "(" && whole()) s = s.slice(1, -1);
+  return s.replace(/\u0001(\d+)\u0001/g, (_, i) => text[i]);
+}
+/* 한 줄: 왼쪽에 키나 구분, 가운데에 이름과 설명, 오른쪽에 타입과 조건 */
+function item(keys, main, side, sub, note, raw) {
+  const li = h("li", "", h("div", "keys", ...keys), h("div", "pair", h("span", "main", ...breakable(main)), h("span", "side", side)), h("div", "pair", h("span", "sub", ...sub), h("span", "note", ...note)));
+  if (raw && raw !== main) li.title = raw;
+  return li;
+}
+const section = (title, items) => items.length ? [h("h3", "", title, h("span", "", String(items.length))), h("ul", "rows", ...items)] : [];
+const DELETE = { CASCADE: "부모를 지우면 함께 삭제", "SET NULL": "부모를 지우면 NULL로 변경", "SET DEFAULT": "부모를 지우면 기본값으로 변경" };
+function details(t) {
+  const close = h("button", "btn", "닫기"); close.id = "close"; close.type = "button"; close.title = "닫기 (Esc)"; close.onclick = () => select(null);
+  const words = c => [label(c) && h("b", "", label(c)), detail(c) && ` ${detail(c)}`];
+  return [
+    h("div", "p-head", h("div", "", h("h2", "", ...breakable(t.name)), h("p", "", label(t.comment) || "설명 없음")), close),
+    detail(t.comment) && h("p", "p-desc", detail(t.comment)),
+    ...section("컬럼", t.columns.map(c => item(c.keys.map(k => badge(k)), c.name, c.type, words(c.comment), [c.default !== null && h("span", "", "기본값 ", h("span", "m", pretty(c.default)), " "), c.nullable && badge("N", "NULL 허용")], c.default))),
+    ...section("관계", edgesOf(t.name).sort((a, b) => (a.c !== t.name) - (b.c !== t.name)).map(e => {
+      const child = e.c === t.name;
+      return item([e.p === e.c ? "자신" : child ? "부모" : "자식"], child ? `${e.cols.join(", ")} → ${e.p}` : `${e.c}.${e.cols.join(", ")}`, `${CARD[e.pk]} : ${CARD[e.ck]}`, [label(T.get(child ? e.p : e.c).comment)], [DELETE[e.rule] || "자식이 있으면 부모 삭제 불가"]);
+    })),
+    ...section("제약", t.constraints.filter(k => k.type !== "f").sort((a, b) => "puc".indexOf(a.type) - "puc".indexOf(b.type)).map(k => item([badge(k.type.toUpperCase())], pretty(k.def.replace(/^(PRIMARY KEY|UNIQUE|CHECK) /, "")), "", [h("span", "m", ...breakable(k.name))], [], k.def))),
+    ...section("인덱스", t.indexes.map(i => { const m = i.match(/^CREATE (UNIQUE )?INDEX ("[^"]+"|\S+) ON .+? USING (\w+) (.+)$/) || [, "", "", "", i]; return item([m[1] ? badge("U") : badge("I", "IX")], pretty(m[4]), m[3], [h("span", "m", ...breakable(m[2]))], [], i); })),
+  ].filter(Boolean);
+}
+const covered = () => { const p = $("panel"), side = p.offsetWidth < p.parentNode.offsetWidth; return p.hidden ? [0, 0] : side ? [p.offsetWidth, 0] : [0, p.offsetHeight]; };
+const D = draw(), pz = new PanZoom($("canvas"), $("zoom"), { wheelPan: true, covered });
 function select(name) {
-  const near = new Set([name]); if (name) for (const e of EDGES) if (e.p === name || e.c === name) near.add(e.p).add(e.c);
+  const links = name ? edgesOf(name) : [], near = new Set([name, ...links.flatMap(e => [e.p, e.c])]), p = $("panel");
+  if (!name && p.contains(document.activeElement)) D.svg.querySelector(".tb.on").focus({ preventScroll: true }); // 닫으면 보던 테이블로 초점을 돌려준다
   D.svg.querySelectorAll(".tb").forEach(g => { g.classList.toggle("on", g.dataset.t === name); g.classList.toggle("off", !!name && !near.has(g.dataset.t)); });
-  D.svg.querySelectorAll(".edge").forEach(g => { const on = !!name && (g.dataset.p === name || g.dataset.c === name); g.classList.toggle("on", on); g.classList.toggle("off", !!name && !on); });
-  const p = $("panel"); p.hidden = !name; if (!name) return;
-  const t = T.get(name), li = (a, b) => `<li class="mono">${a}${b ? `<small>${b}</small>` : ""}</li>`, sec = (h, l) => l.length ? `<h3>${h}</h3><ul>${l.join("")}</ul>` : "";
-  p.innerHTML = `<button class="btn" type="button" id="close">닫기</button><h2 class="mono">${esc(name)}</h2><p>${esc(t.comment || "설명 없음")}</p>`
-    + sec("컬럼", t.columns.map(c => li(`<b>${esc(c.name)}</b> <span>${esc(c.type)}${c.nullable ? " · NULL 허용" : ""}${c.default ? ` · 기본값 ${esc(c.default)}` : ""}</span>`, esc([label(c.comment), detail(c.comment)].filter(Boolean).join(": ")))))
-    + sec("관계", EDGES.filter(e => e.p === name || e.c === name).map(e => li(`${esc(e.p)} <span>${CARD[e.pk]} : ${CARD[e.ck]}</span> ${esc(e.c)}.${esc(e.cols.join(", "))}`, `부모를 지우면: ${{ CASCADE: "함께 삭제", "SET NULL": "NULL로 변경", "SET DEFAULT": "기본값으로 변경" }[e.rule] || "삭제 막음"}`)))
-    + sec("제약", t.constraints.filter(k => k.type !== "f").map(k => li(esc(k.def), esc(k.name)))) + sec("인덱스", t.indexes.map(i => li(esc(i))));
-  p.scrollTop = 0; $("close").onclick = () => select(null);
-  const b = D.box[name], [w, h] = pz.size(); pz.reveal(b, { w: w > 900 ? w - 464 : w, h });
+  EDGES.forEach(e => e.g.classList.toggle("on", links.includes(e))); D.world.classList.toggle("dim", !!name);
+  mark("link", links); p.hidden = !name;
+  if (!name) { if (!pz.touched) pz.reset(); return; }
+  const b = D.box[name]; p.className = b.none ? "hue none" : "hue"; p.style.setProperty("--h", b.hue);
+  p.replaceChildren(...details(T.get(name))); p.scrollTop = 0;
+  // 전체 보기에서는 이어진 테이블까지, 직접 확대하거나 옮겨 보던 중이면 고른 테이블만 구역 테두리와 함께 패널에 가려지지 않게 한다
+  const show = pz.touched ? [b] : [...near].map(n => D.box[n]), x = Math.min(...show.map(o => o.x)) - PAD, y = Math.min(...show.map(o => o.y)) - TITLE;
+  pz.reveal({ x, y, w: Math.max(...show.map(o => o.x + o.w)) + PAD - x, h: Math.max(...show.map(o => o.y + o.h)) + PAD - y });
 }
 $("canvas").addEventListener("click", () => select(null));
 addEventListener("keydown", e => { if (e.key === "Escape") select(null); });
-$("info").textContent = `테이블 ${TABLES.length}개 · 관계 ${EDGES.length}개 · ${DATA.build.commit} · ${new Date(DATA.build.at).toLocaleString("ko-KR", { dateStyle: "medium", timeStyle: "short" })}`;
+
+/* ================= 머리글과 표기 안내 ================= */
+const glyph = kind => { const s = el("svg", { viewBox: "0 0 38 16", width: 38, height: 16, "aria-hidden": "true" }); ink([{ pts: [[0, 8], [27, 8]], ends: [crow({ x: 27, y: 8, dx: -1, dy: 0 }, kind)] }], s); el("rect", { x: 27.5, y: 1.5, width: 10, height: 13, rx: 2 }, s); return s; };
+$("info").append(h("b", "", `테이블 ${TABLES.length}개`), " ", h("b", "", `관계 ${EDGES.length}개`), " ", h("span", "", `커밋 ${DATA.build.commit}`), " ", h("span", "", `${new Date(DATA.build.at).toLocaleString("ko-KR", { dateStyle: "medium", timeStyle: "short" })} 생성`));
+$("legend").append(...[
+  [[glyph("1"), "하나"], [glyph("01"), "없거나 하나"], [glyph("N"), "없거나 여러 개"]],
+  [[badge("P"), "기본 키"], [badge("F"), "외래 키"], [badge("U"), "고유 키"], [badge("N", "NULL"), "빈 값 허용"]],
+].map(list => h("ul", "", ...list.map(pair => h("li", "", ...pair)))));
 pz.mount(D.svg, D.world, D.W, D.H);
 </script>
 </body>
