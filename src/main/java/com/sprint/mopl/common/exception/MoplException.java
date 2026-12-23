@@ -11,19 +11,19 @@ public class MoplException extends RuntimeException {
     private final ErrorCode errorCode;
     private final Map<String, Object> details;
 
-    protected MoplException(ErrorCode errorCode) {
+    public MoplException(ErrorCode errorCode) {
         this(errorCode, null, null);
     }
 
-    protected MoplException(ErrorCode errorCode, Map<String, Object> details) {
+    public MoplException(ErrorCode errorCode, Map<String, Object> details) {
         this(errorCode, details, null);
     }
 
-    protected MoplException(ErrorCode errorCode, Throwable cause) {
+    public MoplException(ErrorCode errorCode, Throwable cause) {
         this(errorCode, null, cause);
     }
 
-    protected MoplException(ErrorCode errorCode, Map<String, Object> details, Throwable cause) {
+    public MoplException(ErrorCode errorCode, Map<String, Object> details, Throwable cause) {
         super(errorCode.getMessage(), cause);
         this.timestamp = Instant.now();
         this.errorCode = errorCode;
