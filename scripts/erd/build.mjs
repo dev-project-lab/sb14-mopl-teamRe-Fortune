@@ -43,7 +43,11 @@ try {
 const noComment = (schema?.tables ?? []).flatMap(t => [...(t.comment ? [] : [t.name]), ...t.columns.filter(c => !c.comment).map(c => `${t.name}.${c.name}`)]);
 if (noComment.length) fail(`COMMENT가 없습니다: ${noComment.join(', ')}`);
 
-if (schema && !noComment.length) {
+// public 밖의 테이블은 ERD에 나오지 않으므로 조용히 빠뜨리지 않고 실패시킨다.
+const outside = schema?.outside ?? [];
+if (outside.length) fail(`public 스키마에 만들어야 합니다: ${outside.join(', ')}`);
+
+if (schema && !noComment.length && !outside.length) {
   const layout = JSON.parse(readFileSync(join(here, 'erd-layout.json'), 'utf8'));
   const placed = layout.columns.flat().flatMap(z => z.tables.flat()), names = schema.tables.map(t => t.name);
   const missing = names.filter(n => !placed.includes(n)), gone = placed.filter(n => !names.includes(n));
