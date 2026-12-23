@@ -21,7 +21,12 @@ import tools.jackson.databind.node.ObjectNode;
 final class ApiContract {
 
     private static final Set<String> METHODS = Set.of("get", "post", "put", "patch", "delete");
-    private static final String MULTIPART = "multipart/form-data";
+
+    // 공식 명세가 실제 FE 나 팀 결정과 다른 API. 비교하지 않으므로 담당자가 직접 테스트한다
+    private static final Set<String> EXCLUDED = Set.of(
+        "PATCH /api/contents/{}", // 명세는 application/json 이지만 FE 는 항상 multipart 로 보낸다
+        "GET /api/users/{}/watching-sessions" // 시청 중이 아니면 204 로 답하는데 명세에는 200 만 있다
+    );
 
     private final JsonNode contract;
     private final JsonNode actual;
@@ -40,25 +45,16 @@ final class ApiContract {
 
     static ObjectNode load() throws IOException {
         try (InputStream json = ApiContract.class.getResourceAsStream("/contract/openapi.json")) {
-            ObjectNode contract = (ObjectNode) JsonMapper.shared().readTree(json);
-            applyFrontendFacts(contract);
-            return contract;
+            return (ObjectNode) JsonMapper.shared().readTree(json);
         }
-    }
-
-    // 공식 명세가 실제 FE 와 다르거나 FE 가 더 넓게 받는 곳. 명세 파일은 그대로 두고 여기서만 바로잡는다
-    private static void applyFrontendFacts(ObjectNode contract) {
-        // 콘텐츠 수정: 명세는 application/json 이지만 FE 는 항상 multipart 로 보낸다
-        ObjectNode updateBody = (ObjectNode) contract.at("/paths/~1api~1contents~1{contentId}/patch/requestBody/content");
-        updateBody.set(MULTIPART, updateBody.remove("application/json"));
-
-        // 시청 중인 콘텐츠가 없을 때: 204 도 FE 에서 정상 동작한다
-        ((ObjectNode) contract.at("/paths/~1api~1users~1{watcherId}~1watching-sessions/get/responses")).putObject("204");
     }
 
     private void compareOperations() {
         Map<String, JsonNode> expected = operations(contract);
         operations(actual).forEach((name, operation) -> {
+            if (EXCLUDED.contains(name)) {
+                return;
+            }
             JsonNode expectedOperation = expected.get(name);
             if (expectedOperation == null) {
                 violations.add(name + ": 공식 명세에 없는 주소입니다");

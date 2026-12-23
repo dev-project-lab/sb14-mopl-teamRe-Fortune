@@ -185,5 +185,5 @@ JPA 는 Spring Data 가 구현체를 만들어 주고, QueryDSL 은 다른 구�
 - 만든 API 의 주소, 쿼리와 필드 이름, 타입, 성공 상태 코드를 공식 명세(`src/test/resources/contract/openapi.json`)와 비교합니다.
 - 아직 만들지 않은 API 와 응답에 더 넣은 필드는 막지 않습니다.
 - 본문이 없는 API 는 `200` 대신 `204` 를 써도 됩니다.
-- 공식 명세가 실제 FE 와 다르면 명세 파일을 고치지 않고 `ApiContract.applyFrontendFacts()` 에 이유와 함께 추가합니다.
+- 공식 명세가 실제 FE 나 팀 결정과 다른 API 는 `ApiContract.EXCLUDED` 에 이유와 함께 적어 검사에서 뺍니다. 지금은 콘텐츠 수정(`PATCH /api/contents/{contentId}`)과 시청 세션 조회(`GET /api/users/{watcherId}/watching-sessions`)입니다.
 - 값의 내용(예: 리뷰가 없을 때 `averageRating` 이 `0.0` 인지)과 실제 응답 코드는 검사하지 못하므로 API 테스트로 확인합니다.
