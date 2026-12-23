@@ -1,0 +1,8 @@
+{
+  "columns": [
+    [{ "title": "플레이리스트 · 팔로우", "tables": [["playlists"], ["follows", "subscriptions", "playlist_contents"]] }],
+    [{ "title": "계정 · 보안", "tables": [["auth_sessions", "users"], ["history_sessions"]] },
+     { "title": "콘텐츠 · 리뷰", "tables": [["contents"], ["reviews", "content_tags"]] }],
+    [{ "title": "대화 · 알림 · 시청", "tables": [["user_conversations", "direct_messages", "notifications", "watch_sessions"], ["conversations"]] }]
+  ]
+}

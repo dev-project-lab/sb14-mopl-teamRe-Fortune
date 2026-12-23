@@ -63,3 +63,7 @@ out/
 !.env.example
 
 /logs
+
+# scripts/erd/build.mjs가 만드는 ERD (커밋하지 않는다)
+/docs/erd/
+/_site/
