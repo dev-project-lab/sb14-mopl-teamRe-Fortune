@@ -201,7 +201,7 @@ class PanZoom {
   reset() { this.touched = false; this.to(this.fitView()); }
   zoomBy(f) { const [w, h] = this.size(); this.touched = true; const k = this.clamp(this.k * f), q = k / this.k; this.to({ k, x: w / 2 - (w / 2 - this.x) * q, y: h / 2 - (h / 2 - this.y) * q }); }
   zoomAt(f, px, py) { const k = this.clamp(this.k * f), q = k / this.k; this.x = px - (px - this.x) * q; this.y = py - (py - this.y) * q; this.k = k; this.apply(); }
-  clamp(k) { return Math.max(0.25, Math.min(4, k)); }
+  clamp(k) { return Math.max(Math.min(0.25, this.fitView().k), Math.min(4, k)); } // 좁은 화면에서는 전체 맞춤 배율까지 축소
   stop() { cancelAnimationFrame(this.raf); }
   to(v) {
     this.stop();

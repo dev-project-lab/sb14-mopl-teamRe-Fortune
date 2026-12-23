@@ -3,9 +3,13 @@ WITH t AS (
   SELECT c.oid, c.relname, obj_description(c.oid, 'pg_class') AS descr
   FROM pg_class c
   WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p') AND NOT c.relispartition
-    AND c.relname <> 'flyway_schema_history' AND c.relname NOT LIKE 'batch\_%'
+    AND c.relname NOT IN ('flyway_schema_history', 'batch_job_instance', 'batch_job_execution', 'batch_job_execution_params',
+      'batch_job_execution_context', 'batch_step_execution', 'batch_step_execution_context') -- Flyway, Spring Batch 관리용
 )
-SELECT json_build_object('tables', coalesce(json_agg(json_build_object(
+SELECT json_build_object(
+  'outside', (SELECT coalesce(json_agg(c.oid::regclass::text), '[]') FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE c.relkind IN ('r', 'p') AND n.nspname <> 'public' AND n.nspname <> 'information_schema' AND n.nspname NOT LIKE 'pg\_%'),
+  'tables', coalesce(json_agg(json_build_object(
   'name', t.relname,
   'comment', t.descr,
   'columns', (SELECT json_agg(json_build_object(
