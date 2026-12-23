@@ -164,3 +164,26 @@ JPA 는 Spring Data 가 구현체를 만들어 주고, QueryDSL 은 다른 구�
 - `QueryRepository(Impl)` 를 지우면 `Repository` 의 `extends` 에서도 제거합니다.
 - `.gitkeep` 은 해당 폴더에 첫 파일을 추가할 때 삭제합니다.
 - 삭제 후 `./gradlew compileJava` 로 확인합니다.
+
+## 빌드가 자동으로 막는 규칙
+
+아래 규칙을 어기면 `./gradlew build` 와 PR 의 `build` 검사가 실패합니다. 실패 메시지에 어긴 클래스나 API 가 나옵니다.
+
+**코드 규칙** (`ArchitectureTest`)
+
+- `Controller` 는 `Service` 를 직접 호출하지 않습니다(`SseController` 제외).
+- `Facade` 는 다른 `Facade` 를, `Service` 는 다른 `Service` 를 호출하지 않습니다.
+- 다른 도메인의 `Service`, `Repository` 를 사용하지 않습니다.
+- 도메인끼리 서로 물고 도는 의존(`user → auth → user`)을 만들지 않습니다. 되돌아가는 호출은 이벤트로 바꿉니다.
+- `common` 은 도메인을 import 하지 않습니다. 필요하면 `common` 에 인터페이스를 두고 도메인이 구현합니다.
+- `Service` 는 Entity 를 밖으로 반환하지 않습니다. Entity 를 돌려주는 메서드는 `private` 으로 둡니다.
+- 이벤트에 Entity 를 담지 않습니다.
+- `Repository` 를 쓰는 `Service` 클래스에는 `@Transactional(readOnly = true)` 를 붙입니다.
+
+**API 계약** (`ApiContractTest`)
+
+- 만든 API 의 주소, 쿼리와 필드 이름, 타입, 성공 상태 코드를 공식 명세(`src/test/resources/contract/openapi.json`)와 비교합니다.
+- 아직 만들지 않은 API 와 응답에 더 넣은 필드는 막지 않습니다.
+- 본문이 없는 API 는 `200` 대신 `204` 를 써도 됩니다.
+- 공식 명세가 실제 FE 와 다르면 명세 파일을 고치지 않고 `ApiContract.applyFrontendFacts()` 에 이유와 함께 추가합니다.
+- 값의 내용(예: 리뷰가 없을 때 `averageRating` 이 `0.0` 인지)과 실제 응답 코드는 검사하지 못하므로 API 테스트로 확인합니다.
