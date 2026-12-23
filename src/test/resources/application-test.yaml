@@ -3,4 +3,4 @@
 spring:
   jpa:
     hibernate:
-      ddl-auto: create-drop
+      ddl-auto: validate   # 테이블은 Flyway가 만들고, 여기서는 Entity와 맞는지만 검사한다

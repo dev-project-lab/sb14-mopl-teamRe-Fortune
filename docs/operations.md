@@ -36,7 +36,9 @@ COMMENT ON COLUMN users.nickname IS '별명';
 - 새 테이블은 `미분류` 구역에 놓입니다. 옮기려면 `scripts/erd/erd-layout.json`의 원하는 구역에 테이블 이름을 추가합니다.
 - 로컬에서 보려면 Docker를 켜고 `node scripts/erd/build.mjs`를 실행한 뒤 `build/erd/index.html`을 엽니다.
 
-아직 Flyway를 연결하지 않아 앱은 이 SQL을 실행하지 않습니다.
+앱과 테스트는 시작할 때 아직 실행하지 않은 SQL을 Flyway로 실행하고, 테이블과 Entity를 비교합니다. 컬럼이 없거나 타입이 다르면 시작하지 않습니다. NOT NULL, 길이, UNIQUE, CHECK, FK가 다른 것은 잡지 못하므로 리뷰에서 직접 확인합니다.
+
+**`develop`에 머지된 SQL은 고치거나 지우지 않습니다.** 이미 실행한 DB에서 앱이 켜지지 않기 때문에 CI가 막습니다. 바꿀 것이 있으면 새 SQL 파일을 추가합니다.
 
 ## 빌드와 인수 확인
 
