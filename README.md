@@ -46,6 +46,7 @@ docker compose down`으로 중지합니다. PostgreSQL 데이터는 볼륨에 �
 ## 실행이 막히면
 
 - 포트 충돌은 `docker compose ps`와 기존 컨테이너를 확인합니다. DB와 Redis 포트를 바꾸면 local 설정도 함께 수정합니다. 테스트는 랜덤 포트를 쓰므로 영향이 없습니다.
+- `Found non-empty schema(s) "public" but no schema history table` 오류는 Flyway를 쓰기 전에 만든 로컬 DB가 남아 있을 때 납니다. `docker compose down` 뒤에 `docker volume rm mopl_pgdata`로 로컬 DB를 비우고 다시 실행합니다. 로컬 DB의 데이터는 모두 지워집니다.
 - DB 기동 오류는 `docker compose logs postgres redis`, 앱 오류는 `logs/app.log`에서 확인합니다. 로그 원문에 포함된 인증 정보나 개인정보를 공개 이슈에 올리지 마세요.
 - 테스트가 `Could not find a valid Docker environment`로 실패하면 Docker Desktop이 켜져 있는지 확인합니다.
 - 테스트 결과는 `build/reports/tests/test/index.html`, 스타일 위반은 `build/reports/checkstyle/`에서 확인합니다.
