@@ -97,13 +97,24 @@ class ApiContractComparisonTest {
     }
 
     @Test
-    @DisplayName("콘텐츠 수정을 JSON으로 받으면 잡는다")
-    void jsonContentUpdateFails() {
-        ObjectNode body = objectAt("/paths/~1api~1contents~1{contentId}/patch/requestBody/content");
+    @DisplayName("요청 본문 형식이 다르면 잡는다")
+    void changedRequestFormatFails() {
+        ObjectNode body = objectAt("/paths/~1api~1contents/post/requestBody/content");
         body.set("application/json", body.remove("multipart/form-data"));
 
         assertThat(ApiContract.compare(contract, actual)).containsExactly(
-            "PATCH /api/contents/{} 요청: FE 는 multipart/form-data 로 보내는데 [application/json] 로 받습니다");
+            "POST /api/contents 요청: FE 는 multipart/form-data 로 보내는데 [application/json] 로 받습니다");
+    }
+
+    @Test
+    @DisplayName("명세와 실제가 다른 API는 검사하지 않는다")
+    void excludedApiPasses() {
+        ObjectNode body = objectAt("/paths/~1api~1contents~1{contentId}/patch/requestBody/content");
+        body.set("multipart/form-data", body.remove("application/json"));
+        ObjectNode responses = objectAt("/paths/~1api~1users~1{watcherId}~1watching-sessions/get/responses");
+        responses.set("204", responses.remove("200"));
+
+        assertThat(ApiContract.compare(contract, actual)).isEmpty();
     }
 
     private ObjectNode objectAt(String pointer) {
