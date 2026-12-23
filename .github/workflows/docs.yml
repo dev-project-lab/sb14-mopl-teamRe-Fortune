@@ -1,0 +1,85 @@
+name: 문서와 ERD
+on:
+  pull_request:
+    branches: [develop]
+  push:
+    branches: [develop]
+
+permissions: {}
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}   # 배포는 중간에 끊지 않는다
+
+jobs:
+  docs:                                # develop Ruleset 필수 체크 이름으로 쓸 예정. paths 필터를 걸면 검사가 대기 상태로 멈춘다
+    name: docs
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: read                      # Jekyll이 사이트 주소를 조회할 때 쓴다
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: SQL로 ERD 생성
+        run: |
+          node scripts/erd/build.mjs docs/erd
+          cp docs/erd/index.html erd-preview.html
+
+      - name: ERD 미리보기 업로드
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          path: erd-preview.html
+          archive: false               # 압축을 풀지 않고 바로 열 수 있게 HTML 그대로 올린다
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: 문서 사이트 빌드
+        uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./docs
+          destination: ./_site
+          verbose: false
+
+      - name: 배포할 사이트 업로드
+        if: github.event_name == 'push'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: ./_site
+
+  deploy:
+    needs: docs
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
+
+  notify-failure:
+    needs: [docs, deploy]
+    if: failure() && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Discord 실패 알림
+        env:
+          WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "$WEBHOOK_URL" ]; then
+            echo "ℹ️ DISCORD_WEBHOOK_URL 시크릿이 없어 알림을 건너뜁니다."
+            exit 0
+          fi
+          jq -n --arg url "$RUN_URL" '{content: ("🔴 문서·ERD 배포 실패. 사이트에는 이전 버전이 남아 있습니다.\n" + $url)}' |
+            curl -fsS -H "Content-Type: application/json" -d @- "$WEBHOOK_URL"
