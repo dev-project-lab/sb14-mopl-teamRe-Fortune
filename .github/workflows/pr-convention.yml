@@ -61,4 +61,4 @@ jobs:
             exit 0
           fi
           gh pr comment "$PR_NUMBER" --repo "$REPO" \
-            --body 'ℹ️ 연결된 이슈가 없습니다. 관련 이슈가 있다면 본문에 `Refs #번호`를 적어주세요.'
+            --body 'ℹ️ 연결된 이슈가 없습니다. 관련 이슈가 있다면 본문에 `Closes #번호`를 적어주세요.'
