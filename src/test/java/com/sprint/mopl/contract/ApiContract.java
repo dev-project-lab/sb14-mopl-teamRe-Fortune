@@ -70,7 +70,6 @@ final class ApiContract {
     private static Map<String, JsonNode> operations(JsonNode spec) {
         Map<String, JsonNode> operations = new LinkedHashMap<>();
         spec.path("paths").properties().stream()
-            .filter(path -> path.getKey().startsWith("/api/"))
             .forEach(path -> path.getValue().properties().stream()
                 .filter(method -> METHODS.contains(method.getKey()))
                 .forEach(method -> operations.put(
@@ -108,13 +107,16 @@ final class ApiContract {
         return query;
     }
 
-    private static boolean isRequired(JsonNode parameter) {
-        return parameter.path("required").asBoolean(false);
+    private static boolean isRequired(JsonNode part) {
+        return part.path("required").asBoolean(false);
     }
 
     private void compareRequestBody(String name, JsonNode expected, JsonNode operation) {
         JsonNode expectedContent = expected.path("requestBody").path("content");
         JsonNode content = operation.path("requestBody").path("content");
+        if (expectedContent.isEmpty() && isRequired(operation.path("requestBody"))) {
+            violations.add(name + " 요청: FE 는 본문을 보내지 않으므로 필수로 받으면 안 됩니다");
+        }
         for (Map.Entry<String, JsonNode> body : expectedContent.properties()) {
             if (!content.has(body.getKey())) {
                 violations.add(name + " 요청: FE 는 " + body.getKey() + " 로 보내는데 "

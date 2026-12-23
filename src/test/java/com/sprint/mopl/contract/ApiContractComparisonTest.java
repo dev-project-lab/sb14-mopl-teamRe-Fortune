@@ -69,6 +69,25 @@ class ApiContractComparisonTest {
     }
 
     @Test
+    @DisplayName("주소의 /api 를 잘못 적어도 잡는다")
+    void wrongPrefixFails() {
+        ObjectNode paths = objectAt("/paths");
+        paths.set("/ap1/follows", paths.remove("/api/follows"));
+
+        assertThat(ApiContract.compare(contract, actual))
+            .containsExactly("POST /ap1/follows: 공식 명세에 없는 주소입니다");
+    }
+
+    @Test
+    @DisplayName("본문이 없는 API가 본문을 필수로 받으면 잡는다")
+    void unexpectedRequiredBodyFails() {
+        objectAt("/paths/~1api~1auth~1sign-out/post").putObject("requestBody").put("required", true);
+
+        assertThat(ApiContract.compare(contract, actual)).containsExactly(
+            "POST /api/auth/sign-out 요청: FE 는 본문을 보내지 않으므로 필수로 받으면 안 됩니다");
+    }
+
+    @Test
     @DisplayName("성공 상태 코드가 명세에 없으면 잡는다")
     void unknownStatusFails() {
         ObjectNode responses = objectAt("/paths/~1api~1conversations/post/responses");
