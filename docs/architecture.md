@@ -14,8 +14,9 @@ com.sprint.mopl
 │   ├── exception           # ErrorCode, MoplException, GlobalExceptionHandler
 │   ├── logging
 │   └── security
-└── {domain}                # content, conversation, directmessage, follow,
-    │                       # notification, playlist, review, users
+├── sse                     # SSE 전송 (도메인이 아님, 아래 SSE 항목 참고)
+└── {domain}                # auth, content, conversation, follow, notification,
+    │                       # playlist, review, user, watchsession
     ├── adapter
     │   ├── in
     │   │   ├── web         # {Domain}Api, {Domain}Controller
@@ -33,6 +34,20 @@ com.sprint.mopl
     │   └── service         # {Domain}Facade, {Domain}Service
     └── domain              # {Domain}, {Domain}ErrorCode, {Domain}CreatedEvent
 ```
+
+위 트리는 기본 틀입니다. 필요 없는 파일은 만들지 않습니다(`auth`, `watchsession` 에는 이벤트가 없고, `auth` 의 Entity 와 Repository 는 담당자가 추가합니다).
+
+따로 요청을 받지 않는 하위 테이블은 별도 도메인을 만들지 않고 부모 도메인에 둡니다.
+
+| 부모 도메인 | 하위 Entity |
+| --- | --- |
+| `content` | `ContentTag` |
+| `playlist` | `PlaylistContent`, `Subscription` |
+| `conversation` | `UserConversation`, `DirectMessage` |
+
+하위 Entity 전용 Repository, DTO, Mapper 가 필요하면 부모 도메인 패키지에 하위 Entity 이름으로 만듭니다(예: `DirectMessageRepository`, `DirectMessageDto`).
+
+Entity 와 클래스 이름은 단수형(`Playlist`), 테이블 이름은 복수형(`@Table(name = "playlists")`)으로 씁니다.
 
 ## 호출 흐름
 
@@ -98,14 +113,39 @@ HTTP 요청             Controller    → Facade → Service (implements Reader,
 
 - `@TransactionalEventListener(phase = AFTER_COMMIT)` 에서 데이터를 저장할 때는 호출되는 메서드에 `@Transactional(propagation = Propagation.REQUIRES_NEW)` 를 붙입니다. 기존 트랜잭션이 이미 끝난 뒤라 붙이지 않으면 저장되지 않을 수 있습니다.
 
+## SSE (sse 패키지)
+
+SSE 는 알림, DM 이 함께 쓰는 전송 수단이라 도메인과 분리합니다. Entity 가 없어 `domain`, `persistence`, `Reader`, `Writer` 를 두지 않습니다. `Facade` 도 없이 `SseController`(`GET /api/sse`)가 `SseService` 를 직접 호출합니다.
+
+```text
+sse
+├── adapter
+│   ├── in
+│   │   ├── web      # SseApi, SseController
+│   │   └── event    # SseEventListener
+│   └── out          # Emitter 저장소 구현체 (미구현)
+└── application
+    ├── port/out     # Emitter 저장소 인터페이스 (미구현)
+    └── service      # SseService
+```
+
+```text
+notification ─ NotificationCreatedEvent ─┐
+                                         ├→ SseEventListener → SseService → 클라이언트
+conversation ─ DirectMessageCreatedEvent ┘
+```
+
+- `notification`, `conversation` 은 이벤트만 발행하고 `sse` 를 참조하지 않습니다.
+- Emitter 저장소는 `application/port/out` 에 인터페이스를, `adapter/out` 에 구현체를 둡니다.
+
 ## 예외 처리
 
 - 도메인별 에러는 `{Domain}ErrorCode` enum 에 정의합니다. `common.exception.ErrorCode` 를 구현합니다.
 - 별도의 예외 클래스는 만들지 않고 `MoplException` 을 그대로 던집니다. 응답 변환은 `GlobalExceptionHandler` 가 처리합니다.
 
 ```java
-throw new MoplException(UsersErrorCode.USER_NOT_FOUND);
-throw new MoplException(UsersErrorCode.USER_NOT_FOUND, Map.of("userId", userId));
+throw new MoplException(UserErrorCode.USER_NOT_FOUND);
+throw new MoplException(UserErrorCode.USER_NOT_FOUND, Map.of("userId", userId));
 ```
 
 ## 참고사항
