@@ -92,6 +92,9 @@ dependencies {
     // 임시 비밀번호 메일
     // 캐시
 
+    // 구조 규칙 검사 (ArchitectureTest)
+    testImplementation 'com.tngtech.archunit:archunit-junit5:1.4.1'
+
     // Test (Gradle에서 JUnit 테스트 실행용)
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
