@@ -15,13 +15,15 @@ git switch --track origin/feat/12-리뷰-등록
 
 ## 커밋과 검증
 
-첫 줄은 Gitmoji와 타입을 붙이고 선택적으로 소문자 영문, 숫자, 하이픈으로 범위를 표시합니다.
+첫 줄은 Gitmoji와 타입, 설명을 적습니다. 괄호는 **관련 ADR이 있을 때만** 쓰고 ADR 번호를 넣습니다.
 
 ```text
-🧪test(review): 중복 등록 실패 조건 추가
-✨feat(review): 리뷰 등록 구현
-♻️refactor(review): 중복 검사 분리
+🧪test: 리뷰 중복 등록 실패 조건 추가
+✨feat: 리뷰 등록 구현
+♻️refactor(adr-review-01): 중복 검사를 DB 제약으로 변경
 ```
+
+나중에 `git log --grep=adr-review-01`을 실행하면 그 결정이 들어간 커밋을 모두 찾을 수 있습니다. ADR을 쓰는 조건과 번호는 [문서 작성 가이드](docs/design.md)에 있습니다.
 
 [README](README.md)의 Git 설정을 한 번 실행하면 커밋 전에 Checkstyle과 메시지를 검사합니다. 기존 훅 경로가 있다면 먼저 `git config --get core.hooksPath`로 확인하세요. IntelliJ 포매터는 [설정 파일](config/checkstyle/intellij-formatter.xml)을 가져옵니다. CI에서는 PR에 포함된 개별 커밋도 검사합니다.
 
