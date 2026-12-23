@@ -88,6 +88,7 @@ CREATE TABLE history_sessions (
     ip_address VARCHAR(45),
     platform   VARCHAR(255),
     created_at TIMESTAMPTZ  NOT NULL,
+    updated_at TIMESTAMPTZ  NOT NULL,
 
     CONSTRAINT pk_history_sessions PRIMARY KEY (id),
     CONSTRAINT fk_history_sessions_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
@@ -99,6 +100,7 @@ COMMENT ON COLUMN history_sessions.user_id IS '회원 ID: 기록 대상 회원';
 COMMENT ON COLUMN history_sessions.ip_address IS '접속 IP 주소';
 COMMENT ON COLUMN history_sessions.platform IS '접속 플랫폼';
 COMMENT ON COLUMN history_sessions.created_at IS '생성 일시';
+COMMENT ON COLUMN history_sessions.updated_at IS '수정 일시';
 
 
 -- ---------------------------------------------------------------------------
@@ -145,6 +147,7 @@ CREATE TABLE content_tags (
     content_id UUID        NOT NULL,
     tag_name   VARCHAR(50) NOT NULL,
     created_at TIMESTAMPTZ NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL,
 
     CONSTRAINT pk_content_tags PRIMARY KEY (id),
     CONSTRAINT uq_content_tags_content_tag_name UNIQUE (content_id, tag_name),
@@ -156,6 +159,7 @@ COMMENT ON COLUMN content_tags.id IS '콘텐츠 태그 ID: UUIDv7';
 COMMENT ON COLUMN content_tags.content_id IS '콘텐츠 ID: 태그가 붙은 콘텐츠';
 COMMENT ON COLUMN content_tags.tag_name IS '태그 이름: 같은 콘텐츠 안에서 중복될 수 없다';
 COMMENT ON COLUMN content_tags.created_at IS '생성 일시';
+COMMENT ON COLUMN content_tags.updated_at IS '수정 일시';
 
 
 CREATE TABLE reviews (
@@ -217,6 +221,7 @@ CREATE TABLE playlist_contents (
     content_id  UUID        NOT NULL,
     playlist_id UUID        NOT NULL,
     created_at  TIMESTAMPTZ NOT NULL,
+    updated_at  TIMESTAMPTZ NOT NULL,
 
     CONSTRAINT pk_playlist_contents PRIMARY KEY (id),
     CONSTRAINT uq_playlist_contents_playlist_content UNIQUE (playlist_id, content_id),
@@ -229,6 +234,7 @@ COMMENT ON COLUMN playlist_contents.id IS '플레이리스트 콘텐츠 ID: UUID
 COMMENT ON COLUMN playlist_contents.content_id IS '콘텐츠 ID: 담긴 콘텐츠';
 COMMENT ON COLUMN playlist_contents.playlist_id IS '플레이리스트 ID: 콘텐츠를 담은 플레이리스트';
 COMMENT ON COLUMN playlist_contents.created_at IS '생성 일시: 콘텐츠를 담은 시각';
+COMMENT ON COLUMN playlist_contents.updated_at IS '수정 일시';
 
 
 CREATE TABLE subscriptions (
@@ -236,6 +242,7 @@ CREATE TABLE subscriptions (
     user_id     UUID        NOT NULL,
     playlist_id UUID        NOT NULL,
     created_at  TIMESTAMPTZ NOT NULL,
+    updated_at  TIMESTAMPTZ NOT NULL,
 
     CONSTRAINT pk_subscriptions PRIMARY KEY (id),
     CONSTRAINT uq_subscriptions_user_playlist UNIQUE (user_id, playlist_id),
@@ -248,6 +255,7 @@ COMMENT ON COLUMN subscriptions.id IS '구독 ID: UUIDv7';
 COMMENT ON COLUMN subscriptions.user_id IS '회원 ID: 구독한 회원';
 COMMENT ON COLUMN subscriptions.playlist_id IS '플레이리스트 ID: 구독 대상 플레이리스트';
 COMMENT ON COLUMN subscriptions.created_at IS '생성 일시: 구독한 시각';
+COMMENT ON COLUMN subscriptions.updated_at IS '수정 일시';
 
 
 CREATE TABLE follows (
@@ -255,6 +263,7 @@ CREATE TABLE follows (
     followee_id UUID        NOT NULL,
     follower_id UUID        NOT NULL,
     created_at  TIMESTAMPTZ NOT NULL,
+    updated_at  TIMESTAMPTZ NOT NULL,
 
     CONSTRAINT pk_follows PRIMARY KEY (id),
     CONSTRAINT uq_follows_follower_followee UNIQUE (follower_id, followee_id),
@@ -268,6 +277,7 @@ COMMENT ON COLUMN follows.id IS '팔로우 ID: UUIDv7';
 COMMENT ON COLUMN follows.followee_id IS '팔로이 ID: 팔로우를 받는 회원';
 COMMENT ON COLUMN follows.follower_id IS '팔로워 ID: 팔로우를 누른 회원';
 COMMENT ON COLUMN follows.created_at IS '생성 일시: 팔로우한 시각';
+COMMENT ON COLUMN follows.updated_at IS '수정 일시';
 
 
 -- ---------------------------------------------------------------------------
@@ -324,6 +334,7 @@ CREATE TABLE direct_messages (
     receiver_id     UUID        NOT NULL,
     content         TEXT        NOT NULL,
     created_at      TIMESTAMPTZ NOT NULL,
+    updated_at      TIMESTAMPTZ NOT NULL,
 
     CONSTRAINT pk_direct_messages PRIMARY KEY (id),
     CONSTRAINT fk_direct_messages_conversation FOREIGN KEY (conversation_id) REFERENCES conversations (id) ON DELETE CASCADE,
@@ -338,6 +349,7 @@ COMMENT ON COLUMN direct_messages.sender_id IS '보낸 회원 ID';
 COMMENT ON COLUMN direct_messages.receiver_id IS '받는 회원 ID';
 COMMENT ON COLUMN direct_messages.content IS '메시지 내용';
 COMMENT ON COLUMN direct_messages.created_at IS '생성 일시: 메시지를 보낸 시각';
+COMMENT ON COLUMN direct_messages.updated_at IS '수정 일시';
 
 ALTER TABLE conversations
     ADD CONSTRAINT fk_conversations_last_message FOREIGN KEY (last_message_id) REFERENCES direct_messages (id) ON DELETE SET NULL;
@@ -354,6 +366,7 @@ CREATE TABLE notifications (
     content     TEXT         NOT NULL,
     level       VARCHAR(20)  NOT NULL,
     created_at  TIMESTAMPTZ  NOT NULL,
+    updated_at  TIMESTAMPTZ  NOT NULL,
 
     CONSTRAINT pk_notifications PRIMARY KEY (id),
     CONSTRAINT ck_notifications_level CHECK (level IN ('INFO', 'WARNING', 'ERROR')),
@@ -367,6 +380,7 @@ COMMENT ON COLUMN notifications.title IS '제목';
 COMMENT ON COLUMN notifications.content IS '내용';
 COMMENT ON COLUMN notifications.level IS '알림 수준: INFO(정보), WARNING(경고), ERROR(오류)';
 COMMENT ON COLUMN notifications.created_at IS '생성 일시';
+COMMENT ON COLUMN notifications.updated_at IS '수정 일시';
 
 
 CREATE TABLE watch_sessions (
@@ -374,6 +388,7 @@ CREATE TABLE watch_sessions (
     user_id    UUID        NOT NULL,
     content_id UUID        NOT NULL,
     created_at TIMESTAMPTZ NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL,
 
     CONSTRAINT pk_watch_sessions PRIMARY KEY (id),
     CONSTRAINT uq_watch_sessions_user UNIQUE (user_id),
@@ -386,3 +401,4 @@ COMMENT ON COLUMN watch_sessions.id IS '시청 세션 ID: UUIDv7';
 COMMENT ON COLUMN watch_sessions.user_id IS '회원 ID: 시청 중인 회원';
 COMMENT ON COLUMN watch_sessions.content_id IS '콘텐츠 ID: 시청 중인 콘텐츠';
 COMMENT ON COLUMN watch_sessions.created_at IS '생성 일시: 시청을 시작한 시각';
+COMMENT ON COLUMN watch_sessions.updated_at IS '수정 일시';
