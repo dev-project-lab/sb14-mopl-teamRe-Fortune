@@ -21,6 +21,23 @@
 - **AI 코드 리뷰([.coderabbit.yaml](../.coderabbit.yaml))**: `develop` 대상 PR에 한국어 자동 리뷰를 수행합니다. GitHub 저장소 관리자가 [CodeRabbit GitHub App](https://github.com/apps/coderabbitai)을 저장소에 설치하면 바로 동작합니다.
 - **Discord 알림([discord-notify.yml](../.github/workflows/discord-notify.yml))**: PR 오픈(Draft 제외)·리뷰 승인/수정 요청·머지 시 Discord 채널로 알림을 보냅니다. GitHub 저장소 `Settings → Secrets and variables → Actions`에 `DISCORD_WEBHOOK_URL` 시크릿을 등록하면 활성화되며, 미등록 시 오류 없이 건너뜁니다.
 
+## DB 변경과 ERD
+
+DB 구조를 바꾸려면 `src/main/resources/db/migration/`에 `V날짜_시각__설명.sql` 파일을 추가하고 Entity도 같은 PR에서 맞춥니다.
+
+```sql
+-- V20261226_1400__add_nickname.sql
+ALTER TABLE users ADD COLUMN nickname VARCHAR(50);
+COMMENT ON COLUMN users.nickname IS '별명';
+```
+
+- 모든 테이블과 컬럼에 `COMMENT`로 한글 설명을 적습니다. 빠지면 `docs` 검사가 실패합니다. ERD에는 `이름: 설명` 중 이름이 상자에 표시됩니다.
+- ERD는 [docs.yml](../.github/workflows/docs.yml)이 SQL로 만듭니다. PR에서는 실행 화면의 `erd-preview.html`로 확인하고, `develop`에 머지되면 [문서 사이트](https://dev-project-lab.github.io/sb14-mopl-teamRe-Fortune/erd/)에 배포됩니다.
+- 새 테이블은 `미분류` 구역에 놓입니다. 옮기려면 `scripts/erd/erd-layout.json`의 원하는 구역에 테이블 이름을 추가합니다.
+- 로컬에서 보려면 Docker를 켜고 `node scripts/erd/build.mjs`를 실행한 뒤 `build/erd/index.html`을 엽니다.
+
+아직 Flyway를 연결하지 않아 앱은 이 SQL을 실행하지 않습니다.
+
 ## 빌드와 인수 확인
 
 두 브랜치 대상 PR과 push에서 [빌드 워크플로](../.github/workflows/build.yml)가 실행됩니다. Actions에서 수동 재실행도 가능합니다. 로컬에서 재현하려면 JDK 17을 설정한 뒤 아래 순서로 실행합니다.
