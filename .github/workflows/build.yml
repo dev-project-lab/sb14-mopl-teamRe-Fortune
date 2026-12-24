@@ -60,18 +60,10 @@ jobs:
             echo "⏭️ 문서/설정 변경만 감지되어 빌드·테스트를 생략합니다." >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      - name: 머지된 SQL을 고치지 않았는지 확인
+      - name: SQL과 ADR 번호 확인
         if: github.event_name == 'pull_request' && github.base_ref == 'develop'
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          # 이미 실행한 DB는 SQL이 바뀌면 앱이 켜지지 않는다. CI는 매번 빈 DB라 빌드로는 잡히지 않아 따로 막는다.
-          changed=$(git diff --no-renames --diff-filter=a --name-only "$BASE_SHA...$HEAD_SHA" -- src/main/resources/db/migration)
-          if [ -n "$changed" ]; then
-            echo "::error::머지된 SQL은 고치거나 지울 수 없습니다. 새 SQL 파일을 추가하세요: ${changed//$'\n'/, }"
-            exit 1
-          fi
+        # 이미 실행한 SQL이 바뀌거나 중간에 새 SQL이 끼면 운영 DB에서 앱이 켜지지 않는다. CI는 매번 빈 DB라 빌드로는 잡히지 않는다.
+        run: sh scripts/pr-check.sh
 
       - name: Java 17 설정
         if: steps.changes.outputs.should_build == 'true'

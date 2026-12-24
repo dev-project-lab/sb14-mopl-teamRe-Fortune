@@ -5,6 +5,8 @@ spring:
     import: optional:file:.env[.properties]
   application:
     name: mopl
+  flyway:
+    validate-migration-naming: true   # 이름이 틀린 SQL(밑줄 하나 등)을 조용히 건너뛰지 않고 오류를 낸다
   servlet:
     multipart:
       max-file-size: 10MB
