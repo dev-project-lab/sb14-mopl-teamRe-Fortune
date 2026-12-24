@@ -27,7 +27,7 @@ git config --get core.hooksPath
 git config --local core.hooksPath .githooks
 ```
 
-이제 `git commit`을 하면 `.githooks/pre-commit`이 `./gradlew checkstyleMain checkstyleTest`를 실행하고, 위반이 있으면 커밋을 취소합니다. 커밋 메시지는 `commit-msg` 훅이 검사합니다.
+이제 Java 파일을 커밋하면 `.githooks/pre-commit`이 `./gradlew checkstyleMain checkstyleTest`를 실행하고, 위반이 있으면 커밋을 취소합니다. 커밋 메시지는 `commit-msg` 훅이 검사합니다.
 
 커밋하지 않고 검사만 하려면 다음을 실행합니다.
 

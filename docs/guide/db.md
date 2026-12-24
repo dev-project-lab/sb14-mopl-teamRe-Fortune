@@ -40,7 +40,7 @@ private String nickname;
 **3. SQL과 Entity가 맞는지 확인합니다.** Docker만 켜 두면 됩니다. 개발 DB는 건드리지 않습니다.
 
 ```sh
-./gradlew test --tests '*MoplApplicationTests'
+./gradlew test --tests '*MoplApplicationTests' --tests '*EntityColumnTest'
 ```
 
 **4. ERD를 만들어 눈으로 봅니다.** 끝나면 `build/erd/index.html`을 엽니다.
@@ -66,15 +66,34 @@ SQL과 Entity가 다르면 앱이 켜지지 않고 테스트도 실패합니다.
 
 | 이 메시지가 보이면 | 이유와 고치는 법 |
 | --- | --- |
-| `missing column [nickname] in table [users]` | SQL이 없습니다. 파일을 만들었다면 이름의 밑줄이 두 개인지 봅니다. 하나면 실행되지 않습니다 |
+| `missing column [nickname] in table [users]` | SQL이 없습니다. 파일을 추가합니다 |
+| `Invalid SQL filenames found` | 파일 이름이 틀렸습니다. 설명 앞의 밑줄이 두 개인지 봅니다 |
+| `users.name 길이: Entity 50, SQL 100` | `@Column`에 적은 값이 SQL과 다릅니다. Entity가 맞으면 SQL을 추가하고, 아니면 SQL과 같게 적습니다 |
+| `users.role CHECK에 없는 enum 값: GUEST` | enum에 값을 더했다면 CHECK를 바꾸는 SQL도 추가합니다 |
 | `wrong column type encountered in column [rating]` | 타입이 다릅니다. `NUMERIC` 컬럼은 `BigDecimal`로 받습니다 |
 | `Migration checksum mismatch` | 이미 실행한 SQL을 고쳤습니다. 되돌리고 새 파일을 추가합니다 |
 | `COMMENT가 없습니다: users.nickname` | SQL에 `COMMENT`를 적습니다 |
 
+## SQL 순서가 틀렸다면
+
+SQL은 이름에 적힌 시각 순서로 실행됩니다. 내가 PR을 올려 둔 사이에 더 늦은 시각의 SQL이 먼저 머지되면 `build` 검사가 `develop의 마지막 SQL보다 뒤여야 합니다`라며 실패합니다. 최신 `develop`을 받고 파일 이름의 시각을 지금으로 바꿉니다.
+
+```sh
+git fetch origin
+git rebase origin/develop
+git mv src/main/resources/db/migration/V20261226_1400__add_nickname.sql src/main/resources/db/migration/V20261227_1030__add_nickname.sql
+git commit -m "chore: SQL 시각 변경"
+git push --force-with-lease
+```
+
+내 컴퓨터에서 이미 실행한 SQL이면 이름을 바꾼 뒤 앱이 켜지지 않습니다. 아래의 "아직 머지하지 않은 내 SQL을 고쳤더니"대로 로컬 DB를 비웁니다.
+
 ## 꼭 지킬 것
 
 - **develop에 머지된 SQL은 고치거나 지우지 않습니다.** 이미 실행한 DB에서 앱이 켜지지 않습니다. PR에서도 `build` 검사가 막습니다.
-- **NOT NULL, 길이, UNIQUE, CHECK, FK는 직접 비교합니다.** SQL과 Entity가 달라도 빌드가 잡지 못합니다.
+- **SQL의 시각은 `develop`에 있는 마지막 SQL보다 늦어야 합니다.** 운영 DB는 이미 실행한 것보다 앞선 SQL이 끼어들면 멈춥니다. 다른 PR이 먼저 머지되면 GitHub가 [브랜치를 최신으로 맞추게](pr.html#브랜치-최신으로-맞추기) 하고 순서를 다시 검사합니다.
+- **UNIQUE, FK, 인덱스, 범위를 정한 CHECK는 직접 비교합니다.** SQL과 Entity가 달라도 빌드가 잡지 못합니다.
+- **데이터가 있어도 실행되는 SQL인지 봅니다.** 빌드는 빈 DB를 씁니다. 기본값 없이 NOT NULL 컬럼을 추가하면 빌드는 통과해도 데이터가 있는 DB에서는 실패합니다.
 
 <details markdown="1">
 <summary>Claude Code를 쓴다면: /migrate</summary>

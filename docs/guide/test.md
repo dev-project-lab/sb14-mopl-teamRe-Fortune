@@ -22,7 +22,8 @@ Docker를 켜고 `./gradlew test`를 실행합니다. 테스트용 DB와 Redis�
 | --- | --- |
 | `ArchitectureTest` | [패키지 구조와 계층 규칙](where.html)을 어긴 코드 |
 | `ApiContractTest` | [공식 명세](api.html)와 다른 API |
-| `MoplApplicationTests` | 앱이 켜지지 않는 것, [SQL과 Entity](db.html)가 다른 것 |
+| `MoplApplicationTests` | 앱이 켜지지 않는 것, [SQL과 Entity](db.html)의 컬럼이나 타입이 다른 것 |
+| `EntityColumnTest` | enum 값이 SQL의 CHECK에 없는 것, `@Column`에 적은 길이와 자릿수와 `nullable = false`가 SQL과 다른 것 |
 | `ApiContractComparisonTest` | 명세를 비교하는 도구가 고장 난 것 |
 
 `ArchitectureTest`와 `ApiContractComparisonTest`는 Docker 없이도 실행됩니다. 도메인 테스트는 아직 없으니 기능을 만들면서 함께 추가합니다.

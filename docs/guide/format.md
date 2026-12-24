@@ -73,7 +73,7 @@ if (userId == null) {
 | `config/checkstyle/checkstyle-rules.xml` | 검사하는 규칙. 하나라도 어기면 빌드가 실패합니다 |
 | `config/checkstyle/intellij-formatter.xml` | IntelliJ가 코드를 정리할 때 쓰는 설정 |
 | `.editorconfig` | 줄바꿈은 LF, 글자는 UTF-8, 들여쓰기는 Java 4칸, YAML 2칸 |
-| `.githooks/pre-commit` | 커밋할 때 검사 실행. `./gradlew`를 한 번 실행하면 자동으로 켜집니다 |
+| `.githooks/pre-commit` | Java 파일을 커밋할 때 검사 실행. `./gradlew`를 한 번 실행하면 자동으로 켜집니다 |
 
 `git commit --no-verify`로 훅을 건너뛰어도 PR의 `build` 검사에서 같은 이유로 막힙니다. 규칙을 바꾸고 싶으면 규칙 파일을 고치는 PR을 올려 팀과 정합니다.
 </details>

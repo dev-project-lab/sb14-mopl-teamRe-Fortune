@@ -23,7 +23,7 @@ PR을 올리면 빌드와 테스트가 자동으로 돌고, 필수 검사를 통
 
 <ol class="cd">
 <li><div><h3><span class="z-no">1</span>커밋</h3><p class="at">내 컴퓨터</p></div><div><ul><li>코드 모양</li><li>커밋 메시지</li></ul><p class="then">틀리면 커밋이 취소됩니다.</p></div></li>
-<li><div><h3><span class="z-no">2</span>develop으로 PR</h3><p class="at">push할 때마다 다시</p></div><div><ul><li class="must">build</li><li class="must">commit-lint</li><li class="must">branch-name-check</li><li>docs</li><li>issue-notice</li><li>CodeRabbit 리뷰</li></ul><p class="then">필수 검사 세 개를 통과해야 머지할 수 있습니다.</p></div></li>
+<li><div><h3><span class="z-no">2</span>develop으로 PR</h3><p class="at">push할 때마다 다시</p></div><div><ul><li class="must">build</li><li class="must">commit-lint</li><li class="must">branch-name-check</li><li>docs</li><li>adr-check</li><li>issue-notice</li><li>CodeRabbit 리뷰</li></ul><p class="then">최신 develop에서 필수 검사 세 개를 통과해야 머지할 수 있습니다.</p></div></li>
 <li><div><h3><span class="z-no">3</span>develop에 머지</h3><p class="at">자동</p></div><div><ul><li>build 한 번 더</li><li>문서 사이트와 ERD 배포</li></ul><p class="then">이 사이트가 몇 분 안에 새 내용으로 바뀝니다.</p></div></li>
 <li><div><h3><span class="z-no">4</span>main으로 PR</h3><p class="at">develop에서만</p></div><div><ul><li class="must">build</li><li class="must">main-only-from-develop</li></ul><p class="then">다른 브랜치에서 열면 막힙니다.</p></div></li>
 <li><div><h3><span class="z-no">5</span>main에 머지</h3><p class="at">자동</p></div><div><ul><li>build 한 번 더</li><li>JAR 만들어 보관</li></ul><p class="then">실행 파일을 14일 동안 내려받을 수 있습니다.</p></div></li>
@@ -40,6 +40,7 @@ PR을 올리면 빌드와 테스트가 자동으로 돌고, 필수 검사를 통
 | `commit-lint` | PR에 든 [커밋 메시지](commit.html)를 모두 봅니다 |
 | `branch-name-check` | [브랜치 이름](branch.html)을 봅니다 |
 | `docs` | SQL로 [ERD](../erd/)를 그리고 이 사이트가 만들어지는지 봅니다 |
+| `adr-check` | [ADR](../adr/) 문서의 빈칸과 번호를 봅니다 |
 | `issue-notice` | PR을 처음 열 때 이슈가 연결되지 않았으면 댓글로 알려 줍니다 |
 | `codecov/patch` | 새로 쓴 코드 중 테스트가 지나간 비율을 보여 줍니다 |
 | CodeRabbit | AI가 코드에 의견을 남깁니다. 문서와 Draft PR은 보지 않습니다 |
@@ -51,7 +52,7 @@ PR을 올리면 빌드와 테스트가 자동으로 돌고, 필수 검사를 통
 가장 중요한 검사입니다. 보통 2분 안팎이 걸립니다.
 
 1. **바뀐 파일을 봅니다.** 문서만 바뀌었으면 3번부터 건너뛰고 통과합니다.
-2. **머지된 SQL을 고쳤는지 봅니다.** `develop`으로 가는 PR에서 고치거나 지웠으면 바로 실패합니다.
+2. **SQL과 ADR 번호를 봅니다.** `develop`으로 가는 PR에서 머지된 SQL을 고쳤거나, 새 SQL의 이름이나 순서가 틀렸거나, ADR 번호가 겹치면 바로 실패합니다.
 3. **빌드하고 테스트합니다.** 컴파일, 코드 모양, [계층 규칙](where.html), [API 명세](api.html), SQL과 Entity가 맞는지를 한꺼번에 봅니다.
 4. **앱을 켜 봅니다.** DB와 Redis를 띄우고, 빌드한 JAR이 정상으로 켜지는지 봅니다.
 5. **PR에 댓글을 답니다.** 테스트 결과와 커버리지를 알려 줍니다. 커버리지는 낮아도 막지 않습니다.
@@ -123,7 +124,7 @@ PR을 올리면 빌드와 테스트가 자동으로 돌고, 필수 검사를 통
 
 </details>
 
-<details markdown="1"><summary>SQL과 Entity, 앱 실행 (MoplApplicationTests)</summary>
+<details markdown="1"><summary>SQL과 Entity, 앱 실행 (MoplApplicationTests, EntityColumnTest)</summary>
 
 빈 DB에 SQL을 모두 실행하고 앱을 켜 봅니다. 고치는 법은 [DB 바꾸기](db.html#앱이-안-켜진다면)에 있습니다.
 
@@ -131,15 +132,26 @@ PR을 올리면 빌드와 테스트가 자동으로 돌고, 필수 검사를 통
 - 버전(`V날짜_시각`)이 같은 SQL 파일 두 개
 - Entity에는 있는데 DB에 없는 테이블과 컬럼
 - Entity와 타입이 다른 컬럼
+- SQL의 CHECK에 없는 enum 값
+- `@Column`에 적은 길이, 자릿수, `nullable = false`가 SQL과 다른 것. 적지 않은 것은 넘어갑니다
+- 이름이 틀린 SQL 파일. 예: 설명 앞의 밑줄이 하나
 - 빠진 설정이나 Bean처럼 앱이 켜지지 않는 모든 이유
 
 </details>
 
-<details markdown="1"><summary>머지된 SQL</summary>
+<details markdown="1"><summary>SQL 순서와 ADR 번호 (pr-check.sh)</summary>
 
-`develop`으로 가는 PR에서 `src/main/resources/db/migration/`에 이미 있던 파일을 **고치거나, 지우거나, 이름을 바꾸면** 막습니다. 새 파일을 추가하는 것만 됩니다.
+`develop`으로 가는 PR을 최신 `develop`과 비교합니다. 문서만 바뀐 PR에서도 봅니다. 고치는 법은 [DB 바꾸기](db.html#sql-순서가-틀렸다면)에 있습니다.
 
-실패 문구: `머지된 SQL은 고치거나 지울 수 없습니다. 새 SQL 파일을 추가하세요`
+| 막는 것 | 실패 문구 |
+| --- | --- |
+| 머지된 SQL을 고치거나, 지우거나, 이름을 바꿈 | `develop에 있는 SQL을 고치거나 지웠습니다` |
+| 틀린 이름. 예: 설명 앞의 밑줄이 하나 | `SQL 이름은 V연월일_시분__영문_설명.sql 이어야 합니다` |
+| 지금보다 늦은 시각 | `SQL의 시각이 미래입니다` |
+| `develop`의 마지막 SQL과 같거나 이른 시각 | `develop의 마지막 SQL(…)보다 뒤여야 합니다` |
+| `develop`에 이미 있는 ADR 번호 | `develop에 이미 있는 ADR 번호입니다` |
+
+PR을 올리기 전에 `sh scripts/pr-check.sh`로 먼저 볼 수 있습니다.
 
 </details>
 
@@ -155,12 +167,13 @@ PR을 올리면 빌드와 테스트가 자동으로 돌고, 필수 검사를 통
 
 <details markdown="1"><summary>commit-lint</summary>
 
-PR에 든 커밋의 첫 줄을 하나씩 봅니다. `Merge`와 `Revert`로 시작하면 넘어갑니다.
+PR에 든 커밋의 첫 줄을 하나씩 봅니다. 내 컴퓨터의 `commit-msg` 훅과 같은 파일로 검사합니다. `Merge`와 `Revert`로 시작하면 넘어갑니다.
 
 | 막히는 메시지 | 이유 |
 | --- | --- |
 | `feat: 리뷰 등록` | 이모지가 없습니다. 훅이 켜져 있으면 자동으로 붙습니다 |
 | `✨ feat: 리뷰 등록` | 이모지 뒤에 빈칸이 있습니다 |
+| `🚀feat: 리뷰 등록` | 이모지는 `✨`, `🐛`, `♻️`, `🧪`, `📝`, `🔧`만 됩니다 |
 | `✨feat:리뷰 등록` | 콜론 뒤에 빈칸이 없습니다 |
 | `✨Feat: 리뷰 등록`, `✨feature: 리뷰 등록` | 타입은 `feat`, `fix`, `refactor`, `test`, `docs`, `chore`만 됩니다 |
 | `✨feat(리뷰): 등록` | 괄호에는 영문 소문자, 숫자, `-`만 됩니다 |
@@ -177,6 +190,17 @@ PR에 든 커밋의 첫 줄을 하나씩 봅니다. `Merge`와 `Revert`로 시�
 
 </details>
 
+<details markdown="1"><summary>adr-check (실패해도 머지는 됩니다)</summary>
+
+- 빈칸이 있거나 검토한 후보가 하나뿐인 ADR
+- `adr-도메인-번호-주제.md`가 아닌 파일 이름, 패키지에 없는 도메인
+- 한 PR 안에서 겹친 ADR 번호. `develop`과 겹친 번호는 `build`가 막습니다
+- 커밋에 적었는데 문서가 없는 ADR 번호
+
+PR을 올리기 전에 `node scripts/adr-check.mjs`로 먼저 볼 수 있습니다. 적은 내용이 사실인지는 리뷰에서 봅니다.
+
+</details>
+
 <details markdown="1"><summary>docs (실패해도 머지는 됩니다)</summary>
 
 - 한글 `COMMENT`가 없는 테이블과 컬럼: `COMMENT가 없습니다: users.nickname`
@@ -189,7 +213,9 @@ PR에 든 커밋의 첫 줄을 하나씩 봅니다. `Merge`와 `Revert`로 시�
 
 모두 통과해도 아래는 틀릴 수 있습니다. 리뷰할 때 사람이 봅니다.
 
-- NOT NULL, 길이, UNIQUE, CHECK, FK가 SQL과 Entity에서 다른 것
+- UNIQUE, FK, 인덱스, 범위를 정한 CHECK가 SQL과 Entity에서 다른 것
+- 데이터가 있는 DB에서만 실패하는 SQL. 검사는 빈 DB에서 합니다
+- 아직 머지되지 않은 다른 브랜치와 겹친 ADR 번호
 - 응답 값의 내용과 실제로 나가는 상태 코드. API 테스트를 써야 잡힙니다
 - `application`에서 `Request`를 import한 것, Facade가 자기 Repository를 부른 것
 - 권한 확인, 동시에 들어온 요청, 테스트가 빠진 규칙
@@ -220,7 +246,7 @@ GitHub에 로그인하고 [main 빌드 목록](https://github.com/dev-project-la
 | --- | --- |
 | `build.yml` | `build` 검사와 JAR 보관 |
 | `docs.yml` | `docs` 검사와 사이트 배포 |
-| `pr-convention.yml` | `commit-lint`, `issue-notice` |
+| `pr-convention.yml` | `commit-lint`, `adr-check`, `issue-notice` |
 | `branch-name-check.yml` | `branch-name-check` |
 | `main-pr-guard.yml` | `main-only-from-develop` |
 

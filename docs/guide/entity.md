@@ -42,6 +42,7 @@ public class Follow extends BaseEntity { // id, createdAt, updatedAt이 들어 �
 | `INTEGER`, `BIGINT` | `int`, `long` |
 | `NUMERIC(2, 1)` | `BigDecimal`과 `@Column(precision = 2, scale = 1)` |
 | `BOOLEAN` | `boolean` |
+| `NOT NULL` | `@Column(nullable = false)`. `int`, `long`, `boolean`에는 적지 않아도 됩니다 |
 | `TIMESTAMPTZ` | `Instant` |
 | 정해진 값만 받는 `VARCHAR` | enum과 `@Enumerated(EnumType.STRING)` |
 
