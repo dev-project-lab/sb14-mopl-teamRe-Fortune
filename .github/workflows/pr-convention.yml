@@ -25,12 +25,15 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          # .githooks/commit-msg 와 같은 규칙 (한쪽을 바꾸면 함께 수정 필요)
-          pattern='^[^[:alnum:][:space:]]+(feat|fix|refactor|test|docs|chore)(\([a-z0-9-]+\))?: .+'
+          # 규칙은 .githooks/commit-msg에만 적는다. 훅이 고쳐 줘야 하는 메시지도 위반이다
           fail=0
+          file=$(mktemp)
           while IFS= read -r msg; do
             [[ "$msg" == Merge* || "$msg" == Revert* ]] && continue
-            if ! [[ "$msg" =~ $pattern ]]; then
+            printf '%s\n' "$msg" > "$file"
+            if [[ "$msg" == fixup!* || "$msg" == squash!* ]] ||
+              ! sh .githooks/commit-msg "$file" > /dev/null 2>&1 ||
+              [ "$(head -n 1 "$file")" != "$msg" ]; then
               echo "🔴규칙 위반 커밋: $msg"
               fail=1
             fi
@@ -40,6 +43,21 @@ jobs:
             exit 1
           fi
           echo "🟢모든 커밋 메시지가 규칙을 지켰습니다"
+
+  adr-check:
+    name: adr-check                       # 안내용 (Ruleset 필수 체크에 넣지 않음)
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: ADR 문서 검사
+        run: node scripts/adr-check.mjs
 
   issue-notice:
     name: issue-notice                    # 안내용 (Ruleset 필수 체크에 넣지 않음)
