@@ -1,5 +1,5 @@
 #!/bin/sh
-# 아직 push하지 않은 커밋의 첫 줄에 ADR 번호를 넣는다. 코드, 본문, 작성자, 날짜와 작업 중인 파일은 그대로 둔다.
+# 아직 push하지 않은 커밋의 첫 줄에 ADR 번호를 넣는다. 코드, 본문, 작성자, 작성 날짜와 작업 중인 파일은 그대로 둔다.
 # 사용법: sh scripts/adr-tag.sh adr-review-01 커밋 [커밋...]
 set -eu
 export LC_ALL=C # 이모지를 바이트로 다뤄 운영체제마다 같게 동작한다
@@ -19,7 +19,7 @@ for name in "$@"; do
   sha=$(git rev-parse -q --verify "$name^{commit}") || die "없는 커밋입니다: $name"
   case "$mine" in *"$sha"*) ;; *) die "이미 push했거나 이 브랜치에 없는 커밋입니다: $name" ;; esac
   info %s "$sha" | grep -Eq "$prefix" || die "첫 줄이 '타입: 설명' 형식이 아닙니다: $(info %s "$sha")"
-  case "$(info %s "$sha")" in *"($id): "*) ;; *) targets="$targets$sha " ;; esac
+  info %s "$sha" | grep -Eq "^[^a-zA-Z0-9]*[a-z]+\($id\): " || targets="$targets$sha "
 done
 [ "$targets" != ' ' ] || { echo "바꿀 커밋이 없습니다."; exit 0; }
 

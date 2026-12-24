@@ -18,17 +18,18 @@ added() { g diff --diff-filter=A --name-only --merge-base $base -- "$1"; g ls-fi
 
 # CI는 checkout할 때 이미 받아 왔다
 [ -n "$GITHUB_ACTIONS" ] || git fetch -q origin || { echo "❌ origin을 받아 오지 못했습니다. 네트워크와 GitHub 로그인을 확인하세요."; exit 1; }
+git merge-base $base HEAD > /dev/null 2>&1 || { echo "❌ ${base}와 비교할 수 없습니다. git fetch origin develop:refs/remotes/origin/develop 을 실행하세요."; exit 1; }
 
 # SQL
 bad "develop에 있는 SQL을 고치거나 지웠습니다. 되돌리고 새 SQL 파일을 만드세요." \
   "$(g diff --no-renames --diff-filter=a --name-only --merge-base $base -- "$sql/*.sql")"
-last=$(g ls-tree --name-only $base $sql/ | grep '\.sql$' | LC_ALL=C sort | tail -n 1)
+last=$(g ls-tree -r --name-only $base $sql/ | sed 's|.*/||' | grep '\.sql$' | LC_ALL=C sort | tail -n 1)
 new=$(added "$sql/*.sql" | sed 's|.*/||')
 bad "SQL 이름은 V연월일_시분__영문_설명.sql 이어야 합니다." "$(echo "$new" | grep -Ev '^(V[0-9]{8}_[0-9]{4}__[a-z0-9_]+\.sql)?$')"
 bad "SQL의 시각이 미래입니다. 지금 시각($now)으로 바꾸세요." \
   "$(echo "$new" | awk -v now="$now" '/^V[0-9]+_[0-9]+__/ && substr($0, 1, 14) > now')"
-bad "develop의 마지막 SQL(${last##*/})보다 뒤여야 합니다. 지금 시각($now)으로 바꾸세요." \
-  "$(echo "$new" | awk -v last="${last##*/}" '/^V[0-9]+_[0-9]+__/ && substr($0, 1, 14) <= substr(last, 1, 14)')"
+bad "develop의 마지막 SQL($last)보다 뒤여야 합니다. 지금 시각($now)으로 바꾸세요." \
+  "$(echo "$new" | awk -v last="$last" '/^V[0-9]+_[0-9]+__/ && substr($0, 1, 14) <= substr(last, 1, 14)')"
 
 # ADR
 bad "develop에 이미 있는 ADR 번호입니다. 다음 번호로 바꾸세요." \
