@@ -7,9 +7,13 @@ Spring 앱은 호스트(IntelliJ 또는 `bootRun`)에서 직접 실행하고, �
 | 로깅 | Elasticsearch + Logstash + Kibana (ELK) | `compose.elk.yaml` | Kibana |
 | 모니터링 | Prometheus + Grafana (+ postgres/redis exporter) | `compose.monitoring.yaml` | Grafana |
 
-두 파일은 `compose.yaml`이 `include`로 가져오므로 `docker compose up`만 하면 함께 뜹니다. CI는 `postgres redis`만 지정해서 띄우므로 영향이 없습니다.
+두 스택은 **기본으로 꺼져 있고** PostgreSQL·Redis만 뜹니다. 켜려면 `.env`에 아래 줄을 넣습니다. 하나만 켜려면 `elk` 또는 `monitoring`만 적습니다.
 
-`local` 프로필로 앱을 실행하면 `spring-boot-docker-compose`가 `compose.yaml`의 서비스(PostgreSQL, Redis, 로깅, 모니터링)를 자동으로 띄웁니다. 별도 명령은 필요 없습니다.
+```sh
+COMPOSE_PROFILES=elk,monitoring
+```
+
+`local` 프로필로 앱을 실행하면 `spring-boot-docker-compose`가 PostgreSQL·Redis와 `.env`에서 켠 스택을 자동으로 띄웁니다. 별도 명령은 필요 없습니다.
 
 ```sh
 # 앱 실행 (IntelliJ에서 local 프로필로 실행해도 같다). 컨테이너도 함께 뜬다.
@@ -19,10 +23,10 @@ Spring 앱은 호스트(IntelliJ 또는 `bootRun`)에서 직접 실행하고, �
 `start_only` 정책이라 앱을 종료해도 컨테이너는 계속 켜져 있습니다. 끄거나 앱 없이 스택만 띄울 때는 직접 명령을 씁니다.
 
 ```sh
-docker compose up -d --wait                  # 앱 없이 전체 실행
-docker compose up -d --wait postgres redis   # DB·Redis 만 (가볍게)
-docker compose down                          # 중지 (데이터 유지)
-docker compose down -v                       # 중지 + 데이터 삭제
+docker compose up -d --wait                       # 앱 없이 실행 (DB·Redis + .env 에서 켠 스택)
+docker compose --profile '*' up -d --wait         # .env 와 상관없이 전체 실행
+docker compose --profile '*' down                 # 전체 중지 (데이터 유지)
+docker compose --profile '*' down -v              # 전체 중지 + 데이터 삭제
 ```
 
 **알아 둘 점**
@@ -74,7 +78,7 @@ logback이 쓰는 `logs/app.log`를 Logstash가 읽습니다. 스택트레이스
 로컬 디스크를 지키려고 `mopl-app-*` 인덱스는 **생성 1일 뒤 자동 삭제**됩니다. `compose.elk.yaml`의 `elasticsearch-init` 서비스가 ELK 기동 때마다 한 번 실행되어(실행 후 종료), Elasticsearch에 삭제 정책(`mopl-1day`)과 이를 인덱스에 붙이는 템플릿을 등록합니다. 여러 번 실행해도 결과는 같습니다.
 
 - Elasticsearch가 10분마다 정책을 검사하므로 삭제는 1일 뒤 약간의 시차를 두고 일어납니다.
-- 보관 기간을 바꾸려면 `compose.elk.yaml`의 `"min_age":"1d"`를 수정하고 `docker compose up -d elasticsearch-init`을 실행합니다.
+- 보관 기간을 바꾸려면 `compose.elk.yaml`의 `"min_age":"1d"`를 수정하고 `docker compose --profile elk up -d elasticsearch-init`을 실행합니다.
 - 앱 파일 로그(`logs/`)의 보관 기간은 `logback-spring.xml`의 `maxHistory`가 따로 정합니다.
 
 ## 로깅 설정 위치
@@ -87,8 +91,8 @@ logback이 쓰는 `logs/app.log`를 Logstash가 읽습니다. 스택트레이스
 ## 로깅 알아 둘 점
 
 - **로그 파일 경로**: 앱의 `logging.file.path`(환경변수 `LOG_PATH`, 기본 `logs`)가 기준이고, Logstash 마운트도 같은 값을 읽습니다. 폴더를 바꾸려면 `.env`의 `LOG_PATH` 하나만 바꾸면 됩니다. 기본값을 쓸 때는 앱을 저장소 루트에서 실행해야 `./logs/app.log`가 Logstash 컨테이너에 마운트된 경로와 맞습니다. IntelliJ 실행 설정의 Working directory가 프로젝트 루트인지 확인하세요.
-- **메모리**: ELK는 Elasticsearch(512MB)와 Logstash(256MB) 등 메모리를 사용량 높은편. 로그가 필요 없을 때는 `compose.yaml`의 `compose.elk.yaml` include를 주석 처리하면 가볍게 쓸 수 있습니다.
-- **로그 로테이션**: logstash는 `sincedb`로 읽은 위치를 기억합니다. `docker compose down -v`로 볼륨을 지우면 `app.log`를 처음부터 다시 읽습니다.
+- **메모리**: ELK는 Elasticsearch(512MB)와 Logstash(256MB) 등 메모리를 사용량 높은편. 로그가 필요 없을 때는 `.env`의 `COMPOSE_PROFILES`에서 `elk`를 빼면 가볍게 쓸 수 있습니다. 이미 떠 있는 컨테이너는 `docker compose --profile elk stop elasticsearch logstash kibana`로 끕니다.
+- **로그 로테이션**: logstash는 `sincedb`로 읽은 위치를 기억합니다. `docker compose --profile '*' down -v`로 볼륨을 지우면 `app.log`를 처음부터 다시 읽습니다.
 - **SQL 바인딩 값**: `org.hibernate.orm.jdbc.bind`(쿼리에 들어간 값) 로그는 콘솔에만 출력하고 `app.log`에는 남기지 않아서 Kibana에서는 보이지 않습니다. 값에 이메일 같은 개인정보가 들어갈 수 있기 때문입니다. 실행되는 SQL 문장(`org.hibernate.SQL`)은 그대로 수집됩니다.
 - **보안**: Elasticsearch와 Kibana는 인증/TLS를 꺼 둔 로컬 전용입니다. 로그에 IP와 사용자 ID가 들어 있으므로 외부에 노출하지 마세요.
 

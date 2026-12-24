@@ -29,7 +29,7 @@ if [ "$before" != "$after" ]; then
 fi
 
 # 4. 첫 줄이 "Gitmoji타입: 설명" 형식인지 검사
-if ! echo "$after" | grep -Eq '^[^[:alnum:][:space:]]+(feat|fix|refactor|test|docs|chore)(\([a-z0-9-]+\))?: .+'; then
+if ! echo "$after" | grep -Eq '^(✨|🐛|♻️|♻|🧪|📝|🔧)(feat|fix|refactor|test|docs|chore)(\([a-z0-9-]+\))?: .+'; then
   echo "❌ 커밋 메시지 규칙 위반: $after"
   echo "형식: Gitmoji타입(scope): 설명"
   echo "타입: feat fix refactor test docs chore"

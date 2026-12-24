@@ -10,6 +10,7 @@ x-spring-ignore: &spring-ignore
 services:
   elasticsearch:
     container_name: mopl-elasticsearch
+    profiles: [ elk ]
     labels: *spring-ignore
     image: docker.elastic.co/elasticsearch/elasticsearch:8.19.0
     environment:
@@ -32,6 +33,7 @@ services:
   # 한 번 실행하고 종료되는 서비스이며, 여러 번 실행해도 같은 결과다. (정책·템플릿 덮어쓰기)
   elasticsearch-init:
     container_name: mopl-elasticsearch-init
+    profiles: [ elk ]
     labels: *spring-ignore
     image: docker.elastic.co/elasticsearch/elasticsearch:8.19.0
     restart: "no"
@@ -52,6 +54,7 @@ services:
 
   logstash:
     container_name: mopl-logstash
+    profiles: [ elk ]
     labels: *spring-ignore
     image: docker.elastic.co/logstash/logstash:8.19.0
     environment:
@@ -77,6 +80,7 @@ services:
 
   kibana:
     container_name: mopl-kibana
+    profiles: [ elk ]
     labels: *spring-ignore
     image: docker.elastic.co/kibana/kibana:8.19.0
     environment:
