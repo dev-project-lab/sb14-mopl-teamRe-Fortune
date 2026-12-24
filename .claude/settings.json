@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "ask": ["Bash(git push *)"],
+    "allow": [
+      "Bash(sh scripts/pr-check.sh)",
+      "Bash(node scripts/adr-check.mjs)",
+      "Bash(./gradlew test *)",
+      "Bash(./gradlew clean build)",
+      "Bash(node scripts/erd/build.mjs)",
+      "Bash(gh issue view *)",
+      "Bash(gh pr list *)",
+      "Bash(gh pr view *)"
+    ]
+  }
+}
