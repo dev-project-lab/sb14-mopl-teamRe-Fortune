@@ -1,5 +1,5 @@
 ---
-name: ship
+name: pr-ready
 description: PR을 올리기 전에 SQL, ADR, PR 본문을 차례로 준비하고 한 번에 push합니다.
 disable-model-invocation: true
 ---
