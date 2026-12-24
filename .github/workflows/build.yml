@@ -73,6 +73,40 @@ jobs:
             exit 1
           fi
 
+      - name: 새 SQL이 맨 뒤 순서인지 확인
+        if: github.event_name == 'pull_request' && github.base_ref == 'develop'
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # Flyway는 마지막으로 실행한 버전보다 앞선 SQL이 끼어들면 운영 DB에서 멈춘다. CI는 빈 DB라 통과하므로 따로 막는다.
+          # 다시 실행해도 최신 develop과 비교하도록 PR 이벤트의 base.sha 대신 origin/develop을 쓴다.
+          dir=src/main/resources/db/migration
+          list() { git -c core.quotePath=false ls-tree -r --name-only "$1" -- "$dir" | sed "s#^$dir/##" | LC_ALL=C sort; }
+          merged=$(list origin/develop)
+          added=$(LC_ALL=C comm -13 <(echo "$merged") <(list "$HEAD_SHA"))
+          last=$(echo "$merged" | grep -oE '^V[0-9]{8}_[0-9]{4}' | tail -n 1 || true)
+          now=$(TZ=Asia/Seoul date +V%Y%m%d_%H%M)
+          fail=0
+          while IFS= read -r file; do
+            [ -z "$file" ] && continue
+            version=${file:0:14}
+            if ! [[ "$file" =~ ^V[0-9]{8}_[0-9]{4}__[a-z0-9_]+\.sql$ ]]; then
+              echo "::error::SQL 이름은 V연월일_시분__영문_설명.sql 형식이어야 합니다. 설명 앞의 밑줄은 두 개, 설명은 영문 소문자입니다. 예) ${now}__add_nickname.sql: $file"
+              fail=1
+            elif [[ "$version" > "$now" ]]; then
+              echo "::error::SQL의 시각이 미래입니다. 파일 이름의 시각을 지금 한국 시각(${now#V})으로 바꾸세요: $file"
+              fail=1
+            elif ! [[ "$version" > "$last" ]]; then
+              echo "::error::develop의 마지막 SQL(${last#V})보다 늦은 시각이어야 합니다. 파일 이름의 시각을 지금(${now#V})으로 바꾸세요: $file"
+              fail=1
+            fi
+          done <<< "$added"
+          if [ "$fail" -ne 0 ]; then
+            echo "고치는 법: git fetch origin && git rebase origin/develop 뒤에 git mv로 SQL 이름을 바꿔 커밋하고 git push --force-with-lease"
+            echo "이름을 바꾼 뒤 로컬 앱이 안 켜지면: docker compose down && docker volume rm mopl_pgdata (로컬 DB의 데이터가 모두 지워집니다)"
+          fi
+          exit "$fail"
+
       - name: Java 17 설정
         if: steps.changes.outputs.should_build == 'true'
         uses: actions/setup-java@v5
