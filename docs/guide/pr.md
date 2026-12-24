@@ -60,6 +60,16 @@ Closes #12
 
 머지는 `Rebase and merge`로 합니다. 다른 방식은 눌러도 되지 않습니다. 머지하면 작업 브랜치는 자동으로 지워집니다.
 
+### 브랜치 최신으로 맞추기
+
+검사를 통과한 뒤 다른 PR이 먼저 머지되면 `This branch is out-of-date with the base branch`가 나오고 머지할 수 없습니다. 최신 `develop`과 합쳐도 괜찮은지 다시 봐야 하기 때문입니다.
+
+1. `Update branch` 옆 화살표를 누르고 `Update with rebase`를 고릅니다. 검사가 다시 돕니다.
+2. 통과하면 머지합니다. 이미 받은 승인은 그대로 남습니다.
+3. 이 브랜치에서 더 작업하려면 먼저 `git pull --rebase`로 내 컴퓨터에도 받습니다.
+
+`build`에서 SQL 순서가 틀렸다고 나오면 [파일 이름의 시각을 바꿉니다](db.html#sql-순서가-틀렸다면).
+
 <details markdown="1" id="최신-develop-가져오기"><summary>충돌이 나서 머지할 수 없어요, 최신 develop을 가져오고 싶어요</summary>
 
 충돌은 다른 사람이 같은 곳을 먼저 고쳐 `develop`에 넣었을 때 납니다. 최신 `develop`만 가져올 때도 방법은 같습니다. 내 커밋을 최신 `develop` 뒤로 옮기면서 고칩니다. 커밋하지 않은 변경이 있으면 시작되지 않으니 먼저 커밋합니다.

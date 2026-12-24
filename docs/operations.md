@@ -13,7 +13,8 @@ GitHub의 Rulesets에 `protect-develop`과 `protect-main`이 있습니다. 관�
 
 - 두 브랜치 모두 PR로만 들어갑니다. 강제 push와 브랜치 삭제는 막혀 있습니다.
 - 팀은 작성자를 뺀 2명의 승인을 받기로 했습니다. 지금 설정은 0명이라 GitHub가 막지 않으므로, 승인을 받았는지 직접 확인하고 머지합니다.
-- `issue-notice`는 이슈 연결을 알려 주는 검사라 필수가 아닙니다.
+- develop으로 가는 PR은 최신 `develop`에서 검사를 통과해야 합니다. 그사이 다른 PR이 머지됐으면 [브랜치를 최신으로 맞춥니다](guide/pr.html#브랜치-최신으로-맞추기). 먼저 머지된 SQL과 순서가 엇갈리는 일을 막습니다.
+- `issue-notice`는 이슈 연결을, `adr-check`는 ADR 문서의 빈칸과 번호를 알려 줍니다. 둘 다 필수가 아닙니다.
 - 이슈를 열면 브랜치를 만드는 워크플로는 지금 꺼 두었습니다. 브랜치는 직접 만듭니다.
 
 **저장소를 새로 만들 때**는 `scripts/setup-github.sh`로 `develop` 브랜치, 라벨, Ruleset을 만듭니다. 이미 있는 것은 고치지 않습니다.
@@ -46,7 +47,7 @@ COMMENT ON COLUMN users.nickname IS '별명';
 - 새 테이블은 `미분류` 구역에 놓입니다. 옮기려면 `scripts/erd/erd-layout.json`의 원하는 구역에 테이블 이름을 추가합니다.
 - 로컬에서 보려면 Docker를 켜고 `node scripts/erd/build.mjs`를 실행한 뒤 `build/erd/index.html`을 엽니다.
 
-앱과 테스트는 시작할 때 아직 실행하지 않은 SQL을 Flyway로 실행하고, 테이블과 Entity를 비교합니다. 컬럼이 없거나 타입이 다르면 시작하지 않습니다. NOT NULL, 길이, UNIQUE, CHECK, FK가 다른 것은 잡지 못하므로 리뷰에서 직접 확인합니다.
+앱과 테스트는 시작할 때 아직 실행하지 않은 SQL을 Flyway로 실행하고, 테이블과 Entity를 비교합니다. SQL 파일 이름이 틀렸거나, 컬럼이 없거나, 타입이 다르면 시작하지 않습니다. enum 값과, Entity에 적은 NOT NULL, 길이, 자릿수는 `EntityColumnTest`가 비교합니다. UNIQUE, FK, 인덱스, 범위를 정한 CHECK는 잡지 못하므로 리뷰에서 직접 확인합니다.
 
 **`develop`에 머지된 SQL은 고치거나 지우지 않습니다.** 이미 실행한 DB에서 앱이 켜지지 않기 때문에 CI가 막습니다. 바꿀 것이 있으면 새 SQL 파일을 추가합니다.
 

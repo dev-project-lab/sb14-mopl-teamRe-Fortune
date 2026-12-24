@@ -1,16 +1,14 @@
 # 팀 작업 흐름
 
 1. [이슈 양식](.github/ISSUE_TEMPLATE)에서 feat, fix, refactor, test, docs, chore 중 하나를 선택합니다. 제목은 `[feat] 리뷰 등록`처럼 쓰고 완료 조건과 제외 범위를 적습니다.
-2. 팀원이 이슈를 열면 develop 기준의 작업 브랜치가 생성됩니다. GitHub Actions에서 실제 이름을 확인하고 아래 예시의 번호와 제목을 바꿉니다.
+2. 이슈 번호를 넣어 develop에서 작업 브랜치를 만듭니다. 이슈를 열면 브랜치가 생기는 기능은 지금 꺼져 있습니다.
 3. 기능과 버그는 실패 테스트를 먼저 작성하고 구현 후 필요한 리팩터링을 합니다. 외부 계약이 달라지면 [설계 문서](docs/design.md)도 갱신합니다.
 4. `./gradlew clean build` 후 작업 브랜치를 푸시하고 develop 대상 PR을 작성합니다. `Closes #12`로 연결하면 머지할 때 이슈가 자동으로 닫힙니다. 직접 확인한 것과 리뷰 요청도 남깁니다.
 5. 리뷰어는 완료 조건, 실패 경로, 권한, 데이터 호환성, 테스트를 확인합니다. main으로 올릴 때는 같은 저장소 develop에서 PR을 열고 포함된 이슈와 변경 요약을 적습니다.
 
 ```sh
 git fetch origin
-git switch --track origin/feat/12-리뷰-등록
-# 자동 생성에 실패한 경우에만 위 switch 대신 실행
-# git switch -c feat/12-리뷰-등록 origin/develop
+git switch -c feat/12-리뷰-등록 origin/develop
 ```
 
 ## 커밋과 검증
