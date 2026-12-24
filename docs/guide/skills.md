@@ -1,0 +1,106 @@
+---
+title: Claude 스킬
+---
+# Claude 스킬 쓰기
+
+코드를 다 쓴 뒤 `/pr-ready`를 입력하면 SQL, ADR, PR 본문을 준비해 보여 줍니다. 승인하기 전에는 아무것도 올리지 않습니다.
+{: .lead}
+
+스킬은 Claude Code에게 우리 팀의 작업 순서를 알려 주는 파일입니다. 저장소에 들어 있어 따로 설치하지 않습니다. Claude Code를 쓰지 않는다면 이 글은 건너뛰어도 됩니다.
+
+## 준비하기
+
+1. [Claude Code](https://code.claude.com/docs/en/setup)를 설치합니다.
+2. [GitHub CLI](https://cli.github.com/)를 설치하고 `gh auth login`으로 로그인합니다. PR을 올리고 이슈에 체크할 때 씁니다.
+3. [앱 실행하기](run.html)에서 준비한 JDK 17과 Docker를 씁니다. SQL을 만든다면 [Node.js](https://nodejs.org/)도 필요합니다.
+4. 프로젝트 폴더에서 Claude Code를 켭니다.
+
+```sh
+claude
+```
+
+## /pr-ready로 PR 올리기
+
+**push하기 전에** 입력합니다. 이미 push한 커밋에는 스킬이 ADR 번호를 넣지 않습니다. 브랜치 이름의 번호로 이슈를 찾으므로 [작업 브랜치](branch.html)에서 실행합니다.
+
+{% include shot.html src="img/skills-ready.png" size="1444x346" alt="입력 칸에 /pr-ready를 쓰자 PR을 올리기 전에 SQL, ADR, PR 본문을 차례로 준비한다는 설명이 나온 화면" caption="실제 Claude Code 화면입니다." pins="18,71.4;81,45.7" %}
+
+1. `/pr-ready`를 끝까지 씁니다. `/pr`까지만 쓰면 PR만 올리는 다른 스킬이 실행됩니다.
+2. `(project)`가 붙어 있으면 우리 저장소의 스킬입니다. 확인하고 Enter를 누릅니다.
+
+그다음은 이렇게 진행됩니다.
+
+1. **할 일을 확인합니다.** SQL, ADR, PR 중 필요한 것과 건너뛸 것을 이유와 함께 보여 줍니다. 커밋하지 않은 변경이 있으면 넣을지 묻습니다.
+2. **중간 질문에 답합니다.** 필요한 SQL과 ADR을 만들고 전체 빌드를 돌립니다. 컬럼 삭제처럼 데이터가 사라지는 SQL은 쓰기 전에 따로 묻습니다. 빌드가 실패하면 원인을 알리고 멈추고, 통과하면 PR 본문을 씁니다.
+3. **결과를 읽고 답합니다.** 만든 것을 모두 보여 주고 올려도 되는지 묻습니다. 고칠 곳은 말로 알려 주면 됩니다.
+4. **승인합니다.** 관련 커밋 제목에 ADR 번호를 넣고, 커밋하고 push한 뒤 PR 주소를 알려 줍니다. 이슈에서 끝난 항목도 체크합니다.
+
+도중에 Claude Code가 명령을 실행해도 되는지 물을 수 있습니다. PR을 올려도 되는지 묻는 것과는 다른 질문입니다.
+
+## 하나만 필요할 때
+
+| 하려는 일 | 입력 | 만들어 주는 것 |
+| --- | --- | --- |
+| Entity를 고쳤다 | `/migrate` | 필요한 [SQL 파일](db.html)과 확인 결과. 이미 맞으면 알리고 끝납니다 |
+| 방법을 고른 이유를 남기고 싶다 | `/adr` | [ADR](docs.html#adr) 문서. 관련 커밋 제목에 ADR 번호도 넣습니다 |
+| PR만 올리거나 본문을 고치고 싶다 | `/pr` | [PR](pr.html)과 이슈 체크 |
+| 전부 한 번에 하고 싶다 | `/pr-ready` | 위 세 가지 중 필요한 것 |
+
+뒤에 하고 싶은 말을 붙여도 됩니다.
+
+```text
+/adr 리뷰 중복을 DB 제약으로 막기로 했어
+```
+{: data-name="Claude Code"}
+
+`/pr-ready`는 직접 입력할 때만 실행됩니다. 나머지 셋은 “PR 올려 줘”처럼 말해도 Claude가 찾아서 쓸 수 있습니다.
+
+## 승인하기 전에 볼 것
+
+초안은 틀릴 수 있습니다. 올라간 내용은 PR을 올린 사람이 책임지므로 아래는 꼭 읽어 봅니다.
+
+| 만든 것 | 확인할 것 |
+| --- | --- |
+| SQL | 지워지거나 이름이 바뀌는 컬럼이 있는지, NOT NULL, 길이, UNIQUE, CHECK, FK가 Entity와 같은지. 빌드가 잡아 주지 못합니다 |
+| ADR | 실제로 비교하지 않은 방법이 후보에 들어 있지 않은지 |
+| PR&nbsp;본문 | “직접 확인한 것”에 해 보지 않은 일이 적혀 있지 않은지 |
+| 이슈 | 체크할 항목이 정말 끝났는지, 일이 남았는데 `Closes`로 되어 있지 않은지 |
+| 전체 | 실명, 이메일, 비밀번호가 없는지 |
+
+## 안 될 때
+
+<details markdown="1"><summary>스킬이 목록에 없어요</summary>
+
+`/skills`를 입력하면 쓸 수 있는 스킬이 나옵니다. 우리 저장소의 스킬은 네 개입니다.
+
+{% include shot.html src="img/skills-list.png" size="1444x610" alt="adr, migrate, pr, pr-ready 네 개가 project로 표시된 스킬 목록" caption="실제 Claude Code 화면입니다. 내가 따로 설치한 스킬이 있으면 함께 나옵니다." %}
+
+1. 프로젝트 폴더에서 켰는지 봅니다. 아니면 그 폴더에서 다시 켭니다.
+2. 폴더에 `.claude/skills/`가 있는지 봅니다. 없으면 브랜치가 오래된 것이니 최신 `develop`을 [내 브랜치에 가져옵니다](pr.html#최신-develop-가져오기).
+3. 있는데도 다른 설명이 나오면 내 컴퓨터의 `~/.claude/skills/`에 같은 이름의 스킬이 있는지 봅니다. 그쪽이 먼저 쓰입니다.
+
+</details>
+
+<details markdown="1"><summary>Claude Code에 있는 /ship을 써도 되나요?</summary>
+
+`/ship`은 Claude Code에 원래 들어 있는 명령이고 우리 스킬이 아닙니다. SQL과 ADR을 준비하지 않고, 우리 PR 양식을 보여 주며 묻는 단계 없이 push하고 PR을 엽니다. PR을 올릴 때는 `/pr-ready`를 씁니다.
+
+</details>
+
+<details markdown="1"><summary>이미 push했어요</summary>
+
+그대로 `/pr-ready`를 써도 됩니다. 이미 올린 커밋의 제목에 ADR 번호를 넣지 않는 것만 다릅니다.
+
+`/pr`만 쓴다면 `./gradlew clean build`가 통과하는지 먼저 확인합니다. `/pr`은 SQL을 만들거나 전체 빌드를 돌리지 않습니다.
+
+PR이 이미 열려 있으면 새로 만들지 않고 본문을 고칩니다. 이때도 승인하면 아직 올리지 않은 커밋이 함께 push됩니다.
+
+</details>
+
+<details markdown="1"><summary>스킬이 하는 일을 바꾸고 싶어요</summary>
+
+`.claude/skills/스킬이름/SKILL.md`가 스킬의 내용입니다. 팀 모두에게 적용되므로 고친 뒤 PR로 올려 함께 정합니다.
+
+</details>
+
+스킬마다 무엇을 읽고 무엇을 묻는지는 [자동화의 Claude 스킬](../automation/#skills)에 있습니다.

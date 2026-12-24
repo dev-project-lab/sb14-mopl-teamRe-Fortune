@@ -1,8 +1,8 @@
 {
   "columns": [
-    [{ "title": "플레이리스트 · 팔로우", "tables": [["playlists"], ["follows", "subscriptions", "playlist_contents"]] }],
-    [{ "title": "계정 · 보안", "tables": [["auth_sessions", "users"], ["history_sessions"]] },
-     { "title": "콘텐츠 · 리뷰", "tables": [["contents"], ["reviews", "content_tags"]] }],
-    [{ "title": "대화 · 알림 · 시청", "tables": [["user_conversations", "direct_messages", "notifications", "watch_sessions"], ["conversations"]] }]
+    [{ "title": "플레이리스트와 팔로우", "part": 3, "tables": [["follows", "subscriptions", "playlists", "playlist_contents"]] }],
+    [{ "title": "인증과 회원", "part": 1, "tables": [["users"], ["auth_sessions", "history_sessions"]] },
+     { "title": "콘텐츠와 리뷰", "part": 2, "tables": [["contents"], ["reviews", "content_tags"]] }],
+    [{ "title": "대화, 알림, 시청", "part": 4, "tables": [["user_conversations", "direct_messages", "notifications", "watch_sessions"], ["conversations"]] }]
   ]
 }

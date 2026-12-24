@@ -1,102 +1,97 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>MOPL ERD</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ERD | MOPL 개발 문서</title>
+<!-- 테마, 색, 머리글은 build.mjs가 docs에서 읽어 아래 자리에 넣는다. 여기에 직접 적지 않는다 -->
+<link rel="icon" href="data:,"><script>/*SITE_THEME*/</script>
+<style>/*SITE_CSS*/</style>
 <style>
-/* 바탕은 중립색이고 구역은 색상각(--h)만 다르다. 구역 색의 명도(-l)와 채도(-c)는 여기서 한 번에 정한다 */
-:root {
-  color-scheme: light dark;
-  --bg: #FFF; --surface: #FFF; --chip: oklch(.945 .004 262); --line: oklch(.915 .007 262); --line-2: oklch(.83 .012 262);
-  --ink: oklch(.25 .02 262); --ink-2: oklch(.42 .02 262); --ink-3: oklch(.52 .02 262); --on: #FFF; --wire: oklch(.64 .022 262);
-  --field: oklch(.988 .002 262); --head-l: .905; --head-c: .029; --rim-l: .79; --rim-c: .036; --tone-l: .43; --tone-c: .085;
-  --sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Segoe UI", "Malgun Gothic", "Noto Sans KR", sans-serif;
-  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-}
-@media (prefers-color-scheme: dark) { :root {
-  --bg: oklch(.175 .007 262); --surface: oklch(.255 .011 262); --chip: oklch(.34 .012 262); --line: oklch(.305 .011 262); --line-2: oklch(.42 .015 262);
-  --ink: oklch(.95 .006 262); --ink-2: oklch(.82 .012 262); --ink-3: oklch(.72 .016 262); --on: oklch(.2 .02 262); --wire: oklch(.55 .022 262);
-  --field: oklch(.198 .009 262); --head-l: .365; --head-c: .04; --rim-l: .46; --rim-c: .04; --tone-l: .8; --tone-c: .08;
-} }
-.hue {
-  --c: oklch(var(--tone-l) calc(var(--tone-c) * var(--m, 1)) var(--h)); --head: oklch(var(--head-l) calc(var(--head-c) * var(--m, 1)) var(--h));
-  --rim: oklch(var(--rim-l) calc(var(--rim-c) * var(--m, 1)) var(--h)); --zone: color-mix(in oklab, var(--c) 3%, var(--field));
-}
-.none { --m: .15; } /* 미분류: 색을 거의 뺀다 */
+/* 글꼴, 버튼, 필터, 배율 단추 같은 공용 부품은 위에 넣은 docs/assets/base.css에 있다. 여기에는 ERD에만 있는 것을 적는다 */
+/* 구역마다 색(--c) 하나만 정하고, 머리 띠와 테두리, 선의 색은 거기서 만든다 */
+.hue { --head: color-mix(in oklab, var(--c) 15%, var(--surface)); --rim: color-mix(in oklab, var(--c) 50%, var(--surface)); }
+body { height: 100dvh; display: flex; flex-direction: column; } .site-top { flex: none; } .m { font-family: var(--mono); }
 
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body { height: 100dvh; display: flex; flex-direction: column; font-family: var(--sans); color: var(--ink); background: var(--bg); -webkit-text-size-adjust: 100%; }
-ul { list-style: none; } .m { font-family: var(--mono); } :focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
-
-/* 머리글 */
-header { display: flex; align-items: center; gap: 8px 18px; padding: 9px 18px; font-size: 13px; border-bottom: 1px solid var(--line); }
-h1 { font-size: 15px; font-weight: 700; }
-#info { display: flex; flex-wrap: wrap; gap: 2px 14px; color: var(--ink-3); } #info b { font-weight: 600; color: var(--ink-2); }
-#legend, #legend ul { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; } #legend { flex: 1; justify-content: flex-end; column-gap: 22px; font-size: 12px; color: var(--ink-2); }
-#legend li { display: flex; align-items: center; gap: 6px; } #legend svg { display: block; } #legend rect { fill: var(--head); stroke: var(--rim); }
-#zoom { display: flex; height: 32px; border: 1px solid var(--line-2); border-radius: 8px; } #zoom output { width: 46px; line-height: 30px; text-align: center; font-variant-numeric: tabular-nums; }
-.btn { flex: none; min-width: 34px; height: 30px; padding: 0 10px; font: inherit; color: var(--ink); background: none; border: 0; border-radius: 7px; cursor: pointer; }
-.btn svg { display: block; width: 16px; height: 16px; margin: auto; fill: none; stroke: currentColor; stroke-width: 2; }
-#zoom .btn:last-child { border-left: 1px solid var(--line-2); border-radius: 0 7px 7px 0; }
-@media (max-width: 1379px) { header { flex-wrap: wrap; } #legend { order: 2; flex-basis: 100%; justify-content: flex-start; } #zoom { margin-left: auto; } }
-@media (max-width: 767px) { #info { order: 1; flex-basis: 100%; } }
+/* 제목 줄과 아래 안내 */
+.erd { flex: 1; min-height: 440px; display: flex; flex-direction: column; width: 100%; max-width: none; padding-bottom: 14px; } .page-h { position: relative; z-index: 2; flex: none; } #zones { flex: 1; }
+.frame { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.find { position: relative; } #q { width: 200px; }
+#hits { position: absolute; top: 40px; right: 0; width: 320px; max-width: calc(100vw - 48px); max-height: min(380px, 50dvh); overflow: auto; padding: 6px; background: var(--surface); border: 1px solid var(--line-2); border-radius: 10px; box-shadow: var(--shadow); }
+#hits li { padding: 6px 10px; border-radius: 7px; font-size: 13px; line-height: 1.5; text-align: left; cursor: pointer; } #hits li[aria-selected="true"] { background: var(--sunken); } #hits b { margin-right: 7px; font: 600 13px var(--mono); } #hits small { display: block; font-size: 12.5px; color: var(--ink-3); } #hits .none { cursor: default; color: var(--ink-2); }
+#info, .bar-r { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; } .bar-r { margin-left: auto; } #info { color: var(--ink-3); }
+#legend summary { display: none; font-weight: 600; } #legend div, #legend ul { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 16px; } #legend div { column-gap: 26px; } #legend li { display: flex; align-items: center; gap: 6px; } #legend svg { display: block; } #legend rect { fill: var(--head); stroke: var(--rim); }
 
 /* 도면 */
-main { flex: 1; position: relative; min-height: 0; overflow: hidden; }
-.canvas { position: absolute; inset: 0; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; } .canvas.dragging { cursor: grabbing; }
+.stage { flex: 1; position: relative; min-height: 0; overflow: hidden; background: var(--bg); }
+.canvas { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; } .canvas.dragging { cursor: grabbing; }
 .canvas > svg { display: block; width: 100%; height: 100%; }
 svg text { font-family: var(--sans); fill: var(--ink); text-rendering: geometricPrecision; } svg text.m { font-family: var(--mono); }
-.zone rect { fill: var(--zone); stroke: var(--line); } .zone.none rect { stroke: var(--line-2); stroke-dasharray: 5 4; } .zone text { font-size: 15px; font-weight: 700; fill: var(--c); }
-.tb, .edge { cursor: pointer; outline: none; } .tb { transition: opacity .15s; }
-.tb-bg { fill: var(--surface); } .tb-head { fill: var(--head); } .tb-line { fill: none; stroke: var(--rim); stroke-width: 1.2; }
-.tb-name { font-size: 16px; font-weight: 700; } .tb-label { font-size: 11.5px; fill: var(--ink-2); }
-.col { font-size: 12px; } .col.P { font-weight: 700; } .typ { font-size: 10.5px; fill: var(--ink-3); }
-.key { fill: var(--head); } .key.P { fill: var(--c); } .key.U { fill: none; stroke: var(--rim); } .null { fill: var(--chip); }
-svg text.key-t { font: 700 9px var(--mono); fill: var(--c); text-anchor: middle; } svg text.key-t.P { fill: var(--on); } svg text.null-t { font: 8.5px var(--mono); fill: var(--ink-2); text-anchor: middle; }
-.row-bg { fill: none; } .row:is(.link, .hot) .row-bg { fill: var(--head); } .row:is(.link, .hot) :is(.key.F, .null) { fill: var(--surface); } .row:is(.link, .hot) .typ { fill: var(--ink-2); }
-.tb-focus { fill: none; } .tb:focus-visible .tb-focus { stroke: var(--ink); stroke-width: 2.5; }
-.tb.on .tb-head { fill: var(--c); } .tb.on :is(.tb-name, .tb-label) { fill: var(--on); } .tb.on .tb-line { stroke: var(--c); stroke-width: 2.4; }
-.tb.off { opacity: .32; }
-@media (hover: hover) { .btn:hover { background: var(--chip); } .tb:not(.on):hover .tb-line { stroke: var(--c); } .tb.off:hover { opacity: .8; } } /* 터치 화면에서는 누른 자리에 호버가 남으므로 뺀다 */
+.zone rect { fill: var(--ground); stroke: var(--line-2); } .zone.none rect { stroke-dasharray: 5 4; } .zone text { font-size: 16px; font-weight: 750; letter-spacing: -.01em; } .zone circle { fill: var(--c); }
+.tb { cursor: pointer; outline: none; transition: opacity .15s; } .edge { cursor: pointer; }
+.tb-bg { fill: var(--surface); } .tb-head { fill: var(--head); } .tb-line { fill: none; stroke: var(--rim); stroke-width: 1.4; }
+.tb-name { font-size: 16px; font-weight: 700; } .tb-label { font-size: 12.5px; fill: var(--ink-2); }
+.col { font-size: 13px; } .col.P { font-weight: 700; } .typ { font-size: 11.5px; fill: var(--ink-3); } .more { font-size: 12px; fill: var(--ink-3); }
+.key { fill: var(--head); } .key.P { fill: var(--c); } .key.U { fill: none; stroke: var(--rim); } .null { fill: var(--sunken); stroke: var(--line); }
+svg text.key-t { font: 700 9px var(--mono); fill: var(--c); text-anchor: middle; } svg text.key-t.P { fill: var(--surface); } svg text.null-t { font: 8.5px var(--mono); fill: var(--ink-2); text-anchor: middle; }
+.row-bg { fill: none; } .row:is(.sel, .hot) .row-bg { fill: var(--head); } .row:is(.sel, .hot) .key.F { fill: var(--surface); } .row:is(.sel, .hot) .typ { fill: var(--ink-2); }
+.tb-ring { fill: none; stroke: var(--c); stroke-width: 5; opacity: 0; } .tb.on .tb-ring { opacity: .35; } .tb:focus-visible .tb-ring { stroke: var(--focus); opacity: .7; }
+.tb.on .tb-head { fill: var(--c); } .tb.on :is(.tb-name, .tb-label) { fill: var(--surface); } .tb.on .tb-line { stroke: var(--c); stroke-width: 2; }
+.tb.off { opacity: .3; }
+@media (hover: hover) { .tb:not(.on):hover .tb-line { stroke: var(--c); stroke-width: 2; } .tb.off:hover { opacity: .8; } } /* 터치 화면에서는 누른 자리에 호버가 남으므로 뺀다 */
 
-/* 관계선. 모든 선은 .wires에 한 번만 그리고, 강조한 선은 .lit 층에 부모 구역의 색으로 덧그린다 */
+/* 관계선은 부모 구역의 색으로 그린다. 모든 선은 .wires에 한 번만 그리고, 강조한 선은 .lit 층에 진하게 덧그린다 */
 .wires, .lit { pointer-events: none; } .e-hit { fill: none; stroke: transparent; stroke-width: 12; }
-.e-line, .e-mark, .e-zero { fill: none; stroke: var(--wire); stroke-width: 1.3; } .e-zero { fill: var(--surface); }
-.dim > .wires { --wire: var(--line); } .lit .hue { --wire: var(--c); } .lit :is(.e-line, .e-mark, .e-zero) { stroke-width: 2.2; }
+.e-line, .e-mark, .e-zero { fill: none; stroke: var(--wire); stroke-width: 1.6; } .e-zero { fill: var(--surface); }
+.hue { --wire: color-mix(in oklab, var(--c) 86%, var(--bg)); } .dim > .wires .hue { --wire: color-mix(in oklab, var(--line-2) 75%, var(--bg)); } .lit .hue { --wire: var(--c); } .lit :is(.e-line, .e-mark, .e-zero) { stroke-width: 2.6; }
 
 /* 축소하면 읽을 수 없는 컬럼 대신 이름을 키우고, 구역 이름은 테두리에 걸쳐 놓는다. 더 줄이면 구역 이름만 남긴다.
-   .far는 10px 글자를 배율(--k)에 맞춰 키워 화면에서 늘 11.5px로 보이게 하되, 상자를 넘지 않는 크기(--fit)까지만 키운다 */
-.far { display: none; font-size: 10px; font-weight: 700; pointer-events: none; transform: translate(var(--x), var(--y)) scale(min(1.15 / var(--k), var(--fit))); }
-.small :is(.row, .tb-name, .tb-label, .tb-head, .e-mark, .e-zero, .zone text) { display: none; } .small .tb-bg { fill: var(--head); } .small .tb.on .tb-bg { fill: var(--c); } .small .tb.on .far { fill: var(--on); }
-.small .e-line { vector-effect: non-scaling-stroke; stroke-width: 1; } .small .lit .e-line { stroke-width: 2; }
+   .far는 10px 글자를 배율(--k)에 맞춰 키워 화면에서 늘 12px로 보이게 하되, 상자를 넘지 않는 크기(--fit)까지만 키운다 */
+.far { display: none; font-size: 10px; font-weight: 700; pointer-events: none; transform: translate(var(--x), var(--y)) scale(min(1.2 / var(--k), var(--fit))); }
+.small :is(.row, .more, .tb-name, .tb-label, .tb-head, .e-mark, .e-zero, .zone text, .zone circle) { display: none; } .small .tb-bg { fill: var(--head); } .small .tb.on .tb-bg { fill: var(--c); } .small .tb.on .far { fill: var(--surface); }
+.small .e-line { vector-effect: non-scaling-stroke; stroke-width: 1.2; } .small .lit .e-line { stroke-width: 2.2; }
 .small .far { display: inline; } .small .tb .far { text-anchor: middle; } .tiny .tb .far { display: none; }
-.small > .far { fill: var(--c); stroke: var(--zone); stroke-width: 3.5; stroke-linejoin: round; paint-order: stroke; }
+.small > .far { stroke: var(--ground); stroke-width: 3.5; stroke-linejoin: round; paint-order: stroke; }
 
 /* 배지 */
-.k { display: inline-block; min-width: 20px; padding: 3px 3px 2px; font: 700 10px/1 var(--mono); text-align: center; color: var(--c); background: var(--head); border: 1px solid transparent; border-radius: 3px; }
-.k.P { color: var(--on); background: var(--c); } .k.U { background: none; border-color: var(--rim); } .k.C, .k.I { color: var(--ink-2); background: var(--chip); }
-.k.N { padding: 3px 6px 2px; font-weight: 400; color: var(--ink-2); background: var(--chip); border-radius: 9px; }
+.k { display: inline-block; min-width: 20px; padding: 3px 3px 2px; font: 700 11px/1 var(--mono); text-align: center; color: var(--c); background: var(--head); border: 1px solid transparent; border-radius: 3px; }
+.k.P { color: var(--surface); background: var(--c); } .k.U { background: none; border-color: var(--rim); } .k.C, .k.I { color: var(--ink-2); background: var(--sunken); border-color: var(--line); }
+.k.N { padding: 3px 6px 2px; font-weight: 400; color: var(--ink-2); background: var(--sunken); border-color: var(--line); border-radius: 9px; }
 
 /* 상세: 가로 화면은 오른쪽, 세로 화면은 아래에 연다 */
-#panel { --from: 20px 0; position: absolute; inset: 0 0 0 auto; width: min(420px, 50%); overflow: auto; overscroll-behavior: contain; word-break: keep-all; overflow-wrap: anywhere; padding-bottom: 28px; font-size: 13px; line-height: 1.5; background: var(--surface); border-left: 1px solid var(--line-2); animation: open .2s ease-out; }
-#panel[hidden] { display: none; } @keyframes open { from { translate: var(--from); } }
-@media (max-aspect-ratio: 1/1) { #panel { --from: 0 20px; inset: auto 0 0; width: auto; height: 56%; border: 0; border-top: 1px solid var(--line-2); border-radius: 14px 14px 0 0; } }
-.p-head { position: sticky; top: 0; display: flex; align-items: flex-start; gap: 12px; padding: 14px 10px 12px 20px; background: var(--zone); border-bottom: 1px solid var(--line); }
-.p-head div { flex: 1; min-width: 0; } h2 { font: 700 18px/1.4 var(--mono); } .p-head p { color: var(--ink-2); } .p-desc { padding: 14px 20px 0; color: var(--ink-2); }
-h3 { padding: 20px 20px 7px; font-size: 13px; font-weight: 700; } h3 span { margin-left: 5px; font-weight: 400; color: var(--ink-3); }
-.rows { padding: 0 20px; } .rows li { display: grid; grid-template-columns: 30px minmax(0, 1fr); column-gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+#panel { --from: 20px 0; position: absolute; inset: 0 0 0 auto; width: min(420px, 50%); overflow: auto; overscroll-behavior: contain; overflow-wrap: anywhere; padding-bottom: 24px; font-size: 13.5px; line-height: 1.5; background: var(--surface); border-left: 1px solid var(--line-2); animation: open .2s ease-out; }
+@keyframes open { from { translate: var(--from); } } #panel:focus-visible { outline-offset: -2px; }
+.p-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: flex-start; gap: 12px; padding: 14px 12px 12px 20px; background: var(--surface); border-bottom: 1px solid var(--line); box-shadow: inset 0 3px var(--c); }
+.p-head div { flex: 1; min-width: 0; } .p-head h2 { font: 700 18px/1.4 var(--mono); letter-spacing: 0; } .p-head p { color: var(--ink-2); } .p-desc { padding: 14px 20px 0; color: var(--ink-2); }
+#panel h3 { padding: 20px 20px 7px; font-size: 14px; font-weight: 700; } #panel h3 span { margin-left: 5px; font-weight: 400; color: var(--ink-3); }
+.rows { padding: 0 20px; } .rows li { display: grid; grid-template-columns: 30px minmax(0, 1fr); column-gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); } .rows li.found { margin: 0 -10px; padding-inline: 10px; background: var(--head); border-radius: 7px; }
 .keys { grid-row: 1 / span 2; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding-top: 1px; color: var(--ink-3); }
 .pair { grid-column: 2; display: flex; justify-content: space-between; gap: 12px; } .pair > :first-child { min-width: 0; } .pair > :last-child { flex: none; max-width: 62%; text-align: right; }
-.main { font: 600 13px/1.55 var(--mono); } .side { font: 12px/1.7 var(--mono); color: var(--ink-2); } .sub, .note { color: var(--ink-3); } .sub b { margin-right: 3px; font-weight: 500; color: var(--ink-2); }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+.main { font: 600 13px/1.55 var(--mono); } button.main { padding: 0; border: 0; background: none; text-align: left; text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; } button.main:hover { text-decoration-color: currentColor; } .side { font: 12px/1.7 var(--mono); color: var(--ink-2); } .sub, .note { color: var(--ink-3); } .sub b { margin-right: 3px; font-weight: 500; color: var(--ink-2); }
+
+@media (max-width: 1099px) { #zones { order: 1; flex: 0 0 100%; } .find { margin-left: auto; } }
+@media (max-width: 640px) {
+  .find { flex: 1; } #q { width: 100%; } #hits { right: auto; left: 0; width: 100%; } #zones { flex-wrap: nowrap; margin: 0 -10px; padding: 0 10px; width: calc(100% + 20px); flex-basis: calc(100% + 20px); overflow-x: auto; scrollbar-width: none; }
+  .bar-b { align-items: flex-start; padding-left: 12px; } #legend { flex: 1; } #legend summary { display: flex; min-height: 34px; } #legend summary::after { margin-left: 0; } #legend div { padding-bottom: 6px; } .bar-r { display: contents; } #info { order: 1; flex-basis: 100%; }
+}
+@media (max-aspect-ratio: 1/1) { #panel { --from: 0 20px; inset: auto 0 0; width: auto; height: 58%; border: 0; border-top: 1px solid var(--line-2); border-radius: 14px 14px 0 0; } }
 </style>
 </head>
 <body>
-<header><h1>MOPL ERD</h1><p id="info"></p><div id="legend" class="hue none" style="--h:262" role="group" aria-label="표기 안내"></div><div id="zoom" role="group" aria-label="확대와 축소"></div></header>
-<main><div class="canvas" id="canvas"></div><aside id="panel" aria-label="테이블 상세" tabindex="0" hidden></aside></main>
+<a class="site-skip" href="#main">본문으로 건너뛰기</a>
+<!--SITE_HEADER-->
+<main class="page erd" id="main" tabindex="-1">
+<div class="page-h"><h1>ERD</h1><div class="chips" id="zones" role="group" aria-label="구역으로 이동"></div>
+<div class="find"><input class="search-input" id="q" type="search" placeholder="테이블, 컬럼 찾기" aria-label="테이블이나 컬럼 찾기" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list" autocomplete="off" spellcheck="false"><ul id="hits" role="listbox" aria-label="찾은 테이블" hidden></ul></div>
+<div class="seg sm" id="mode" role="group" aria-label="상자에 보여 줄 컬럼"><button type="button" data-all="" title="기본 키, 외래 키, 고유 키만 보기">키 컬럼</button><button type="button" data-all="1">모든 컬럼</button></div></div>
+<div class="panel frame">
+<div class="stage"><div class="canvas" id="canvas"></div><aside id="panel" aria-label="테이블 상세" tabindex="0" hidden></aside></div>
+<footer class="bar-b"><details id="legend"><summary>표기 안내</summary><div class="hue" style="--c:var(--skip)"></div></details><div class="bar-r"><p id="info"></p><div class="zoom" id="zoom" role="group" aria-label="확대와 축소"></div></div></footer>
+</div>
+</main>
 <script>
 "use strict";
+// PR에서 파일만 내려받아 열면 옆에 다른 탭이 없으므로, 머리글의 링크를 배포한 사이트로 보낸다
+if (location.protocol === "file:" || !/\/erd\/(index\.html)?$/.test(location.pathname)) document.querySelectorAll('a[href^="../"]').forEach(a => { a.href = `https://dev-project-lab.github.io/sb14-mopl-teamRe-Fortune/${a.getAttribute("href").slice(3)}`; });
 // build.mjs가 DB에서 뽑은 구조를 여기에 넣는다. 이 파일에 테이블 이름을 직접 적지 않는다.
 const DATA = /*ERD_DATA*/null;
 const $ = id => document.getElementById(id);
@@ -126,6 +121,7 @@ const EDGES = TABLES.flatMap(t => t.constraints.filter(k => k.type === "f" && T.
   refs: (k.def.match(/REFERENCES .+?\(([^)]+)\)/) || [, ""])[1].split(", ").map(c => c.replace(/^"|"$/g, "")),
   pk: k.columns.some(n => t.columns.find(c => c.name === n).nullable) ? "01" : "1",
   ck: t.constraints.some(u => "pu".includes(u.type) && same(u.columns, k.columns)) ? "01" : "N" })));
+const LINKED = new Set(EDGES.flatMap(e => [...e.cols.map(c => `${e.c}.${c}`), ...e.refs.map(c => `${e.p}.${c}`)])); // 관계가 잇는 컬럼
 const edgesOf = name => EDGES.filter(e => e.p === name || e.c === name);
 
 /* ================= 직교 라우터 (9px 격자 A*) =================
@@ -222,13 +218,13 @@ function ink(edges, parent) {
 /* ================= Pan / zoom ================= */
 const SMALL = .5, TINY = .22; // 이 배율보다 작으면 각각 테이블 이름만, 구역 이름만 보여 준다(CSS의 .small, .tiny)
 class PanZoom {
-  constructor(wrap, zoomBar, { wheelPan, minFit = 0, covered = () => [0, 0] }) {
-    Object.assign(this, { wrap, wheelPan, minFit, covered, k: 1, x: 0, y: 0, touched: false, W: 1, H: 1 });
+  constructor(wrap, zoomBar, covered) {
+    Object.assign(this, { wrap, covered, k: 1, x: 0, y: 0, touched: false, W: 1, H: 1 });
     zoomBar.innerHTML = `
-      <button class="btn" type="button" data-z="out" aria-label="축소" title="축소"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
-      <output aria-label="배율">100%</output>
-      <button class="btn" type="button" data-z="in" aria-label="확대" title="확대"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
-      <button class="btn" type="button" data-z="fit" title="전체 맞춤">맞춤</button>`;
+      <button type="button" data-z="out" aria-label="축소" title="축소"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+      <output aria-label="배율" aria-live="off">100%</output>
+      <button type="button" data-z="in" aria-label="확대" title="확대"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+      <button type="button" data-z="fit" title="전체 맞춤">맞춤</button>`;
     this.out = zoomBar.querySelector("output");
     zoomBar.addEventListener("click", e => {
       const z = e.target.closest("[data-z]")?.dataset.z;
@@ -236,7 +232,6 @@ class PanZoom {
     });
     wrap.addEventListener("wheel", e => {
       const pinch = e.ctrlKey || e.metaKey;
-      if (!pinch && !this.wheelPan) return; // 파트 보기에서는 페이지 스크롤이 우선
       e.preventDefault(); this.touched = true; this.stop();
       const u = e.deltaMode === 1 ? 16 : 1;
       if (e.shiftKey && !pinch) { this.x -= (e.deltaX || e.deltaY) * u; return this.apply(); }
@@ -265,14 +260,16 @@ class PanZoom {
     wrap.addEventListener("click", e => { if (moved > 5) { e.stopPropagation(); e.preventDefault(); moved = 0; } }, true);
     new ResizeObserver(() => { if (!this.touched) this.fit(); }).observe(wrap);
   }
-  mount(svg, world, W, H) { this.world = world; this.W = W; this.H = H; this.touched = false; this.wrap.replaceChildren(svg); this.fit(); }
+  mount({ svg, world, W, H, tall }) { Object.assign(this, { world, W, H, tall, touched: false }); this.wrap.replaceChildren(svg); this.fit(); }
   full() { return [this.wrap.clientWidth, this.wrap.clientHeight]; }
   size() { const [w, h] = this.full(), [right, bottom] = this.covered(); return [w - right, h - bottom]; } // 패널에 가려지지 않은 크기
-  fitView([cw, ch] = this.size()) {
-    const pad = 10;
-    const k = Math.max(this.minFit, Math.min((cw - pad * 2) / this.W, (ch - pad * 2) / this.H, 1.6));
-    return { k, x: Math.max((cw - this.W * k) / 2, pad), y: Math.max((ch - this.H * k) / 2, pad) };
+  /* bbox가 다 들어오는 배율과 위치. 세로로 긴 배치(tall)는 폭만 맞추고 위에서부터 보여 준다 */
+  fitBox(b, [w, h] = this.size()) {
+    const pad = 10, fit = (w - pad * 2) / b.w, k = this.tall ? Math.min(Math.max(fit, SMALL), 1) : Math.min(fit, (h - pad * 2) / b.h, 1.5);
+    return { k, x: Math.max((w - b.w * k) / 2, pad) - b.x * k, y: Math.max((h - b.h * k) / 2, pad) - b.y * k };
   }
+  fitView(size) { return this.fitBox({ x: 0, y: 0, w: this.W, h: this.H }, size); }
+  goto(b) { this.touched = true; this.to(this.fitBox(b)); }
   fit() { if (!this.world || !this.wrap.clientWidth) return; this.stop(); Object.assign(this, this.fitView()); this.apply(); }
   reset() { this.touched = false; this.to(this.fitView()); }
   zoomBy(f) { const [w, h] = this.size(); this.touched = true; const k = this.clamp(this.k * f), q = k / this.k; this.to({ k, x: w / 2 - (w / 2 - this.x) * q, y: h / 2 - (h / 2 - this.y) * q }); }
@@ -299,8 +296,8 @@ class PanZoom {
     const small = this.k < SMALL - .005, list = this.world.classList; list.toggle("small", small); list.toggle("tiny", this.k < TINY - .005); // 딱 그 배율에서 멈출 때의 계산 오차는 넘긴다
     if (small) this.world.style.setProperty("--k", this.k.toFixed(3));
   }
-  /* 패널에 가려지지 않은 곳에 bbox가 들어오도록 최소한으로만 이동. 손대지 않은 화면이면 전체 맞춤을 기준으로 삼는다 */
-  reveal(b) {
+  /* 패널에 가려지지 않은 곳에 b가 들어오도록 최소한으로만 이동. 다 들어오지 않으면 그 안의 main이 보이게 한다. 손대지 않은 화면이면 전체 맞춤을 기준으로 삼는다 */
+  reveal(b, main = b) {
     const [w, h] = this.size(), pad = 10, fw = w - pad * 2, fh = h - pad * 2, from = this.touched ? this : this.fitView(this.full());
     const k = this.clamp(Math.min(from.k, Math.max(from.k < SMALL ? TINY : SMALL, Math.min(fw / b.w, fh / b.h))));
     const cx = (w / 2 - from.x) / from.k, cy = (h / 2 - from.y) / from.k;
@@ -311,7 +308,7 @@ class PanZoom {
       return s < pad ? o + pad - s : e > size - pad ? o - (e - size + pad) : o;
     };
     if (k === from.k) { x = from.x; y = from.y; }
-    this.to({ k, x: shift(x, b.x, b.w, w), y: shift(y, b.y, b.h, h) });
+    this.to({ k, x: shift(shift(x, b.x, b.w, w), main.x, main.w, w), y: shift(shift(y, b.y, b.h, h), main.y, main.h, h) });
   }
 }
 
@@ -319,52 +316,58 @@ class PanZoom {
 // 글꼴이 달라도 배치가 같도록 글자 폭은 재지 않고 넉넉하게 어림한다(영문 .62em, 한글 1em)
 const textW = (s, px) => [...s].reduce((w, c) => w + (c > "\u2E7F" ? 1 : .62), 0) * px;
 const cut = (s, px, max) => { const a = [...s]; if (textW(s, px) <= max) return s; while (a.length && textW(a.join("") + "…", px) > max) a.pop(); return a.join("").trim() + "…"; };
-const HUES = [190, 260, 72, 340, 145, 25];
+const HUES = ["--p1", "--p2", "--p3", "--p4", "--p0"]; // 배치 파일의 part(담당 파트)가 색을 정한다. 유즈케이스 탭과 같은 색이다
 const ROW_GAP = 63, COL_GAP = 81, ZONE_GAP = 45, PAD = 36, TITLE = 45, EDGE = 18; // PAD는 선이 꺾이는 자리(STUB)보다 한 칸 넓어 선과 구역 테두리가 겹치지 않는다
-const SIZE = new Map(TABLES.map(t => {
-  const wide = (key, px) => Math.max(...t.columns.map(c => textW(c[key], px))), keys = Math.max(0, ...t.columns.map(c => c.keys.length));
+/* 처음에는 키 컬럼만 보여 글자를 키우고, 나머지는 개수만 적는다 */
+const MODE = "mopl-erd-columns";
+let all = false; try { all = localStorage.getItem(MODE) === "all"; } catch { /* 저장소를 쓸 수 없는 브라우저 */ }
+const shown = t => all ? t.columns : t.columns.filter(c => c.keys.length || LINKED.has(`${t.name}.${c.name}`));
+const lines = t => { const n = shown(t).length; return n + (n < t.columns.length ? 1 : 0); }, cardH = t => HEAD + lines(t) * ROW + G;
+function measure(t) {
+  const cols = shown(t), wide = (key, px) => Math.max(0, ...cols.map(c => textW(c[key], px))), keys = Math.max(0, ...cols.map(c => c.keys.length));
   const nx = keys ? keys * 19 + 15 : 12; // 컬럼 이름이 시작하는 자리. 그 앞에 키 배지가 온다
-  return [t.name, { nx, name: nx + wide("name", 12), type: wide("type", 10.5), null: t.columns.some(c => c.nullable) ? 36 : 0, head: textW(t.name, 16) + 24 }];
-}));
-function arrange() {
-  let hue = 0;
-  const cols = DATA.layout.columns.map(c => c.map(z => ({ ...z, hue: HUES[hue++ % HUES.length], tables: z.tables.map(l => l.filter(n => T.has(n))) })).filter(z => z.tables.some(l => l.length)));
-  const placed = new Set(cols.flat().flatMap(z => z.tables.flat()));
-  const rest = TABLES.filter(t => !placed.has(t.name)).map(t => t.name);
-  if (rest.length) (cols[0] ??= []).push({ title: "미분류", none: true, hue: 262, tables: [rest.filter((_, i) => i % 2 === 0), rest.filter((_, i) => i % 2)] });
+  return { nx, name: nx + Math.max(wide("name", 13), cols.length < t.columns.length ? 72 : 0), type: all ? wide("type", 11.5) : 0, null: cols.some(c => c.nullable) ? 36 : 0, head: Math.max(textW(t.name, 16), textW(label(t.comment), 12.5)) + 24 };
+}
+function arrange(tall) {
+  const SIZE = new Map(TABLES.map(t => [t.name, measure(t)])), tableZones = DATA.layout.columns.flat().filter(z => z.tables.flat().some(n => T.has(n)));
+  let cols = DATA.layout.columns.map(c => c.filter(z => tableZones.includes(z)).map(z => ({ ...z, hue: HUES[(z.part ? z.part - 1 : tableZones.indexOf(z)) % HUES.length], tables: z.tables.map(l => l.filter(n => T.has(n))).filter(l => l.length) }))).filter(c => c.length);
+  const placed = new Set(cols.flat().flatMap(z => z.tables.flat())), rest = TABLES.map(t => t.name).filter(n => !placed.has(n));
+  const split = (list, n) => [...Array(n).keys()].map(i => list.filter((_, j) => j % n === i)).filter(l => l.length);
+  if (rest.length) cols.push([{ title: "미분류", none: true, hue: "--skip", tables: split(rest, Math.ceil(rest.length / 4)) }]); // 배치 파일에 없는 테이블은 맨 오른쪽에 네 개씩 쌓는다
+  if (tall) cols = [cols.flat().map(z => z.none || z.tables.length === 1 ? { ...z, tables: split(z.tables.flat(), 2) } : z)]; // 좁은 화면에서는 구역을 위에서 아래로 쌓는다
   const box = {}, zones = []; let x = EDGE, H = 0;
-  for (const col of cols.filter(c => c.length)) {
+  for (const col of cols) {
     let y = EDGE, W = 0; const mine = [];
     for (const z of col) {
-      let zx = x + PAD, zh = 0; const h = z.hue;
-      for (const list of z.tables.filter(l => l.length)) {
+      let zx = x + PAD, zh = 0;
+      for (const list of z.tables) {
         // 위아래로 쌓인 테이블끼리는 폭과 타입·NULL이 놓이는 자리를 맞춘다
         const max = k => Math.max(...list.map(n => SIZE.get(n)[k])), right = max("type") + max("null") + 10;
-        const w = Math.ceil(Math.max(234, max("head"), max("name") + 14 + right) / G) * G; let ty = y + TITLE;
-        for (const n of list) { box[n] = { x: zx, y: ty, w, h: HEAD + T.get(n).columns.length * ROW + G, hue: h, none: z.none, nx: SIZE.get(n).nx, tx: w - right }; ty += box[n].h + ROW_GAP; }
+        const w = Math.ceil(Math.max(198, max("head"), max("name") + (right > 10 ? 14 : 0) + right) / G) * G; let ty = y + TITLE;
+        for (const n of list) { box[n] = { x: zx, y: ty, w, h: cardH(T.get(n)), hue: z.hue, none: z.none, nx: SIZE.get(n).nx, tx: w - right }; ty += box[n].h + ROW_GAP; }
         zh = Math.max(zh, ty - ROW_GAP + PAD - y); zx += w + COL_GAP;
       }
-      const zone = { title: z.title, none: z.none, hue: h, x, y, w: zx - COL_GAP + PAD - x, h: zh }; mine.push(zone); W = Math.max(W, zone.w); y += zh + ZONE_GAP;
+      const zone = { title: z.title, part: z.part, none: z.none, hue: z.hue, count: z.tables.flat().length, x, y, w: zx - COL_GAP + PAD - x, h: zh }; mine.push(zone); W = Math.max(W, zone.w); y += zh + ZONE_GAP;
     }
     mine.forEach(z => z.w = W); zones.push(...mine); H = Math.max(H, y - ZONE_GAP + EDGE); x += W + ZONE_GAP;
   }
-  return { box, zones, W: x - ZONE_GAP + EDGE, H };
+  return { box, zones, W: x - ZONE_GAP + EDGE, H, tall };
 }
 /* 선이 붙는 자리: 자식은 FK 컬럼 줄, 부모는 참조되는 컬럼 줄. 같은 부모 컬럼으로 가는 선은 한 자리에서 만나 한 줄기가 된다 */
-function ports(box) {
+function ports({ box, W }) {
   const used = new Set(), trunks = new Map(), key = (n, p) => `${n}|${p.dx}|${p.dy}|${p.dx ? p.y : p.x}`;
   const take = (n, list) => { const p = list.find(q => !used.has(key(n, q))) || list[0]; used.add(key(n, p)); return p; };
   const reqs = EDGES.map(e => {
     const A = box[e.p], B = box[e.c], self = e.p === e.c;
-    const shared = Math.min(A.x + A.w, B.x + B.w) - Math.max(A.x, B.x); // 위아래로 겹치는 폭
-    const side = self ? "RR" : shared < 90 ? (A.x + A.w / 2 < B.x + B.w / 2 ? "RL" : "LR") : A.y < B.y ? "BT" : "TB";
-    return { id: e.id, e, A, B, side, row: T.get(e.c).columns.findIndex(c => c.name === e.cols[0]) };
+    const shared = Math.min(A.x + A.w, B.x + B.w) - Math.max(A.x, B.x), apart = Math.max(A.y - B.y - B.h, B.y - A.y - A.h); // 위아래로 겹치는 폭과 떨어진 거리
+    const side = self ? "RR" : shared < 90 ? (A.x + A.w / 2 < B.x + B.w / 2 ? "RL" : "LR") : apart <= ROW_GAP ? (A.y < B.y ? "BT" : "TB") : A.x + A.w / 2 < W / 2 ? "LL" : "RR"; // 바로 위아래가 아니면 바깥쪽으로 돌아간다
+    return { id: e.id, e, A, B, side, row: shown(T.get(e.c)).findIndex(c => c.name === e.cols[0]) };
   });
   const near = (n, at) => [...Array(n).keys()].sort((i, j) => Math.abs(i - at) - Math.abs(j - at));
   for (const r of reqs) if (r.side !== "BT" && r.side !== "TB") { r.b = portXY(r.B, [r.side[1], r.row]); used.add(key(r.e.c, r.b)); }
   for (const r of reqs) {
     if (r.b) {
-      const cols = T.get(r.e.p).columns, at = Math.max(0, cols.findIndex(c => c.name === r.e.refs[0]));
+      const cols = shown(T.get(r.e.p)), at = Math.max(0, cols.findIndex(c => c.name === r.e.refs[0]));
       r.trunk = [r.e.p, at, r.side[0], r.e.pk].join("|");
       if (!trunks.has(r.trunk)) trunks.set(r.trunk, take(r.e.p, near(cols.length, at).map(i => portXY(r.A, [r.side[0], i]))));
       r.a = trunks.get(r.trunk);
@@ -384,13 +387,10 @@ const BAND = 41, R = 7; // 머리 띠의 높이(선 자리를 정하는 HEAD보�
 function pressable(g, name, fn) {
   g.setAttribute("role", "button"); g.setAttribute("tabindex", "0"); g.setAttribute("aria-label", name);
   g.addEventListener("click", e => { e.stopPropagation(); if (e.detail) g.blur(); fn(e); }); // 마우스로 누른 뒤에는 초점 테두리를 남기지 않는다
-  g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fn(); } });
+  g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fn(); $("panel").focus({ preventScroll: true }); } }); // 키보드로 열면 상세로 초점을 옮긴다
 }
-/* 가리키거나 키보드로 옮겨 간 관계를 미리 보여 준다 */
-function preview(g, edges) {
-  g.addEventListener("pointermove", e => mark("hot", edges(e))); g.addEventListener("pointerleave", () => mark("hot", []));
-  g.addEventListener("focus", () => { if (g.matches(":focus-visible")) mark("hot", edges()); }); g.addEventListener("blur", () => mark("hot", []));
-}
+/* 가리킨 관계를 미리 보여 준다 */
+function preview(g, edges) { g.addEventListener("pointermove", e => mark("hot", edges(e))); g.addEventListener("pointerleave", () => mark("hot", [])); }
 /* 멀리서 볼 이름. (x, y)에 가운데를 맞춰 놓는다 */
 function farName(lines, x, y, fit, attrs, parent) {
   const t = el("text", attrs, parent); for (const [k, v] of [["--x", `${x}px`], ["--y", `${y}px`], ["--fit", (fit / 10).toFixed(2)]]) t.style.setProperty(k, v);
@@ -401,45 +401,50 @@ function twoLines(s) {
   const at = s.length > 10 ? [...s.matchAll(/_/g)].map(m => m.index + 1).filter(i => i < s.length).sort((a, b) => Math.abs(a * 2 - s.length) - Math.abs(b * 2 - s.length))[0] : 0;
   return at ? [s.slice(0, at), s.slice(at)] : [s];
 }
-const tint = (cls, o) => ({ class: `${cls} hue${o.none ? " none" : ""}`, style: `--h:${o.hue}` }); // 구역의 색을 물려받는 요소
-function draw() {
-  const L = arrange(), svg = el("svg", { role: "group", "aria-label": "전체 ERD" }), world = el("g", {}, svg), rows = new Map(), lit = {};
-  for (const z of L.zones) { const g = el("g", tint("zone", z), world); el("rect", { x: z.x, y: z.y, width: z.w, height: z.h, rx: 12 }, g); el("text", { x: z.x + PAD, y: z.y + 29 }, g, cut(z.title, 15, z.w - PAD * 2)); }
+const tint = (cls, o) => ({ class: `${cls} hue${o.none ? " none" : ""}`, style: `--c:var(${o.hue})` }); // 구역의 색을 물려받는 요소
+/* 관계선을 부모마다 묶어 그 구역의 색으로 그린다 */
+const inkByParent = (edges, box) => [...new Set(edges.map(e => e.p))].map(p => ink(edges.filter(e => e.p === p), el("g", tint("", box[p]))));
+function draw(tall) {
+  const L = arrange(tall), svg = el("svg", { role: "group", "aria-label": "전체 ERD" }), world = el("g", {}, svg), rows = new Map(), lit = {};
+  for (const z of L.zones) { const g = el("g", tint("zone", z), world); el("rect", { x: z.x, y: z.y, width: z.w, height: z.h, rx: 14 }, g); el("circle", { cx: z.x + PAD + 5, cy: z.y + 24, r: 5 }, g); el("text", { x: z.x + PAD + 17, y: z.y + 29.5 }, g, cut(z.title, 16, z.w - PAD * 2 - 17)); }
   // 구역 제목과 테두리를 따라서는 되도록 선이 지나가지 않게 한다
   const keepOut = L.zones.flatMap(z => [{ x: z.x + 10, y: z.y, w: z.w - 20, h: 36 }, { x: z.x, y: z.y, w: 0, h: z.h }, { x: z.x + z.w, y: z.y, w: 0, h: z.h }, { x: z.x, y: z.y + z.h, w: z.w, h: 0 }]);
-  const reqs = ports(L.box), paths = route(L.W, L.H, Object.values(L.box), reqs, keepOut);
+  const reqs = ports(L), paths = route(L.W, L.H, Object.values(L.box), reqs, keepOut);
   for (const { e, a, b } of reqs) {
-    const g = e.g = el("g", { class: "edge", "data-p": e.p, "data-c": e.c }, world), name = `${e.p} ${CARD[e.pk]} : ${CARD[e.ck]} ${e.c}.${e.cols.join(", ")}`;
-    e.pts = paths[e.id]; e.ends = [crow(a, e.pk), crow(b, e.ck)]; e.hit = el("path", { class: "e-hit", d: roundPath(e.pts) }, g); el("title", {}, g, name);
+    const g = el("g", { class: "edge" }, world); // 키보드로는 테이블을 고른 뒤 상세의 관계 목록에서 옮겨 간다
+    e.pts = paths[e.id]; e.ends = [crow(a, e.pk), crow(b, e.ck)]; e.hit = el("path", { class: "e-hit", d: roundPath(e.pts) }, g); el("title", {}, g, `${e.p} ${CARD[e.pk]} : ${CARD[e.ck]} ${e.c}.${e.cols.join(", ")}`);
     // 여러 선이 한 줄기로 겹친 자리는 겹친 선을 모두 가리킨 것으로 보고, 누르면 부모를 고른다
-    const under = ev => { if (!ev) return [e]; const at = document.elementsFromPoint(ev.clientX, ev.clientY); return EDGES.filter(o => o.p === e.p && at.includes(o.hit)); };
-    pressable(g, name, ev => select(under(ev).length > 1 ? e.p : e.c)); preview(g, under);
+    const under = ev => { const at = document.elementsFromPoint(ev.clientX, ev.clientY); return EDGES.filter(o => o.p === e.p && at.includes(o.hit)); };
+    g.addEventListener("click", ev => { ev.stopPropagation(); select(under(ev).length > 1 ? e.p : e.c); }); preview(g, under);
   }
-  ink(EDGES, el("g", { class: "wires" }, world));
-  for (const k of ["link", "hot"]) lit[k] = el("g", { class: "lit" }, world);
+  el("g", { class: "wires" }, world).append(...inkByParent(EDGES, L.box));
+  for (const k of ["sel", "hot"]) lit[k] = el("g", { class: "lit" }, world);
   for (const t of TABLES) {
-    const b = L.box[t.name], g = el("g", tint("tb", b), world), { x, y, w, h } = b; g.dataset.t = t.name;
-    el("rect", { class: "tb-focus", x: x - 5, y: y - 5, width: w + 10, height: h + 10, rx: R + 4 }, g); el("rect", { class: "tb-bg", x, y, width: w, height: h, rx: R }, g);
+    const b = L.box[t.name], g = el("g", tint("tb", b), world), { x, y, w, h } = b, cols = shown(t); g.dataset.t = t.name;
+    el("rect", { class: "tb-ring", x: x - 3, y: y - 3, width: w + 6, height: h + 6, rx: R + 3 }, g); el("rect", { class: "tb-bg", x, y, width: w, height: h, rx: R }, g);
     el("path", { class: "tb-head", d: `M${x} ${y + BAND}V${y + R}a${R} ${R} 0 0 1 ${R}-${R}H${x + w - R}a${R} ${R} 0 0 1 ${R} ${R}V${y + BAND}Z` }, g);
-    el("text", { class: "tb-name m", x: x + 12, y: y + 18 }, g, t.name); el("text", { class: "tb-label", x: x + 12, y: y + 34.5 }, g, cut(label(t.comment), 11.5, w - 24));
-    t.columns.forEach((c, i) => {
+    el("text", { class: "tb-name m", x: x + 12, y: y + 18 }, g, t.name); el("text", { class: "tb-label", x: x + 12, y: y + 34.5 }, g, cut(label(t.comment), 12.5, w - 24));
+    cols.forEach((c, i) => {
       const cy = y + HEAD + G + i * ROW, row = el("g", { class: "row" }, g); rows.set(`${t.name}.${c.name}`, row);
       el("rect", { class: "row-bg", x: x + 5, y: cy - 8, width: w - 10, height: 16, rx: 4 }, row);
       c.keys.forEach((k, j) => { const kx = x + 10 + j * 19; el("rect", { class: `key ${k}`, x: kx + .5, y: cy - 6, width: 16, height: 12, rx: 3 }, row); el("text", { class: `key-t ${k}`, x: kx + 8.5, y: cy + 3.2 }, row, k + "K"); });
-      el("text", { class: `col m ${c.keys[0] || ""}`, x: x + b.nx, y: cy + 4 }, row, c.name); el("text", { class: "typ m", x: x + b.tx, y: cy + 3.6 }, row, c.type);
+      el("text", { class: `col m ${c.keys[0] || ""}`, x: x + b.nx, y: cy + 4.4 }, row, c.name); if (all) el("text", { class: "typ m", x: x + b.tx, y: cy + 4 }, row, c.type);
       if (c.nullable) { el("rect", { class: "null", x: x + w - 38, y: cy - 6, width: 28, height: 12, rx: 6 }, row); el("text", { class: "null-t", x: x + w - 24, y: cy + 3 }, row, "NULL"); }
     });
+    if (cols.length < t.columns.length) el("text", { class: "more", x: x + b.nx, y: y + HEAD + G + cols.length * ROW + 4 }, g, `컬럼 ${t.columns.length - cols.length}개 더`);
     el("rect", { class: "tb-line", x, y, width: w, height: h, rx: R }, g); const far = twoLines(t.name); farName(far, x + w / 2, y + h / 2, Math.min((w - 20) / Math.max(...far.map(l => textW(l, 1))), (h - 14) / far.length / 1.15), { class: "far m" }, g);
     pressable(g, `${t.name} ${label(t.comment)} 테이블`, () => select(t.name)); preview(g, () => edgesOf(t.name));
+    // 키보드로 옮겨 가도 관계를 보여 주고, 화면 밖이면 보이게 한다. 관계선에는 달지 않는다(크롬은 focus를 단 SVG 요소에도 Tab으로 멈춘다)
+    g.addEventListener("focus", () => { if (g.matches(":focus-visible")) { mark("hot", edgesOf(t.name)); pz.reveal(around([t.name])); } }); g.addEventListener("blur", () => mark("hot", []));
   }
-  for (const z of L.zones) farName([z.title], z.x + PAD, z.y, (z.w - PAD * 2) / textW(z.title, 1), tint("far", z), world);
+  for (const z of L.zones) farName([z.title], z.x + PAD, z.y, (z.w - PAD * 2) / textW(z.title, 1), { class: "far" }, world);
   for (const e of EDGES) e.rows = [...e.cols.map(c => rows.get(`${e.c}.${c}`)), ...e.refs.map(c => rows.get(`${e.p}.${c}`))].filter(Boolean);
   return { svg, world, lit, ...L };
 }
-/* 관계를 강조한다: 선은 부모마다 묶어 다른 선보다 위에 그리고, 그 선이 잇는 컬럼을 칠한다 */
+/* 관계를 강조한다: 선을 다른 선보다 위에 굵게 그리고, 그 선이 잇는 컬럼을 칠한다 */
 function mark(cls, edges) {
   const layer = D.lit[cls], ids = edges.map(e => e.id).join(); if (layer.dataset.ids === ids) return;
-  layer.dataset.ids = ids; layer.replaceChildren(...[...new Set(edges.map(e => e.p))].map(p => ink(edges.filter(e => e.p === p), el("g", tint("", D.box[p])))));
+  layer.dataset.ids = ids; layer.replaceChildren(...inkByParent(edges, D.box));
   D.svg.querySelectorAll(`.row.${cls}`).forEach(r => r.classList.remove(cls)); edges.forEach(e => e.rows.forEach(r => r.classList.add(cls)));
 }
 
@@ -457,8 +462,9 @@ function pretty(sql) {
   return s.replace(/\u0001(\d+)\u0001/g, (_, i) => text[i]);
 }
 /* 한 줄: 왼쪽에 키나 구분, 가운데에 이름과 설명, 오른쪽에 타입과 조건 */
-function item(keys, main, side, sub, note, raw) {
-  const li = h("li", "", h("div", "keys", ...keys), h("div", "pair", h("span", "main", ...breakable(main)), h("span", "side", side)), h("div", "pair", h("span", "sub", ...sub), h("span", "note", ...note)));
+function item(keys, main, side, sub, note, raw, go) {
+  const name = h(go ? "button" : "span", "main", ...breakable(main)); if (go) { name.type = "button"; name.title = `${go} 보기`; name.onclick = () => { select(go); $("panel").focus({ preventScroll: true }); }; }
+  const li = h("li", "", h("div", "keys", ...keys), h("div", "pair", name, h("span", "side", side)), h("div", "pair", h("span", "sub", ...sub), h("span", "note", ...note)));
   if (raw && raw !== main) li.title = raw;
   return li;
 }
@@ -473,38 +479,72 @@ function details(t) {
     ...section("컬럼", t.columns.map(c => item(c.keys.map(k => badge(k)), c.name, c.type, words(c.comment), [c.default !== null && h("span", "", "기본값 ", h("span", "m", pretty(c.default)), " "), c.nullable && badge("N", "NULL 허용")], c.default))),
     ...section("관계", edgesOf(t.name).sort((a, b) => (a.c !== t.name) - (b.c !== t.name)).map(e => {
       const child = e.c === t.name;
-      return item([e.p === e.c ? "자신" : child ? "부모" : "자식"], child ? `${e.cols.join(", ")} → ${e.p}` : `${e.c}.${e.cols.join(", ")}`, `${CARD[e.pk]} : ${CARD[e.ck]}`, [label(T.get(child ? e.p : e.c).comment)], [DELETE[e.rule] || "자식이 있으면 부모 삭제 불가"]);
+      return item([e.p === e.c ? "자신" : child ? "부모" : "자식"], child ? `${e.cols.join(", ")} → ${e.p}` : `${e.c}.${e.cols.join(", ")}`, `${CARD[e.pk]} : ${CARD[e.ck]}`, [label(T.get(child ? e.p : e.c).comment)], [DELETE[e.rule] || "자식이 있으면 부모 삭제 불가"], "", e.p !== e.c && (child ? e.p : e.c));
     })),
     ...section("제약", t.constraints.filter(k => k.type !== "f").sort((a, b) => "puc".indexOf(a.type) - "puc".indexOf(b.type)).map(k => item([badge(k.type.toUpperCase())], pretty(k.def.replace(/^(PRIMARY KEY|UNIQUE|CHECK) /, "")), "", [h("span", "m", ...breakable(k.name))], [], k.def))),
     ...section("인덱스", t.indexes.map(i => { const m = i.match(/^CREATE (UNIQUE )?INDEX ("[^"]+"|\S+) ON .+? USING (\w+) (.+)$/) || [, "", "", "", i]; return item([m[1] ? badge("U") : badge("I", "IX")], pretty(m[4]), m[3], [h("span", "m", ...breakable(m[2]))], [], i); })),
   ].filter(Boolean);
 }
 const covered = () => { const p = $("panel"), side = p.offsetWidth < p.parentNode.offsetWidth; return p.hidden ? [0, 0] : side ? [p.offsetWidth, 0] : [0, p.offsetHeight]; };
-const D = draw(), pz = new PanZoom($("canvas"), $("zoom"), { wheelPan: true, covered });
-function select(name) {
+const narrow = () => $("canvas").clientWidth < 720 || matchMedia("(max-aspect-ratio: 1/1)").matches, pz = new PanZoom($("canvas"), $("zoom"), covered); // 좁거나 세로로 긴 화면. 상세를 아래에 여는 조건과 같다
+let D, picked = null;
+/* 테이블들을 감싸는 자리. 구역 테두리와 제목까지 함께 잡는다 */
+const around = names => { const bs = names.map(n => D.box[n]), x = Math.min(...bs.map(o => o.x)) - PAD, y = Math.min(...bs.map(o => o.y)) - TITLE; return { x, y, w: Math.max(...bs.map(o => o.x + o.w)) + PAD - x, h: Math.max(...bs.map(o => o.y + o.h)) + PAD - y }; };
+function select(name, col) {
   const links = name ? edgesOf(name) : [], near = new Set([name, ...links.flatMap(e => [e.p, e.c])]), p = $("panel");
   if (!name && p.contains(document.activeElement)) D.svg.querySelector(".tb.on").focus({ preventScroll: true }); // 닫으면 보던 테이블로 초점을 돌려준다
   D.svg.querySelectorAll(".tb").forEach(g => { g.classList.toggle("on", g.dataset.t === name); g.classList.toggle("off", !!name && !near.has(g.dataset.t)); });
-  EDGES.forEach(e => e.g.classList.toggle("on", links.includes(e))); D.world.classList.toggle("dim", !!name);
-  mark("link", links); p.hidden = !name;
+  D.world.classList.toggle("dim", !!name); mark("sel", links); p.hidden = !name; picked = name;
+  try { history.replaceState(null, "", name ? `#${name}` : location.pathname + location.search); } catch { /* 파일로 열면 주소를 바꿀 수 없는 브라우저가 있다 */ }
   if (!name) { if (!pz.touched) pz.reset(); return; }
-  const b = D.box[name]; p.className = b.none ? "hue none" : "hue"; p.style.setProperty("--h", b.hue);
-  p.replaceChildren(...details(T.get(name))); p.scrollTop = 0;
-  // 전체 보기에서는 이어진 테이블까지, 직접 확대하거나 옮겨 보던 중이면 고른 테이블만 구역 테두리와 함께 패널에 가려지지 않게 한다
-  const show = pz.touched ? [b] : [...near].map(n => D.box[n]), x = Math.min(...show.map(o => o.x)) - PAD, y = Math.min(...show.map(o => o.y)) - TITLE;
-  pz.reveal({ x, y, w: Math.max(...show.map(o => o.x + o.w)) + PAD - x, h: Math.max(...show.map(o => o.y + o.h)) + PAD - y });
+  p.className = "hue"; p.style.setProperty("--c", `var(${D.box[name].hue})`); p.replaceChildren(...details(T.get(name))); p.scrollTop = 0;
+  const found = col && p.querySelectorAll(".rows li")[T.get(name).columns.findIndex(c => c.name === col)]; if (found) { found.classList.add("found"); found.scrollIntoView({ block: "center" }); }
+  // 전체 보기에서는 이어진 테이블까지, 직접 확대하거나 옮겨 보던 중이거나 화면이 좁으면 고른 테이블만 패널에 가려지지 않게 한다
+  pz.reveal(around(pz.touched || D.tall ? [name] : [...near]), around([name]));
 }
+function show() { D = draw(narrow()); pz.mount(D); if (picked) select(picked); }
 $("canvas").addEventListener("click", () => select(null));
-addEventListener("keydown", e => { if (e.key === "Escape") select(null); });
+addEventListener("keydown", e => { if (e.key === "Escape" && !e.defaultPrevented) select(null); });
+new ResizeObserver(() => { if (D.tall !== narrow()) show(); }).observe($("canvas"));
 
-/* ================= 머리글과 표기 안내 ================= */
+/* ================= 도구 막대: 구역, 찾기, 컬럼 ================= */
+const q = $("q"), hits = $("hits"), options = () => [...hits.querySelectorAll("[role=option]")];
+const point = li => { options().forEach(o => o.setAttribute("aria-selected", o === li)); if (li) { q.setAttribute("aria-activedescendant", li.id); li.scrollIntoView({ block: "nearest" }); } else q.removeAttribute("aria-activedescendant"); };
+const openHits = on => { hits.hidden = !on; q.setAttribute("aria-expanded", on); };
+/* 테이블 이름이 맞는 것을 먼저, 컬럼만 맞는 것을 뒤에 보여 준다 */
+function find() {
+  const s = q.value.trim().toLowerCase(), has = (name, comment) => `${name} ${label(comment)}`.toLowerCase().includes(s); if (!s) return openHits(false);
+  const list = TABLES.map(t => ({ t, own: has(t.name, t.comment), cols: t.columns.filter(c => has(c.name, c.comment)) })).filter(r => r.own || r.cols.length).sort((a, b) => b.own - a.own);
+  hits.replaceChildren(...list.map(({ t, own, cols }, i) => {
+    const li = h("li", "", h("b", "", t.name), label(t.comment), !own && h("small", "", cols.map(c => `${c.name} ${label(c.comment)}`).join(", "))); li.id = `hit-${i}`; li.setAttribute("role", "option");
+    li.onpointermove = () => point(li); li.onclick = e => { openHits(false); q.blur(); select(t.name, own ? "" : cols[0].name); if (!e.detail) $("panel").focus({ preventScroll: true }); }; return li; // Enter로 골랐으면(detail이 0) 상세로 초점을 옮긴다
+  }), ...(list.length ? [] : [h("li", "none", "찾는 테이블이나 컬럼이 없습니다.")]));
+  openHits(true); point(options()[0]);
+}
+q.addEventListener("input", find); q.addEventListener("focus", find); q.addEventListener("blur", () => openHits(false)); hits.addEventListener("pointerdown", e => e.preventDefault()); // 목록을 누르는 동안 초점을 잃어 닫히지 않게 한다
+q.addEventListener("keydown", e => {
+  if (e.isComposing || hits.hidden) return; // 한글을 조합하는 중의 Enter는 글자를 확정하는 것이다
+  const list = options(), at = list.findIndex(o => o.getAttribute("aria-selected") === "true"), step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+  if (step && list.length) { e.preventDefault(); point(list[(at + step + list.length) % list.length]); }
+  if (e.key === "Enter") list[at]?.click();
+  if (e.key === "Escape") { e.preventDefault(); openHits(false); }
+});
+const pressed = () => $("mode").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", !!b.dataset.all === all));
+$("mode").onclick = e => { const b = e.target.closest("button"); if (!b || !!b.dataset.all === all) return; all = !all; try { localStorage.setItem(MODE, all ? "all" : "keys"); } catch { /* 저장하지 못해도 화면은 바뀐다 */ } pressed(); show(); };
+
+/* ================= 표기 안내와 만든 시점 ================= */
 const glyph = kind => { const s = el("svg", { viewBox: "0 0 38 16", width: 38, height: 16, "aria-hidden": "true" }); ink([{ pts: [[0, 8], [27, 8]], ends: [crow({ x: 27, y: 8, dx: -1, dy: 0 }, kind)] }], s); el("rect", { x: 27.5, y: 1.5, width: 10, height: 13, rx: 2 }, s); return s; };
-$("info").append(h("b", "", `테이블 ${TABLES.length}개`), " ", h("b", "", `관계 ${EDGES.length}개`), " ", h("span", "", `커밋 ${DATA.build.commit}`), " ", h("span", "", `${new Date(DATA.build.at).toLocaleString("ko-KR", { dateStyle: "medium", timeStyle: "short" })} 생성`));
-$("legend").append(...[
+$("info").append(...[`테이블 ${TABLES.length}개`, `관계 ${EDGES.length}개`, `커밋 ${DATA.build.commit}`, `${new Date(DATA.build.at).toLocaleString("ko-KR", { dateStyle: "medium", timeStyle: "short" })} 생성`].map(s => h("span", "", s)));
+$("legend").lastElementChild.append(...[
   [[glyph("1"), "하나"], [glyph("01"), "없거나 하나"], [glyph("N"), "없거나 여러 개"]],
   [[badge("P"), "기본 키"], [badge("F"), "외래 키"], [badge("U"), "고유 키"], [badge("N", "NULL"), "빈 값 허용"]],
 ].map(list => h("ul", "", ...list.map(pair => h("li", "", ...pair)))));
-pz.mount(D.svg, D.world, D.W, D.H);
+const small = matchMedia("(max-width: 640px)"), fold = () => { $("legend").open = !small.matches; }; fold(); small.addEventListener("change", fold); // 좁은 화면에서는 눌러서 편다
+
+pressed(); show();
+$("zones").append(...D.zones.map((z, i) => [z, i]).sort(([a], [b]) => (a.part ?? 9) - (b.part ?? 9)).map(([z, i]) => { const b = h("button", "pill-btn", h("i", "dot"), z.title, h("b", "", String(z.count))); b.type = "button"; b.style.setProperty("--c", `var(${z.hue})`); b.title = "이 구역으로 이동"; b.onclick = () => { select(null); pz.goto(D.zones[i]); }; return b; }));
+const fromHash = () => { const name = decodeURIComponent(location.hash.slice(1)); return T.has(name) ? name : null; }; // 주소 뒤에 #테이블이름을 붙이면 그 테이블을 연 채로 시작한다
+if (fromHash()) select(fromHash()); addEventListener("hashchange", () => { if (location.hash !== "#main") select(fromHash()); }); // ‘본문으로 건너뛰기’(#main)는 보던 상세를 닫지 않는다
 </script>
 </body>
 </html>
