@@ -1,0 +1,8 @@
+title: MOPL 개발 문서
+lang: ko
+optional_front_matter: { remove_originals: true }   # md 원본은 올리지 않고 만든 화면만 올린다
+defaults:
+  - scope: { path: "" }
+    values: { layout: guide }
+  - scope: { path: "adr" }
+    values: { layout: adr, css: /adr/page.css }

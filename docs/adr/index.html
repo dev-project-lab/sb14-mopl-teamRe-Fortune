@@ -1,0 +1,55 @@
+---
+title: ADR
+layout: site
+css: /adr/page.css
+js: /adr/page.js
+---
+{% comment %} docs/adr/에 adr-도메인-번호-주제.md를 추가하면 목록에 나타난다. 번호와 도메인은 파일 이름에서, 결정은 제목에서, 상태와 날짜는 본문의 "- 상태:", "- 날짜:" 줄에서 읽는다 {% endcomment %}
+{% capture nl %}
+{% endcapture %}{% assign rows = "" | split: "" %}
+{% for p in site.pages %}{% assign dir = p.path | slice: 0, 8 %}{% if dir == "adr/adr-" %}
+{% assign status = "" %}{% assign date = "" %}{% assign lines = p.content | markdownify | split: "<h2" | first | strip_html | split: nl %}
+{% for line in lines %}{% assign key = line | split: ":" | first | strip %}{% if key == "상태" %}{% assign status = line | remove_first: "상태" | remove_first: ":" | strip %}{% elsif key == "날짜" %}{% assign date = line | remove_first: "날짜" | remove_first: ":" | strip %}{% endif %}{% endfor %}
+{% comment %} 최근 결정이 위로 온다. 날짜가 없으면 맨 아래 {% endcomment %}{% assign row = date | default: "-" | append: "¦" | append: p.path | append: "¦" | append: status %}{% assign rows = rows | push: row %}
+{% endif %}{% endfor %}{% assign rows = rows | sort | reverse %}
+<main class="page" id="main" tabindex="-1">
+<div class="page-h"><div class="page-t"><h1>ADR</h1><p>왜 그렇게 정했는지 남긴 기록입니다. 코드만 봐서는 알 수 없는 이유를 찾습니다.</p></div><div class="page-r"><a class="btn" href="#write">ADR 쓰는 법</a></div></div>
+<section class="panel">
+<div class="bar" id="filter" hidden><div class="chips" role="group" aria-label="상태로 거르기"></div><label>도메인 <select></select></label></div>
+{% if rows.size == 0 %}<p class="none">아직 ADR이 없습니다.</p>{% else %}
+<table class="list"><thead><tr><th scope="col">번호</th><th scope="col">결정</th><th scope="col">도메인</th><th scope="col">날짜</th><th scope="col">상태</th></tr></thead><tbody>
+{% for row in rows %}{% assign v = row | split: "¦" %}{% assign p = site.pages | where: "path", v[1] | first %}{% assign part = p.name | remove: ".md" | split: "-" %}{% assign id = "adr-" | append: part[1] | append: "-" | append: part[2] %}
+{% assign state = v[2] | split: "(" | first | strip | default: "상태 없음" %}{% assign st = "" %}{% case state %}{% when "제안" %}{% assign st = "ask" %}{% when "승인" %}{% assign st = "ok" %}{% when "대체됨" %}{% assign st = "skip" %}{% endcase %}{% assign cut = id | append: ". " %}
+<tr data-status="{{ state }}" data-st="{{ st }}" data-domain="{{ part[1] }}"><td class="no">{{ id }}</td><td class="t"><a href="{{ p.url | relative_url }}">{{ p.title | default: id | remove_first: cut }}</a></td><td class="dm">{{ part[1] }}</td><td class="dt">{% if v[0] != "-" %}{{ v[0] }}{% endif %}</td><td class="s"><span class="tag">{{ state }}</span>{% if state == "대체됨" %}{% assign next = v[2] | remove_first: "대체됨" %}{% for q in site.pages %}{% assign dir = q.path | slice: 0, 8 %}{% if dir == "adr/adr-" and q.path != p.path %}{% assign part = q.name | remove: ".md" | split: "-" %}{% assign other = "adr-" | append: part[1] | append: "-" | append: part[2] %}{% if next contains other %}{% assign next = "" %} <a href="{{ q.url | relative_url }}" aria-label="새 결정 {{ other }}"><span aria-hidden="true">→</span> {{ other }}</a>{% endif %}{% endif %}{% endfor %}{{ next }}{% endif %}</td></tr>
+{% endfor %}</tbody></table>
+<p class="none" id="none" role="status" hidden>조건에 맞는 ADR이 없습니다.</p>{% endif %}
+</section>
+
+<section class="panel how" id="write">
+<div class="how-h"><h2>ADR 쓰는 법</h2><p class="sub">고민 끝에 방법을 골랐을 때 씁니다. 쓰는 일은 Claude Code의 <code>/adr</code> 스킬이 돕습니다.</p></div>
+<ol class="board flow">
+<li class="zone"><h3><span class="z-no">1</span>쓸 결정인지 확인</h3><p>세 가지에 <strong>모두</strong> 해당할 때만 씁니다.</p>
+<ul class="nodes"><li><b>나중에 되돌리기 어렵다</b><span>테이블 구조, 새 라이브러리, 인증 방식 같은 것입니다.</span></li><li><b>이유를 모르면 의아하다</b><span>코드를 본 사람이 “왜 이렇게 했지?” 하고 묻게 됩니다.</span></li><li><b>비교해서 골랐다</b><span>쓸 만한 방법이 둘 이상 있었고 장단점을 비교했습니다.</span></li></ul>
+<p class="foot">하나라도 아니면 ADR 대신 PR 본문의 “바뀐 내용”에 한 줄로 적습니다.</p></li>
+<li class="zone"><h3><span class="z-no">2</span><code>/adr</code> 실행</h3><p><strong>push하기 전에</strong> 실행합니다.</p>
+<ul class="nodes"><li><b>결정 고르기</b><span>결정을 말하지 않으면 커밋에서 후보를 세 개까지 찾아 줍니다.</span></li><li><b>질문에 답하기</b><span>대화와 코드에서 찾지 못한 것만 한 번에 묻습니다.</span></li><li><b>초안 확인하기</b><span>사실과 다른 곳을 고치고 승인합니다.</span></li></ul>
+<p class="foot">PR을 올릴 때 <code>/pr-ready</code>를 쓰면 필요한 ADR도 함께 준비합니다.</p></li>
+<li class="zone"><h3><span class="z-no">3</span>커밋에 번호 남기기</h3><p>승인하면 스킬이 커밋까지 합니다.</p>
+<ul class="nodes"><li><b>결정이 들어간 커밋</b><code>🔧chore(adr-common-01): 설명</code><span>첫 줄에 번호를 넣습니다. 이미 push한 커밋은 그대로 둡니다.</span></li><li><b>ADR 파일 커밋</b><code>📝docs(adr-common-01): 설명</code></li><li><b>develop에 머지</b><span>사이트가 다시 배포되면 위 목록에 나타납니다.</span></li></ul>
+<p class="foot">형식은 <code>타입(adr-도메인-번호): 설명</code>입니다. ADR이 없는 커밋에는 괄호를 쓰지 않습니다.</p></li>
+</ol>
+<div class="more">
+{% assign guide = site.pages | where: "path", "design.md" | first %}{% assign form = guide.content | split: "## ADR 양식" | last | split: "```md" %}{% assign form = form[1] | split: "```" | first | strip %}
+<details><summary>양식</summary><p>직접 쓸 때는 아래를 복사해 <code>docs/adr/adr-도메인-번호-주제.md</code>로 저장합니다.</p>{% if form contains "## 결정" %}<pre class="code" data-name="ADR 양식"><code>{{ form | escape }}</code></pre>{% endif %}<p>양식의 원본은 <a href="https://github.com/dev-project-lab/sb14-mopl-teamRe-Fortune/blob/develop/docs/design.md#adr-양식">docs/design.md</a>에 있습니다.</p></details>
+<details><summary>번호와 상태</summary><ul>
+<li><b>도메인</b>은 <code>src/main/java/com/sprint/mopl/</code> 아래의 패키지 이름입니다. 여러 도메인에 걸친 결정에는 <code>common</code>을 씁니다.</li>
+<li><b>번호</b>는 도메인마다 <code>01</code>부터 붙입니다. 두 번째 결정은 <code>02</code>입니다.</li>
+<li><b>상태</b>는 팀 의견이 더 필요하면 <span class="tag" data-st="ask">제안</span>, 이미 정했으면 <span class="tag" data-st="ok">승인</span>, 새 결정으로 바뀌었으면 <span class="tag" data-st="skip">대체됨</span>입니다.</li>
+<li><b>커밋 찾기</b>: <code>git log --grep=adr-common-01</code>을 실행하면 그 결정이 들어간 커밋이 모두 나옵니다.</li></ul></details>
+<details><summary>결정이 바뀌었을 때</summary><ol>
+<li>새 번호로 ADR을 새로 쓰고, 맥락에 예전 번호를 적습니다.</li>
+<li>예전 ADR은 지우지 않습니다. 상태만 <code>대체됨 (adr-common-02)</code>처럼 바꿉니다.</li>
+<li>그러면 목록에서 예전 결정이 새 결정으로 이어집니다.</li></ol></details>
+</div>
+</section>
+</main>
