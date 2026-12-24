@@ -31,11 +31,11 @@ git switch --track origin/feat/12-리뷰-등록
 
 ## Claude Code 스킬
 
-Claude Code를 쓴다면 PR을 올릴 때 `/ship`을 실행합니다. 필요한 SQL과 ADR, PR 본문을 준비해 보여 주고, 승인하면 한 번에 push합니다. 커밋 이름에 ADR 번호를 넣을 수 있도록 **push하기 전에** 실행합니다.
+Claude Code를 쓴다면 PR을 올릴 때 `/pr-ready`를 실행합니다. 필요한 SQL과 ADR, PR 본문을 준비해 보여 주고, 승인하면 한 번에 push합니다. 커밋 이름에 ADR 번호를 넣을 수 있도록 **push하기 전에** 실행합니다.
 
 | 스킬 | 하는 일 |
 | --- | --- |
-| `/ship` | 아래 셋을 차례로 실행하고 한 번에 push |
+| `/pr-ready` | 아래 셋을 차례로 실행하고 한 번에 push |
 | `/migrate` | 바뀐 Entity에 맞춰 SQL을 만들고 검증 |
 | `/adr` | 커밋에서 ADR로 남길 후보를 찾고 문서를 작성 |
 | `/pr` | PR 템플릿을 채워 올리고, 끝난 항목을 이슈에 체크 |
