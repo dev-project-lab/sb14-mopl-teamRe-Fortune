@@ -1,0 +1,6 @@
+- { title: 개발 가이드, url: /index.html, dir: /guide/ }
+- { title: ERD, url: /erd/index.html, dir: /erd/ }
+- { title: ADR, url: /adr/index.html, dir: /adr/ }
+- { title: 유즈케이스, url: /usecase/index.html, dir: /usecase/ }
+- { title: 자동화, url: /automation/index.html, dir: /automation/ }
+- { title: 트러블슈팅, url: /troubleshooting/index.html, dir: /troubleshooting/ }
