@@ -81,7 +81,7 @@ jobs:
           # Flyway는 마지막으로 실행한 버전보다 앞선 SQL이 끼어들면 운영 DB에서 멈춘다. CI는 빈 DB라 통과하므로 따로 막는다.
           # 다시 실행해도 최신 develop과 비교하도록 PR 이벤트의 base.sha 대신 origin/develop을 쓴다.
           dir=src/main/resources/db/migration
-          list() { git -c core.quotePath=false ls-tree -r --name-only "$1" -- "$dir" | sed "s#^$dir/##" | LC_ALL=C sort; }
+          list() { git -c core.quotePath=false ls-tree -r --name-only "$1" -- "$dir" | sed -n "/\.sql$/s#^$dir/##p" | LC_ALL=C sort; }
           merged=$(list origin/develop)
           added=$(LC_ALL=C comm -13 <(echo "$merged") <(list "$HEAD_SHA"))
           last=$(echo "$merged" | grep -oE '^V[0-9]{8}_[0-9]{4}' | tail -n 1 || true)
