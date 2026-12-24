@@ -18,7 +18,7 @@ for (const file of files) {
 
   const text = readFileSync(`docs/adr/${file}`, 'utf8').replaceAll('\r\n', '\n');
   const section = (name) => text.split(/^## /m).find((part) => part.split('\n')[0].trim() === name)?.split('\n').slice(1).join('\n').trim() ?? '';
-  if (!text.startsWith(`# ${id}. `)) bad(`첫 줄은 "# ${id}. 결정한 내용"입니다`);
+  if (!text.startsWith(`# ${id}. `) || !text.split('\n')[0].slice(`# ${id}. `.length).trim()) bad(`첫 줄은 "# ${id}. 결정한 내용"입니다`);
   const [status, next] = text.match(/^- 상태: (?:제안|승인|대체됨 \((adr-[a-z]+-\d{2,})\))$/m) ?? [];
   if (!status) bad('상태는 "제안", "승인", "대체됨 (새 번호)" 중 하나입니다');
   if (next && !hasAdr(next)) bad(`대체한 ${next} 문서가 없습니다`);
@@ -26,7 +26,8 @@ for (const file of files) {
   for (const name of ['맥락', '검토한 후보', '결정', '결과']) if (!section(name)) bad(`"${name}" 칸이 비어 있습니다`);
   const rows = section('검토한 후보').split('\n').filter((line) => line.startsWith('|')).slice(2);
   if (rows.length < 2) bad('검토한 후보가 둘보다 적습니다');
-  if (rows.some((row) => row.split('|').slice(1, -1).some((cell) => !cell.trim()))) bad('검토한 후보 표에 빈칸이 있습니다');
+  const cells = rows.map((row) => row.split('|').slice(1, -1));
+  if (cells.some((row) => row.length < 3 || row.some((cell) => !cell.trim()))) bad('검토한 후보 표에 빈칸이 있습니다');
   for (const name of ['좋은 점', '감수할 점']) if (!new RegExp(`^- ${name}: *\\S`, 'm').test(section('결과'))) bad(`"${name}"이 비어 있습니다`);
 }
 
