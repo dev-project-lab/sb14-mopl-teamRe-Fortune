@@ -15,7 +15,7 @@ GitHub의 Rulesets에 `protect-develop`과 `protect-main`이 있습니다. 관�
 - 팀은 작성자를 뺀 2명의 승인을 받기로 했습니다. 지금 설정은 0명이라 GitHub가 막지 않으므로, 승인을 받았는지 직접 확인하고 머지합니다.
 - develop으로 가는 PR은 최신 `develop`에서 검사를 통과해야 합니다. 그사이 다른 PR이 머지됐으면 [브랜치를 최신으로 맞춥니다](guide/pr.html#브랜치-최신으로-맞추기). 먼저 머지된 SQL과 순서가 엇갈리는 일을 막습니다.
 - `issue-notice`는 이슈 연결을, `adr-check`는 ADR 문서의 빈칸과 번호를 알려 줍니다. 둘 다 필수가 아닙니다.
-- 이슈를 열면 브랜치를 만드는 워크플로는 지금 꺼 두었습니다. 브랜치는 직접 만듭니다.
+- 이슈가 `In progress`가 되면 워크플로가 브랜치를 만듭니다. 만드는 규칙은 [이슈와 브랜치](guide/branch.html)에 있습니다.
 
 **저장소를 새로 만들 때**는 `scripts/setup-github.sh`로 `develop` 브랜치, 라벨, Ruleset을 만듭니다. 이미 있는 것은 고치지 않습니다.
 
