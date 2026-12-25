@@ -253,7 +253,7 @@ GitHub에 로그인하고 [main 빌드 목록](https://github.com/dev-project-la
 
 **필수 검사의 이름은 바꾸지 않습니다.** GitHub 설정이 이 이름으로 통과했는지 확인하므로, 이름이 달라지면 모든 PR이 기다리는 상태로 멈춥니다.
 
-이슈를 열 때 브랜치를 만드는 `auto-create-issue-branch.yml`과 Discord로 PR을 알리는 `discord-notify.yml`은 지금 꺼져 있습니다.
+`auto-create-issue-branch.yml`은 이슈가 `In progress`가 되면 브랜치를 만듭니다. Discord로 PR을 알리는 `discord-notify.yml`은 지금 꺼져 있습니다.
 
 </details>
 
