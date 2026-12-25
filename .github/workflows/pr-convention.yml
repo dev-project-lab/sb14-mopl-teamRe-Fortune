@@ -44,21 +44,6 @@ jobs:
           fi
           echo "🟢모든 커밋 메시지가 규칙을 지켰습니다"
 
-  adr-check:
-    name: adr-check                       # 안내용 (Ruleset 필수 체크에 넣지 않음)
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-
-      - name: ADR 문서 검사
-        run: node scripts/adr-check.mjs
-
   issue-notice:
     name: issue-notice                    # 안내용 (Ruleset 필수 체크에 넣지 않음)
     if: github.event.action == 'opened'   # 댓글은 PR을 처음 열 때 한 번만

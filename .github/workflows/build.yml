@@ -60,10 +60,15 @@ jobs:
             echo "⏭️ 문서/설정 변경만 감지되어 빌드·테스트를 생략합니다." >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      - name: SQL과 ADR 번호 확인
+      - name: SQL과 ADR 확인
         if: github.event_name == 'pull_request' && github.base_ref == 'develop'
         # 이미 실행한 SQL이 바뀌거나 중간에 새 SQL이 끼면 운영 DB에서 앱이 켜지지 않는다. CI는 매번 빈 DB라 빌드로는 잡히지 않는다.
-        run: sh scripts/pr-check.sh
+        # ADR의 빈칸도 여기서 막는다. 머지하면 ADR 탭에 그대로 나오기 때문이다.
+        run: |
+          fail=0
+          sh scripts/pr-check.sh || fail=1
+          node scripts/adr-check.mjs || fail=1
+          exit "$fail"
 
       - name: Java 17 설정
         if: steps.changes.outputs.should_build == 'true'
