@@ -43,7 +43,7 @@ const btn = n => `<button class="nd${WIDE.includes(n.id) ? " wide" : ""}" type="
 function zone(z) {
   const s = D.stages[z - 1], ns = NODES.filter(n => n.z === z), open = !narrow.matches || opened.has(z), title = `<span class="z-no">${z}</span><span class="z-t">${esc(s.t)}</span>`;
   let inner = ns.map(btn).join("");
-  if (z === 1) inner += `<div class="z-note"><b>지금은 직접 만듭니다</b><code>git switch -c feat/12-리뷰-등록 origin/develop</code></div>`;
+  if (z === 1) inner += `<div class="z-note"><b>생긴 브랜치를 받습니다</b><code>git switch feat/12-리뷰-등록</code></div>`;
   if (z === 4) inner = btn(ns[0]) + `<div class="stack">${ns.slice(1).map(btn).join("")}</div>`;
   if (z === 5) {
     const b = i => btn(byId[i]), job = `<div class="job"><p><code>build</code> 검사가 도는 순서<span class="nd-tag must">필수</span></p>${JOB.map(b).join("")}</div>`;
