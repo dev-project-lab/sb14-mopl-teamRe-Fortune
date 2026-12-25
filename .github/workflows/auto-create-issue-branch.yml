@@ -1,18 +1,24 @@
-name: 이슈 생성 시 브랜치 자동 생성
+name: 이슈를 시작하면 브랜치 자동 생성
 on:
   issues:
-    types: [opened]
+    types: [status_changed]
 permissions:
   contents: write
+  issues: write
+# 카드를 빠르게 여러 번 옮겨도 한 이슈는 차례로 처리한다
+concurrency:
+  group: issue-branch-${{ github.event.issue.number }}
 env:
   LC_ALL: C.UTF-8
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
   ISSUE_NUMBER: ${{ github.event.issue.number }}
   ISSUE_TITLE: ${{ github.event.issue.title }}
 
-
 jobs:
   create-branch:
-    if: contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association)
+    # 4는 In progress. 이름은 바뀔 수 있어 GitHub 문서가 권하는 대로 id로 비교한다
+    if: github.event.status.id == 4
     runs-on: ubuntu-latest
     steps:
       - name: 저장소 체크아웃
@@ -20,21 +26,30 @@ jobs:
         with:
           ref: develop
 
-      - name: 브랜치 생성 및 푸시
+      - name: 브랜치 생성 및 이슈에 안내
         run: |
+          EXISTING=$(git ls-remote --heads origin "refs/heads/*/${ISSUE_NUMBER}-*")
+          if [[ -n "$EXISTING" ]]; then
+            echo "🟢 이 이슈의 브랜치가 이미 있어 만들지 않습니다."
+            echo "$EXISTING"
+            exit 0
+          fi
+
+          TYPE=""
           if [[ "$ISSUE_TITLE" =~ ^\[([a-zA-Z]+)\][[:space:]]*(.*)$ ]]; then
             TYPE="${BASH_REMATCH[1],,}"
             TITLE="${BASH_REMATCH[2]}"
-          else
-            echo "🔴 제목이 [타입] 형식이 아니라서 브랜치를 생성하지 않습니다."
-            exit 0
           fi
           case "$TYPE" in
             feat|fix|refactor|test|docs|chore) ;;
-            *) echo "🟠 모르는 타입: $TYPE"; exit 0 ;;
+            *)
+              echo "🟠 제목이 [타입] 형식이 아니라서 브랜치를 만들지 않습니다."
+              gh issue comment "$ISSUE_NUMBER" --body '제목이 `[feat] 리뷰 등록` 같은 형식이 아니라서 브랜치를 만들지 못했습니다. 타입은 `feat`, `fix`, `refactor`, `test`, `docs`, `chore` 중 하나입니다. 제목을 고치고 카드를 `Todo`로 옮겼다가 다시 `In progress`로 옮겨 주세요.'
+              exit 0 ;;
           esac
 
           CLEAN="${TITLE// /-}"
+          CLEAN="${CLEAN//·/-}"
           CLEAN="${CLEAN//[^a-zA-Z0-9가-힣_-]/}"
           CLEAN="${CLEAN:0:60}"
 
@@ -43,3 +58,11 @@ jobs:
 
           git push origin "HEAD:refs/heads/$BRANCH_NAME"
 
+          gh issue comment "$ISSUE_NUMBER" --body-file - <<MESSAGE
+          최신 \`develop\`에서 \`$BRANCH_NAME\` 브랜치를 만들었습니다. 아래 명령으로 받아서 시작하세요.
+
+          \`\`\`sh
+          git fetch origin
+          git switch $BRANCH_NAME
+          \`\`\`
+          MESSAGE

@@ -3,7 +3,7 @@ title: 이슈와 브랜치
 ---
 # 이슈와 브랜치
 
-이슈를 먼저 열고, 그 번호를 넣어 `develop`에서 브랜치를 만듭니다.
+이슈를 열고 카드를 `In progress`로 옮기면 브랜치가 자동으로 생깁니다. 그 브랜치를 받아 작업합니다.
 {: .lead}
 
 <style>
@@ -13,7 +13,7 @@ title: 이슈와 브랜치
 
 ```sh
 git fetch origin
-git switch -c feat/12-리뷰-등록 origin/develop
+git switch feat/12-리뷰-등록
 ```
 
 ## 이슈 열기
@@ -33,15 +33,23 @@ git switch -c feat/12-리뷰-등록 origin/develop
 
 기능(`feat`)과 버그(`fix`) 이슈에는 유즈케이스 번호도 적습니다. 번호는 [유즈케이스](../usecase/)에서 찾습니다.
 
-## 브랜치 만들기
+## 브랜치 받기
 
-이름은 `타입/이슈번호-제목`입니다. 이슈 제목에서 옮기면서 빈칸은 `-`로 바꿉니다. 콜론이나 물음표 같은 기호는 Git이 받지 않으니 뺍니다. 예) `API: 500 오류` → `API-500-오류`
+1. 작업을 시작할 때 [프로젝트 보드](https://github.com/orgs/dev-project-lab/projects/4)에서 이슈 카드를 `In progress`로 옮깁니다. 이슈 화면에서 상태를 바꿔도 됩니다.
+2. 잠시 뒤 최신 `develop`에서 만든 브랜치가 생기고, 받는 명령이 이슈에 댓글로 달립니다.
+3. 댓글의 명령을 터미널에 붙여 넣습니다.
+
+이슈에 이미 브랜치가 있으면 새로 만들지 않습니다.
+
+## 브랜치 이름과 직접 만들기
+
+이름은 `타입/이슈번호-제목`입니다. 이슈 제목에서 옮기면서 빈칸과 가운뎃점(`·`)은 `-`로 바꿉니다. 콜론이나 물음표 같은 기호는 Git이 받지 않으니 뺍니다. 예) `API: 500 오류` → `API-500-오류`
 
 <div class="name-map"><div><small>이슈</small><b class="t">[feat]</b><b class="s">리뷰 등록</b><b class="n">#12</b></div><div><small>브랜치</small><b class="t">feat</b>/<b class="n">12</b>-<b class="s">리뷰-등록</b></div></div>
 
 {% include shot.html src="img/branch-terminal.png" size="1280x616" alt="브랜치를 만들고 처음 push하는 터미널" caption="실제로 실행한 출력입니다. 저장소 주소 등은 ...로 줄였습니다." pins="68.8,25.4;40.5,69.9" %}
 
-1. 항상 최신 `develop`에서 만듭니다.
+1. 직접 만들 때는 항상 최신 `develop`에서 만듭니다. `git fetch origin` 뒤에 `git switch -c feat/12-리뷰-등록 origin/develop`을 실행합니다.
 2. 처음 올릴 때는 `git push -u origin HEAD`를 씁니다. 다음부터는 `git push`만 하면 됩니다.
 
 처음부터 `git push`만 치면 오류와 함께 `git push origin HEAD:develop`을 권하는데, 따라 하지 않습니다. `develop`에 바로 올리라는 뜻입니다.
@@ -60,9 +68,11 @@ git switch -c feat/12-리뷰-등록 origin/develop
 
 PR을 올리기 전이라면 `git branch -m feat/12-리뷰-등록`으로 이름만 바꾸면 됩니다.
 
-<details markdown="1"><summary>이슈를 열면 브랜치가 자동으로 생기나요?</summary>
+<details markdown="1"><summary>카드를 옮겼는데 브랜치가 안 생겨요</summary>
 
-그런 기능이 있지만 지금은 꺼져 있습니다. 위 방법으로 직접 만듭니다.
+이슈에 달린 댓글을 먼저 봅니다. 제목이 `[feat] 리뷰 등록` 같은 형식이 아니면 만들지 않습니다. 제목을 고치고 카드를 `Todo`로 옮겼다가 다시 `In progress`로 옮깁니다.
+
+댓글도 없으면 [Actions](https://github.com/dev-project-lab/sb14-mopl-teamRe-Fortune/actions/workflows/auto-create-issue-branch.yml)에서 실행 결과를 봅니다. 급하면 직접 만들어도 됩니다.
 
 </details>
 
