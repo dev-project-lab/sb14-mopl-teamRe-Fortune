@@ -1,4 +1,4 @@
-# 카테고리 이름이 "막힌 문제"여야 이 양식이 뜬다
+# 카테고리 이름이 Trouble이어야 이 양식이 뜬다. 한글 이름으로는 뜨지 않았다
 body:
   - type: markdown
     attributes:
