@@ -31,6 +31,29 @@ bad "SQL의 시각이 미래입니다. 지금 시각($now)으로 바꾸세요." 
 bad "develop의 마지막 SQL($last)보다 뒤여야 합니다. 지금 시각($now)으로 바꾸세요." \
   "$(echo "$new" | awk -v last="$last" '/^V[0-9]+_[0-9]+__/ && substr($0, 1, 14) <= substr(last, 1, 14)')"
 
+# 빌드는 빈 DB를 쓰므로 행이 있을 때만 실패하는 SQL을 잡지 못한다. 가장 흔한 실수 하나만 막고 나머지는 리뷰에서 본다
+bad "이미 있는 테이블에 기본값 없는 NOT NULL 컬럼을 더하면 데이터가 있는 DB에서 앱이 켜지지 않습니다. DEFAULT를 적거나, NULL을 허용해 더하고 UPDATE로 채운 뒤 SET NOT NULL을 실행하세요." \
+  "$(added "$sql/*.sql" | LC_ALL=C sort | while read -r file; do
+    echo "file ${file##*/};"
+    sed "s/'[^']*'//g; s/--.*//" "$file"
+    echo ";"
+  done | tr '\r\n\t' '   ' | tr ';' '\n' | awk '
+    { line = tolower($0); gsub(/ +/, " ", line); sub(/^ /, "", line); split(line, word, " ") }
+    line ~ /^file / { file = $2 }
+    line ~ /^create table / { created[word[3]] = 1 }
+    line ~ /^alter table / && !(word[3] in created) {
+      sub(/^alter table [^ ]+ /, "", line)
+      gsub(/, ?(add|alter|drop) /, "\n&", line)
+      count = split(line, parts, "\n")
+      for (i = 1; i <= count; i++) {
+        part = parts[i] " "; sub(/^[ ,]+/, "", part)
+        if (part !~ /^add / || part ~ /^add (constraint|check|unique|primary|foreign) /) continue
+        sub(/^add (column )?/, "", part)
+        column = part; sub(/ .*/, "", column); sub(/^[^ ]+/, "", part) # default_locale 같은 이름이 있어 이름은 빼고 본다
+        if (part ~ / not null / && part !~ / (default|generated) /) print file ": " word[3] "." column
+      }
+    }')"
+
 # ADR
 bad "develop에 이미 있는 ADR 번호입니다. 다음 번호로 바꾸세요." \
   "$(added docs/adr | sed -nE 's|.*/(adr-[a-z]+-[0-9]+)-.*\.md$|\1|p' | while read -r id; do g ls-tree --name-only $base docs/adr/ | grep "/$id-"; done)"

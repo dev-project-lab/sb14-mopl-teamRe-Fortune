@@ -14,5 +14,10 @@ for ((i=0; i<60; i++)); do
   fi
   sleep 1
 done
-echo "기동 실패. $log 확인" >&2
+{
+  echo "앱이 켜지지 않았습니다. 원인과 로그의 마지막 부분입니다. 전체는 $log 에 있습니다."
+  grep 'Caused by:' "$log" | tail -n 3 || true
+  echo "----"
+  tail -n 60 "$log"
+} >&2
 exit 1
