@@ -4,9 +4,9 @@ layout: site
 {% comment %} 개발 가이드와, docs 폴더에 있는 원본 문서의 화면. 메뉴는 _data/menu.yml에서 고친다 {% endcomment %}
 {% assign here = "" %}{% for g in site.data.menu %}{% for p in g.pages %}{% if p.url == page.url %}{% assign here = g.name %}{% assign name = p.title %}{% endif %}{% endfor %}{% endfor %}
 <div class="page guide">
-<button class="menu-btn fold" type="button" aria-expanded="false" aria-controls="menu">{% if here != "" %}<span>{{ here }}</span><b>{{ name }}</b>{% else %}<b>전체 메뉴</b>{% endif %}</button>
+<button class="menu-btn fold" type="button" aria-expanded="false" aria-controls="menu">{% if here != "" and here != "숨긴 글" %}<span>{{ here }}</span><b>{{ name }}</b>{% else %}<b>전체 메뉴</b>{% endif %}</button>
 <nav class="menu panel" id="menu" aria-label="개발 가이드">
-{% for g in site.data.menu %}<h2>{{ g.name }}</h2><ul>{% for p in g.pages %}<li><a href="{{ p.url | relative_url }}"{% if p.url == page.url %} aria-current="page"{% endif %}>{{ p.title }}</a></li>{% endfor %}</ul>
+{% for g in site.data.menu %}{% if g.hidden %}{% continue %}{% endif %}<section style="--c: var(--{{ g.color }})"><h2>{{ g.name }}</h2><ul>{% for p in g.pages %}<li><a href="{{ p.url | relative_url }}"{% if p.url == page.url %} aria-current="page"{% endif %}>{{ p.title }}</a></li>{% endfor %}</ul></section>
 {% endfor %}</nav>
 <main id="main" tabindex="-1"><article class="panel prose">
 {% if here == "" and page.url != "/" and page.url != "/index.html" %}<p class="doc-note">저장소의 원본 문서입니다. 쉽게 풀어 쓴 안내는 <a href="{{ '/index.html' | relative_url }}">개발 가이드</a>에 있습니다.</p>{% endif %}

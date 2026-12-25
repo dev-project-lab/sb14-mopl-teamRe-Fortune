@@ -23,7 +23,7 @@ PR을 올리면 빌드와 테스트가 자동으로 돌고, 필수 검사를 통
 
 <ol class="cd">
 <li><div><h3><span class="z-no">1</span>커밋</h3><p class="at">내 컴퓨터</p></div><div><ul><li>코드 모양</li><li>커밋 메시지</li></ul><p class="then">틀리면 커밋이 취소됩니다.</p></div></li>
-<li><div><h3><span class="z-no">2</span>develop으로 PR</h3><p class="at">push할 때마다 다시</p></div><div><ul><li class="must">build</li><li class="must">commit-lint</li><li class="must">branch-name-check</li><li>docs</li><li>adr-check</li><li>issue-notice</li><li>CodeRabbit 리뷰</li></ul><p class="then">최신 develop에서 필수 검사 세 개를 통과해야 머지할 수 있습니다.</p></div></li>
+<li><div><h3><span class="z-no">2</span>develop으로 PR</h3><p class="at">push할 때마다 다시</p></div><div><ul><li class="must">build</li><li class="must">commit-lint</li><li class="must">branch-name-check</li><li>docs</li><li>issue-notice</li><li>CodeRabbit 리뷰</li></ul><p class="then">최신 develop에서 필수 검사 세 개를 통과해야 머지할 수 있습니다.</p></div></li>
 <li><div><h3><span class="z-no">3</span>develop에 머지</h3><p class="at">자동</p></div><div><ul><li>build 한 번 더</li><li>문서 사이트와 ERD 배포</li></ul><p class="then">이 사이트가 몇 분 안에 새 내용으로 바뀝니다.</p></div></li>
 <li><div><h3><span class="z-no">4</span>main으로 PR</h3><p class="at">develop에서만</p></div><div><ul><li class="must">build</li><li class="must">main-only-from-develop</li></ul><p class="then">다른 브랜치에서 열면 막힙니다.</p></div></li>
 <li><div><h3><span class="z-no">5</span>main에 머지</h3><p class="at">자동</p></div><div><ul><li>build 한 번 더</li><li>JAR 만들어 보관</li></ul><p class="then">실행 파일을 14일 동안 내려받을 수 있습니다.</p></div></li>
@@ -40,7 +40,6 @@ PR을 올리면 빌드와 테스트가 자동으로 돌고, 필수 검사를 통
 | `commit-lint` | PR에 든 [커밋 메시지](commit.html)를 모두 봅니다 |
 | `branch-name-check` | [브랜치 이름](branch.html)을 봅니다 |
 | `docs` | SQL로 [ERD](../erd/)를 그리고 이 사이트가 만들어지는지 봅니다 |
-| `adr-check` | [ADR](../adr/) 문서의 빈칸과 번호를 봅니다 |
 | `issue-notice` | PR을 처음 열 때 이슈가 연결되지 않았으면 댓글로 알려 줍니다 |
 | `codecov/patch` | 새로 쓴 코드 중 테스트가 지나간 비율을 보여 줍니다 |
 | CodeRabbit | AI가 코드에 의견을 남깁니다. 문서와 Draft PR은 보지 않습니다 |
@@ -52,7 +51,7 @@ PR을 올리면 빌드와 테스트가 자동으로 돌고, 필수 검사를 통
 가장 중요한 검사입니다. 보통 2분 안팎이 걸립니다.
 
 1. **바뀐 파일을 봅니다.** 문서만 바뀌었으면 3번부터 건너뛰고 통과합니다.
-2. **SQL과 ADR 번호를 봅니다.** `develop`으로 가는 PR에서 머지된 SQL을 고쳤거나, 새 SQL의 이름이나 순서가 틀렸거나, 이미 있는 테이블에 기본값 없는 NOT NULL 컬럼을 더했거나, ADR 번호가 겹치면 바로 실패합니다.
+2. **SQL과 ADR을 봅니다.** `develop`으로 가는 PR에서 머지된 SQL을 고쳤거나, 새 SQL의 이름이나 순서가 틀렸거나, 이미 있는 테이블에 기본값 없는 NOT NULL 컬럼을 더했거나, ADR에 빈칸이 있거나 번호가 겹치면 바로 실패합니다.
 3. **빌드하고 테스트합니다.** 컴파일, 코드 모양, [계층 규칙](where.html), [API 명세](api.html), SQL과 Entity가 맞는지를 한꺼번에 봅니다.
 4. **앱을 켜 봅니다.** DB와 Redis를 띄우고, 빌드한 JAR이 정상으로 켜지는지 봅니다.
 5. **PR에 댓글을 답니다.** 테스트 결과와 커버리지를 알려 줍니다. 커버리지는 낮아도 막지 않습니다.
@@ -156,6 +155,19 @@ PR을 올리기 전에 `sh scripts/pr-check.sh`로 먼저 볼 수 있습니다.
 
 </details>
 
+<details markdown="1"><summary>ADR 문서 (adr-check.mjs)</summary>
+
+`develop`으로 가는 PR에서 봅니다. 문서만 바뀐 PR에서도 봅니다.
+
+- 빈칸이 있거나 검토한 후보가 하나뿐인 ADR
+- `adr-도메인-번호-주제.md`가 아닌 파일 이름, 패키지에 없는 도메인
+- 한 PR 안에서 겹친 ADR 번호. `develop`과 겹친 번호는 위의 `pr-check.sh`가 막습니다
+- 커밋에 적었는데 문서가 없는 ADR 번호
+
+PR을 올리기 전에 `node scripts/adr-check.mjs`로 먼저 볼 수 있습니다. 적은 내용이 사실인지는 리뷰에서 봅니다.
+
+</details>
+
 <details markdown="1"><summary>JAR 켜 보기 (스모크 테스트)</summary>
 
 빌드한 `mopl.jar`를 진짜 DB, Redis와 함께 켭니다. 1분 남짓 안에 켜지지 않거나 `/actuator/health`가 `UP`이 아니면 막고, 원인과 로그 끝부분을 실행 기록에 보여 줍니다. 테스트에서는 되는데 실제로는 켜지지 않는 문제를 잡습니다.
@@ -188,17 +200,6 @@ PR에 든 커밋의 첫 줄을 하나씩 봅니다. 내 컴퓨터의 `commit-msg
 | --- | --- |
 | `branch-name-check` | `타입/번호-제목`이 아닌 이름. 예: `feature/12-리뷰`, `feat/리뷰`, `feat/12` |
 | `main-only-from-develop` | 이 저장소의 `develop`이 아닌 곳에서 `main`으로 연 PR |
-
-</details>
-
-<details markdown="1"><summary>adr-check (실패해도 머지는 됩니다)</summary>
-
-- 빈칸이 있거나 검토한 후보가 하나뿐인 ADR
-- `adr-도메인-번호-주제.md`가 아닌 파일 이름, 패키지에 없는 도메인
-- 한 PR 안에서 겹친 ADR 번호. `develop`과 겹친 번호는 `build`가 막습니다
-- 커밋에 적었는데 문서가 없는 ADR 번호
-
-PR을 올리기 전에 `node scripts/adr-check.mjs`로 먼저 볼 수 있습니다. 적은 내용이 사실인지는 리뷰에서 봅니다.
 
 </details>
 
@@ -247,7 +248,7 @@ GitHub에 로그인하고 [main 빌드 목록](https://github.com/dev-project-la
 | --- | --- |
 | `build.yml` | `build` 검사와 JAR 보관 |
 | `docs.yml` | `docs` 검사와 사이트 배포 |
-| `pr-convention.yml` | `commit-lint`, `adr-check`, `issue-notice` |
+| `pr-convention.yml` | `commit-lint`, `issue-notice` |
 | `branch-name-check.yml` | `branch-name-check` |
 | `main-pr-guard.yml` | `main-only-from-develop` |
 

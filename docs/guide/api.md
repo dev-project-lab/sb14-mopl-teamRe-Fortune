@@ -10,7 +10,7 @@ title: API 만들기
 
 ## 1. 공식 명세에서 이름 보기
 
-공식 명세는 FE와 약속한 API 45개의 목록입니다. 주소마다 주고받는 필드 이름, 타입, 상태 코드가 적혀 있습니다. 이미 저장소의 `src/test/resources/contract/openapi.json`에 있으니 새로 만들지 않고 **보고 따라 쓰기만** 합니다.
+공식 명세는 FE와 약속한 API 45개의 목록입니다. 설명과 함께 보려면 [공식 Swagger](https://project.sb.sprint.learn.codeit.kr/sb/mopl/api/swagger-ui/index.html)를 엽니다. 주소마다 주고받는 필드 이름, 타입, 상태 코드가 적혀 있습니다. 이미 저장소의 `src/test/resources/contract/openapi.json`에 있으니 새로 만들지 않고 **보고 따라 쓰기만** 합니다.
 
 IntelliJ에서 파일을 열고 내 주소를 검색합니다. 회원가입은 `"/api/users"`로 찾으면 이렇게 나옵니다. 길어서 줄인 곳은 `...`입니다.
 

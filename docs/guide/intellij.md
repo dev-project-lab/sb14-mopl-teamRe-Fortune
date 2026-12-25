@@ -65,4 +65,4 @@ title: IntelliJ 설정
 
 </details>
 
-다음은 [이슈와 브랜치](branch.html)입니다.
+다음은 [이슈와 프로젝트 보드](project.html)입니다.

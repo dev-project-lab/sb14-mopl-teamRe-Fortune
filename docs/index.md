@@ -29,7 +29,7 @@ layout: guide
 <a href="guide/run.html"><span>처음 왔다면</span><b>앱 실행하기</b></a>
 <a href="guide/branch.html"><span>작업을 시작한다면</span><b>이슈와 브랜치</b></a>
 <a href="guide/where.html"><span>코드를 쓴다면</span><b>패키지 구조와 계층 규칙</b></a>
-<a href="guide/logs.html"><span>오류가 났다면</span><b>로그에서 원인 찾기</b></a>
+<a href="guide/pr.html"><span>다 만들었다면</span><b>PR과 머지</b></a>
 </div>
 
 ## 이슈부터 머지까지
@@ -38,7 +38,7 @@ layout: guide
 
 <ol class="home-flow">
 <li><a href="guide/branch.html"><strong><span class="z-no">1</span>이슈</strong><span>무엇을 왜 하는지 적기</span><code>[feat] 리뷰 등록</code></a><p>라벨을 붙여 줍니다</p></li>
-<li><a href="guide/branch.html"><strong><span class="z-no">2</span>브랜치</strong><span>이슈 번호를 넣어 만들기</span><code>feat/12-리뷰-등록</code></a></li>
+<li><a href="guide/branch.html"><strong><span class="z-no">2</span>브랜치</strong><span>이슈 상태를 바꿔 만들기</span><code>feat/12-리뷰-등록</code></a><p>브랜치를 만들고 받는 명령을 댓글로 알려 줍니다</p></li>
 <li><a href="guide/commit.html"><strong><span class="z-no">3</span>커밋</strong><span>타입을 붙여 저장하기</span><code>feat: 리뷰 등록 구현</code></a><p>이모지를 붙이고 코드 모양을 검사합니다</p></li>
 <li><a href="guide/pr.html"><strong><span class="z-no">4</span>PR</strong><span><code>develop</code>에 올리기</span><code>Closes #12</code></a><p>빌드와 테스트를 돌리고 결과를 댓글로 알려 줍니다</p></li>
 <li><a href="guide/pr.html"><strong><span class="z-no">5</span>머지</strong><span>승인받고 합치기</span><code>Rebase and merge</code></a><p>이슈를 닫고 브랜치를 지웁니다</p></li>
@@ -46,7 +46,9 @@ layout: guide
 
 <p class="home-key"><span>내가 하는 일</span><span>자동으로 되는 일</span></p>
 
-자동으로 되는 일의 전체 순서는 [CI/CD 흐름](guide/cicd.html)에 있습니다.
+Claude Code를 쓴다면 4번은 [`/pr-ready`](guide/skills.html) 하나로 끝납니다. 검사를 돌리고, SQL과 ADR, PR 본문을 준비하고, 승인하면 PR을 올립니다.
+
+자동으로 되는 일의 전체 순서는 [자동화](automation/)에 있습니다.
 
 <details markdown="1"><summary>저장소의 원본 문서</summary>
 

@@ -47,11 +47,13 @@ Gradle을 처음 실행하면 커밋 메시지와 코드 모양을 검사하는 
 
 | 메시지 | 고치는 법 |
 | --- | --- |
+| `JAVA_HOME is not set`, `Cannot find a Java installation` | JDK 17이 없습니다. [JDK 17](https://adoptium.net/temurin/releases/?version=17)을 설치하고 터미널을 새로 엽니다 |
 | `container mopl-postgres exited (1)` | `.env`가 없습니다. `cp .env.example .env`를 실행하고 다시 켭니다 |
 | `Port 8080 was already in use` | 이미 켜 둔 앱이 있습니다. 그 앱을 끄고 다시 켭니다 |
 | `port is already allocated` | 다른 프로그램이 DB나 Redis 포트를 쓰고 있습니다. `docker ps`로 찾아서 끕니다 |
 | `didn't complete` | `.env`에서 로그 도구(`elk`)를 켜고 앱을 처음 켰을 때 나옵니다. `./gradlew bootRun`을 한 번 더 실행합니다 |
 | `Found non-empty schema(s) "public"` | 예전 방식으로 만든 로컬 DB가 남아 있습니다. 아래 방법으로 비웁니다 |
+| `Schema validation`, `Migration checksum mismatch` | SQL과 Entity가 다르거나 이미 실행한 SQL이 바뀌었습니다. [DB 바꾸기](db.html#앱이-안-켜진다면)에서 메시지를 찾습니다 |
 
 **로컬 DB를 비우면 데이터가 모두 지워집니다.** 지워도 되는지 확인한 뒤 실행하고, DB와 앱을 다시 켭니다.
 
