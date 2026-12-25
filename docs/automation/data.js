@@ -42,7 +42,7 @@ window.MOPL_AUTO = {
       lead: "이슈를 `In progress`로 옮기면 develop에서 작업 브랜치를 만들고, 받는 명령을 이슈에 댓글로 답니다.",
       when: "이슈 상태가 `In progress`로 바뀔 때", stop: "브랜치가 생기지 않으므로 직접 만들어야 합니다.",
       fix: "제목을 고치고 `Todo`로 옮겼다가 다시 `In progress`로 옮깁니다. 직접 만들려면 `git fetch origin` 뒤에 `git switch -c feat/12-리뷰-등록 origin/develop`을 실행합니다.",
-      files: [[".github/workflows/auto-create-issue-branch.yml", "이슈 상태가 바뀔 때 도는 `create-branch` 잡"]],
+      files: [[".github/workflows/auto-create-issue-branch.yml", "이슈 상태가 `In progress`(id 4)로 바뀔 때만 도는 `create-branch` 잡"]],
       core: ["12번 이슈 `[feat] 리뷰 등록`은 `feat/12-리뷰-등록`이 됩니다.", "그 이슈의 브랜치가 이미 있으면 새로 만들지 않습니다.", "제목이 `[타입]` 꼴이 아니거나 모르는 타입이면 만들지 않고 댓글로 알립니다.", "제목 부분은 60자까지만 씁니다."],
       chk: [["ok", "이슈를 열 때 돌던 예전 방식으로 이슈 #4, #5, #6, #8에서 브랜치 네 개를 만듦"], ["todo", "카드를 옮겨 브랜치가 생기는지는 develop에 머지한 뒤 확인"]] },
 
