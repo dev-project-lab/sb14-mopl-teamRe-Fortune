@@ -1,0 +1,25 @@
+# 카테고리 이름이 "막힌 문제"여야 이 양식이 뜬다
+body:
+  - type: markdown
+    attributes:
+      value: |
+        제목은 증상 한 문장으로 적습니다. 예: 앱을 켜면 Flyway 오류가 납니다
+        에러 메시지에 비밀번호나 토큰이 있으면 지우고 올립니다.
+  - type: textarea
+    id: problem
+    attributes:
+      label: 무슨 일이 생겼나
+      description: 무엇을 하다가 났는지와 에러 메시지를 적습니다.
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: 해 본 것
+      description: 없으면 "없음"이라고 적습니다.
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: |
+        풀리면 **원인**과 **해결**을 댓글로 적고, 그 댓글을 답변으로 표시합니다. 혼자 풀었어도 적습니다.
