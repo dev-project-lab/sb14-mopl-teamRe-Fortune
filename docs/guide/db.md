@@ -72,11 +72,12 @@ SQL과 Entity가 다르면 앱이 켜지지 않고 테스트도 실패합니다.
 | `users.role CHECK에 없는 enum 값: GUEST` | enum에 값을 더했다면 CHECK를 바꾸는 SQL도 추가합니다 |
 | `wrong column type encountered in column [rating]` | 타입이 다릅니다. `NUMERIC` 컬럼은 `BigDecimal`로 받습니다 |
 | `Migration checksum mismatch` | 이미 실행한 SQL을 고쳤습니다. 되돌리고 새 파일을 추가합니다 |
+| `기본값 없는 NOT NULL 컬럼을 더하면` | `DEFAULT`를 적습니다. 기본값을 정할 수 없으면 NULL을 허용해 더하고, `UPDATE`로 채운 뒤 `ALTER COLUMN … SET NOT NULL`을 실행합니다 |
 | `COMMENT가 없습니다: users.nickname` | SQL에 `COMMENT`를 적습니다 |
 
 ## SQL 순서가 틀렸다면
 
-SQL은 이름에 적힌 시각 순서로 실행됩니다. 내가 PR을 올려 둔 사이에 더 늦은 시각의 SQL이 먼저 머지되면 `build` 검사가 `develop의 마지막 SQL보다 뒤여야 합니다`라며 실패합니다. 최신 `develop`을 받고 파일 이름의 시각을 지금으로 바꿉니다.
+SQL은 이름에 적힌 시각 순서로 실행됩니다. 내가 PR을 올려 둔 사이에 더 늦은 시각의 SQL이 먼저 머지되면 `build` 검사가 `develop의 마지막 SQL(파일 이름)보다 뒤여야 합니다`라며 실패합니다. 최신 `develop`을 받고 파일 이름의 시각을 지금으로 바꿉니다.
 
 ```sh
 git fetch origin
@@ -93,7 +94,7 @@ git push --force-with-lease
 - **develop에 머지된 SQL은 고치거나 지우지 않습니다.** 이미 실행한 DB에서 앱이 켜지지 않습니다. PR에서도 `build` 검사가 막습니다.
 - **SQL의 시각은 `develop`에 있는 마지막 SQL보다 늦어야 합니다.** 운영 DB는 이미 실행한 것보다 앞선 SQL이 끼어들면 멈춥니다. 다른 PR이 먼저 머지되면 GitHub가 [브랜치를 최신으로 맞추게](pr.html#브랜치-최신으로-맞추기) 하고 순서를 다시 검사합니다.
 - **UNIQUE, FK, 인덱스, 범위를 정한 CHECK는 직접 비교합니다.** SQL과 Entity가 달라도 빌드가 잡지 못합니다.
-- **데이터가 있어도 실행되는 SQL인지 봅니다.** 빌드는 빈 DB를 씁니다. 기본값 없이 NOT NULL 컬럼을 추가하면 빌드는 통과해도 데이터가 있는 DB에서는 실패합니다.
+- **데이터가 있어도 실행되는 SQL인지 봅니다.** 빌드는 빈 DB를 씁니다. SQL 검사는 `ADD COLUMN`에 기본값 없이 NOT NULL을 적은 흔한 모양만 막습니다. UNIQUE나 CHECK를 더하거나, 길이를 줄이거나, 값을 채우지 않고 `SET NOT NULL`을 하는 SQL은 통과하니 직접 봅니다.
 
 <details markdown="1">
 <summary>Claude Code를 쓴다면: /migrate</summary>

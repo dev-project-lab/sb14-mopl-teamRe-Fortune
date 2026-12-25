@@ -13,11 +13,14 @@ JDK 17과 Docker Compose v2 이상을 준비합니다. 저장소 루트에서 �
 ```sh
 java -version
 docker compose version
+cp .env.example .env
 git config --local core.hooksPath .githooks
 docker compose up -d --wait
 ./gradlew clean build
 ./gradlew bootRun --args='--spring.profiles.active=local'
 ```
+
+`.env`에는 로컬 DB 계정이 들어 있습니다. 없으면 DB가 켜지지 않습니다. 값은 고치지 않아도 되고, Git에는 올라가지 않습니다.
 
 다른 터미널에서 `curl -fsS http://localhost:8080/actuator/health`를 실행해 `"status":"UP"`을 확인합니다. 앱은 Ctrl+C로 종료하고 DB와 Redis는 `
 docker compose down`으로 중지합니다. PostgreSQL 데이터는 볼륨에 남습니다.
@@ -27,12 +30,11 @@ docker compose down`으로 중지합니다. PostgreSQL 데이터는 볼륨에 �
 | local       | 127.0.0.1:15432 / mopl / public | 127.0.0.1:16379 / 0 |
 | Gradle test | Testcontainers가 띄우는 별도 컨테이너 (랜덤 포트) | 별도 컨테이너 (랜덤 포트)   |
 
-로컬 전용 계정은 [Compose 설정](compose.yaml)에 있습니다. `local` 프로필로 `bootRun`을 실행하면 `spring-boot-docker-compose`가 PostgreSQL·Redis
+로컬 전용 계정은 [.env.example](.env.example)에 있습니다. `local` 프로필로 `bootRun`을 실행하면 `spring-boot-docker-compose`가 PostgreSQL·Redis
 컨테이너를 자동으로 시작합니다(`start_only` 정책이라 앱 종료 시 컨테이너는 유지됩니다). 테스트(`./gradlew clean build`)는 Testcontainers로 테스트 전용 PostgreSQL·Redis
 컨테이너를 따로 띄우므로 로컬 DB와 완전히 분리됩니다. `docker compose up`은 필요 없고 Docker만 켜져 있으면 됩니다. 컨테이너는 테스트가 끝나면 삭제됩니다.
 
-외부 키(JWT, 소셜 로그인, 메일 등)나 포트 변경이 필요하면 [.env.example](.env.example)을 `.env`로 복사해 사용합니다. `.env` 파일은 `.gitignore`에 포함되어 있으며
-앱 기동 시 자동으로 읽힙니다. IDE에서 테스트를 직접 실행하면 `test` 프로필을 지정하세요. DB가 필요한 테스트는 `@Import(PostgresTestConfig.class)`를 붙여야 격리된 컨테이너에 연결됩니다.
+외부 키(JWT, 소셜 로그인, 메일 등)나 포트 변경이 필요하면 `.env`를 고칩니다. 앱 기동 시 자동으로 읽힙니다. IDE에서 테스트를 직접 실행하면 `test` 프로필을 지정하세요. DB가 필요한 테스트는 `@Import(PostgresTestConfig.class)`를 붙여야 격리된 컨테이너에 연결됩니다.
 
 ## 팀 작업
 
