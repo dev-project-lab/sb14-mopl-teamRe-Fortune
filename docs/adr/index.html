@@ -4,7 +4,7 @@ layout: site
 css: /adr/page.css
 js: /adr/page.js
 ---
-{% comment %} docs/adr/에 adr-도메인-번호-주제.md를 추가하면 목록에 나타난다. 번호와 도메인은 파일 이름에서, 결정은 제목에서, 상태와 날짜는 본문의 "- 상태:", "- 날짜:" 줄에서 읽는다 {% endcomment %}
+{% comment %} docs/adr/에 adr-도메인-번호-주제.md를 추가하면 목록에 나타난다. 파트는 도메인을 _data/parts.yml에서 찾아 정하고, 번호와 도메인은 파일 이름에서, 결정은 제목에서, 상태와 날짜는 본문의 "- 상태:", "- 날짜:" 줄에서 읽는다 {% endcomment %}
 {% capture nl %}
 {% endcapture %}{% assign rows = "" | split: "" %}
 {% for p in site.pages %}{% assign dir = p.path | slice: 0, 8 %}{% if dir == "adr/adr-" %}
@@ -14,15 +14,21 @@ js: /adr/page.js
 {% endif %}{% endfor %}{% assign rows = rows | sort | reverse %}
 <main class="page" id="main" tabindex="-1">
 <div class="page-h"><div class="page-t"><h1>ADR</h1><p>왜 그렇게 정했는지 남긴 기록입니다. 코드만 봐서는 알 수 없는 이유를 찾습니다.</p></div><div class="page-r"><a class="btn" href="#write">ADR 쓰는 법</a></div></div>
-<section class="panel">
-<div class="bar" id="filter" hidden><div class="chips" role="group" aria-label="상태로 거르기"></div><label>도메인 <select></select></label></div>
-{% if rows.size == 0 %}<p class="none">아직 ADR이 없습니다.</p>{% else %}
-<table class="list"><thead><tr><th scope="col">번호</th><th scope="col">결정</th><th scope="col">도메인</th><th scope="col">날짜</th><th scope="col">상태</th></tr></thead><tbody>
+{% comment %} 카드를 한 번에 만들어 두고 도메인마다 골라 넣는다. 표에 없는 도메인은 맨 뒤의 "파트 미정"에 모아 빠지지 않게 한다 {% endcomment %}
+{% assign cards = "" | split: "" %}{% assign known = "|" %}{% for g in site.data.parts %}{% for d in g.domains %}{% assign known = known | append: d.key | append: "|" %}{% endfor %}{% endfor %}{% assign lost = "" %}
 {% for row in rows %}{% assign v = row | split: "¦" %}{% assign p = site.pages | where: "path", v[1] | first %}{% assign part = p.name | remove: ".md" | split: "-" %}{% assign id = "adr-" | append: part[1] | append: "-" | append: part[2] %}
 {% assign state = v[2] | split: "(" | first | strip | default: "상태 없음" %}{% assign st = "" %}{% case state %}{% when "제안" %}{% assign st = "ask" %}{% when "승인" %}{% assign st = "ok" %}{% when "대체됨" %}{% assign st = "skip" %}{% endcase %}{% assign cut = id | append: ". " %}
-<tr data-status="{{ state }}" data-st="{{ st }}" data-domain="{{ part[1] }}"><td class="no">{{ id }}</td><td class="t"><a href="{{ p.url | relative_url }}">{{ p.title | default: id | remove_first: cut }}</a></td><td class="dm">{{ part[1] }}</td><td class="dt">{% if v[0] != "-" %}{{ v[0] }}{% endif %}</td><td class="s"><span class="tag">{{ state }}</span>{% if state == "대체됨" %}{% assign next = v[2] | remove_first: "대체됨" %}{% for q in site.pages %}{% assign dir = q.path | slice: 0, 8 %}{% if dir == "adr/adr-" and q.path != p.path %}{% assign part = q.name | remove: ".md" | split: "-" %}{% assign other = "adr-" | append: part[1] | append: "-" | append: part[2] %}{% if next contains other %}{% assign next = "" %} <a href="{{ q.url | relative_url }}" aria-label="새 결정 {{ other }}"><span aria-hidden="true">→</span> {{ other }}</a>{% endif %}{% endif %}{% endfor %}{{ next }}{% endif %}</td></tr>
-{% endfor %}</tbody></table>
-<p class="none" id="none" role="status" hidden>조건에 맞는 ADR이 없습니다.</p>{% endif %}
+{% capture card %}{{ part[1] }}¦<li class="card" data-status="{{ state }}" data-st="{{ st }}"><p class="no">{{ id }}</p><a class="t" href="{{ p.url | relative_url }}">{{ p.title | default: id | remove_first: cut }}</a><p class="meta"><span class="tag">{{ state }}</span>{% if v[0] != "-" %}<span class="dt">{{ v[0] }}</span>{% endif %}</p>{% if state == "대체됨" %}{% assign next = v[2] | remove_first: "대체됨" %}{% for q in site.pages %}{% assign dir = q.path | slice: 0, 8 %}{% if dir == "adr/adr-" and q.path != p.path %}{% assign qart = q.name | remove: ".md" | split: "-" %}{% assign other = "adr-" | append: qart[1] | append: "-" | append: qart[2] %}{% if next contains other %}<a class="next" href="{{ q.url | relative_url }}" aria-label="새 결정 {{ other }}"><span aria-hidden="true">→</span> {{ other }}</a>{% endif %}{% endif %}{% endfor %}{% endif %}</li>{% endcapture %}{% assign cards = cards | push: card %}
+{% assign key = "|" | append: part[1] | append: "|" %}{% unless known contains key %}{% assign lost = lost | append: card | append: "¦" %}{% endunless %}{% endfor %}
+<section class="panel">
+<div class="bar" id="filter" hidden><div class="chips" role="group" aria-label="상태로 거르기"></div></div>
+<div class="parts">
+{% for g in site.data.parts %}<section class="part"{% if g.color %} style="--c: var(--{{ g.color }})"{% endif %}><header><h2>{{ g.name }}</h2><p>{{ g.desc }}</p></header>
+{% for d in g.domains %}{% assign mine = "" %}{% for c in cards %}{% assign x = c | split: "¦" %}{% if x[0] == d.key %}{% assign mine = mine | append: x[1] %}{% endif %}{% endfor %}
+<div class="domain{% if mine == "" %} empty{% endif %}"><h3>{{ d.name }} <code>{{ d.key }}</code></h3>{% if mine == "" %}<p>아직 없음</p>{% else %}<ul>{{ mine }}</ul>{% endif %}</div>
+{% endfor %}</section>
+{% endfor %}{% if lost != "" %}<section class="part"><header><h2>파트 미정</h2><p>파트 표에 없는 도메인</p></header><div class="domain"><ul>{% assign x = lost | split: "¦" %}{% for c in x %}{% assign odd = forloop.index0 | modulo: 2 %}{% if odd == 1 %}{{ c }}{% endif %}{% endfor %}</ul></div></section>{% endif %}
+</div>
 </section>
 
 <section class="panel how" id="write">
@@ -35,7 +41,7 @@ js: /adr/page.js
 <ul class="nodes"><li><b>결정 고르기</b><span>결정을 말하지 않으면 커밋에서 후보를 세 개까지 찾아 줍니다.</span></li><li><b>질문에 답하기</b><span>대화와 코드에서 찾지 못한 것만 한 번에 묻습니다.</span></li><li><b>초안 확인하기</b><span>사실과 다른 곳을 고치고 승인합니다.</span></li></ul>
 <p class="foot">PR을 올릴 때 <code>/pr-ready</code>를 쓰면 필요한 ADR도 함께 준비합니다.</p></li>
 <li class="zone"><h3><span class="z-no">3</span>커밋에 번호 남기기</h3><p>승인하면 스킬이 커밋까지 합니다.</p>
-<ul class="nodes"><li><b>결정이 들어간 커밋</b><code>🔧chore(adr-common-01): 설명</code><span>첫 줄에 번호를 넣습니다. 이미 push한 커밋은 그대로 둡니다.</span></li><li><b>ADR 파일 커밋</b><code>📝docs(adr-common-01): 설명</code></li><li><b>develop에 머지</b><span>사이트가 다시 배포되면 위 목록에 나타납니다.</span></li></ul>
+<ul class="nodes"><li><b>결정이 들어간 커밋</b><code>🔧chore(adr-common-01): 설명</code><span>첫 줄에 번호를 넣습니다. 이미 push한 커밋은 그대로 둡니다.</span></li><li><b>ADR 파일 커밋</b><code>📝docs(adr-common-01): 설명</code></li><li><b>develop에 머지</b><span>사이트가 다시 배포되면 위의 자기 도메인 칸에 나타납니다.</span></li></ul>
 <p class="foot">형식은 <code>타입(adr-도메인-번호): 설명</code>입니다. ADR이 없는 커밋에는 괄호를 쓰지 않습니다.</p></li>
 </ol>
 <div class="more">
