@@ -15,12 +15,25 @@ Closes #12
 
 ## PR 올리기
 
-1. `./gradlew clean build`로 PR에서 할 검사를 미리 돌려 봅니다.
+### Claude Code를 쓴다면
+
+push하기 전에 `/pr-ready`를 입력합니다. 검사 명령을 따로 실행하지 않아도 됩니다. 스킬이 검사하고, 필요한 SQL과 ADR, PR 본문을 만들어 보여 줍니다. 승인하면 커밋하고 push한 뒤 PR까지 올립니다. 쓰는 순서는 [Claude 스킬](skills.html)에 있습니다.
+
+`/pr`은 다른 스킬입니다. PR만 올리고 전체 빌드는 돌리지 않습니다.
+
+### 직접 올린다면
+
+1. Docker를 켜고 PR에서 할 검사를 미리 돌려 봅니다. 마지막 명령에는 [Node.js](https://nodejs.org/)가 필요하고, Windows에서는 Git Bash를 씁니다.
+
+   ```sh
+   ./gradlew clean build
+   sh scripts/pr-check.sh
+   node scripts/adr-check.mjs
+   ```
+
 2. `git push -u origin HEAD`로 브랜치를 올립니다.
 3. [PR 목록](https://github.com/dev-project-lab/sb14-mopl-teamRe-Fortune/pulls)에서 `New pull request`를 누르고, 합칠 곳이 `develop`인지 확인합니다.
 4. 제목은 `[feat] 리뷰 등록`처럼 쓰고, 본문은 양식의 빈칸을 채웁니다. 칸마다 적을 내용은 [개발 문서](docs.html#pr-본문)에 있습니다.
-
-**Claude Code를 쓴다면** push하기 전에 `/pr-ready`를 실행합니다. 필요한 SQL과 ADR, PR 본문을 만들어 보여 주고, 승인하면 한 번에 올립니다. 준비할 것과 쓰는 순서는 [Claude 스킬](skills.html)에 있습니다.
 
 ## 올린 뒤 볼 곳
 
@@ -56,7 +69,14 @@ Closes #12
 
 ## 리뷰하고 머지하기
 
-코드 모양은 검사가 봅니다. 사람은 완료 조건, 실패하는 경우, 권한, 테스트를 봅니다.
+코드 모양은 검사가 봅니다. 사람은 완료 조건, 실패하는 경우, 권한, 테스트를 봅니다. 아래는 검사가 잡지 못하므로 함께 봅니다.
+
+- **승인:** 작성자를 뺀 2명에게 받습니다. GitHub가 막지 않으므로 머지하기 전에 직접 확인합니다.
+- **이름:** [팀이 정한 이름](names.html#팀이-정한-이름)대로 씁니다. 없으면 예외를 던지는 조회는 `getUser`, 없을 수도 있으면 `findUser`입니다.
+- **계층:** `application`에서 `Request`를 import하지 않고, Facade가 자기 Repository를 부르지 않습니다.
+- **SQL:** UNIQUE, FK, 인덱스, 범위를 정한 CHECK가 Entity와 같은지, 데이터가 있는 DB에서도 실행되는지 봅니다.
+
+리뷰에 달린 수정 제안을 `Commit suggestion`으로 받을 때는 **제목을 `🐛fix: 설명`으로 바꿉니다.** GitHub에서 만든 커밋에는 이모지가 자동으로 붙지 않아, 처음 적혀 있는 제목 그대로면 `commit-lint`가 막습니다.
 
 머지는 `Rebase and merge`로 합니다. 다른 방식은 눌러도 되지 않습니다. 머지하면 작업 브랜치는 자동으로 지워집니다.
 
@@ -99,4 +119,4 @@ git rebase origin/develop
 
 </details>
 
-다음은 [CI/CD 흐름](cicd.html)입니다.
+다음은 [Claude 스킬](skills.html)입니다.

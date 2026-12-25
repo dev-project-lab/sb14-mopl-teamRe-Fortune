@@ -50,6 +50,23 @@ com/sprint/mopl/review
 
 기능을 다 만든 뒤에도 쓰지 않는 파일은 지웁니다.
 
+## 저장하는 메서드에는 @Transactional
+
+Service 클래스에는 `@Transactional(readOnly = true)`를 붙이고, 저장, 수정, 삭제하는 메서드에는 `@Transactional`을 따로 붙입니다.
+
+```java
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class ReviewService {
+
+    @Transactional // 빠지면 저장되지 않는다
+    public ReviewDto create(ReviewCreateCommand command) { ... }
+}
+```
+
+메서드에 빠뜨린 것은 빌드가 잡지 못하므로 직접 확인합니다. 자세한 내용은 [트랜잭션과 동시 요청](tx.html)에 있습니다.
+
 ## 규칙을 어기면
 
 `ArchitectureTest`가 막아서 빌드가 실패합니다. 아래는 `ReviewFacade`가 `UserRepository`를 직접 불렀을 때의 테스트 리포트입니다.
@@ -102,4 +119,12 @@ com/sprint/mopl/review
 - `sse`: 알림과 DM이 함께 쓰는 전송 수단입니다. Entity와 Facade가 없고 `SseController`가 `SseService`를 바로 부릅니다.
 </details>
 
-다음은 [포트와 어댑터](ports.html)입니다. 전체 설명은 [아키텍처 문서](../architecture.html)에 있습니다.
+## 만들다가 막히면
+
+| 하려는 일 | 볼 글 |
+| --- | --- |
+| 내 도메인이 맡은 일 보기 | [도메인 한눈에 보기](domains.html) |
+| 다른 도메인이나 바깥 서비스 부르기 | [포트와 어댑터](ports.html) |
+| 이미 있는 공통 코드와 이벤트 쓰기 | [공통 코드와 이벤트](common.html) |
+
+다음은 [이름 짓기](names.html)입니다. 전체 설명은 [아키텍처 문서](../architecture.html)에 있습니다.

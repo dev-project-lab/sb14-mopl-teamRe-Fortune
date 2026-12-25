@@ -35,7 +35,7 @@ git commit -m "feat: 리뷰 등록 구현"
 {% include shot.html src="img/commit-message.png" size="1280x482" alt="콜론 뒤에 빈칸이 없어 커밋이 취소된 터미널" pins="56.7,61.4;55.8,75.4" %}
 
 1. 막힌 메시지입니다. 여기서는 콜론 뒤에 빈칸이 없습니다.
-2. 맞는 형식과 쓸 수 있는 타입입니다. 이모지와 괄호는 쓰지 않아도 됩니다.
+2. 맞는 형식과 쓸 수 있는 타입입니다. 이모지는 쓰지 않아도 됩니다. 괄호는 관련 ADR이 있을 때만 씁니다.
 
 메시지만 고쳐서 다시 커밋합니다. 아래는 모두 `feat: 리뷰 등록`으로 고칩니다.
 
@@ -66,13 +66,23 @@ IntelliJ에서 그 파일을 열어 `Reformat Code`와 `Optimize Imports`를 실
 git commit --amend -m "feat: 리뷰 등록 구현"
 ```
 
+더 앞의 커밋은 목록을 열어 고칩니다.
+
+```sh
+git fetch origin
+git rebase -i origin/develop
+```
+
+1. 고칠 커밋 앞의 `pick`을 `reword`로 바꾸고 저장한 뒤 닫습니다.
+2. 메시지 창이 열리면 첫 줄을 고치고 저장한 뒤 닫습니다.
+
 이미 push했다면 `git push --force-with-lease`로 다시 올립니다. 내 작업 브랜치에서만 씁니다.
 
 </details>
 
 <details markdown="1"><summary>타입 뒤에 괄호가 있는 커밋은 뭔가요?</summary>
 
-왜 그렇게 정했는지 남긴 문서([ADR](../adr/))의 번호입니다. 관련 문서가 있을 때만 적고, 평소에는 쓰지 않습니다.
+왜 그렇게 정했는지 남긴 문서([ADR](../adr/))의 번호입니다. 관련 문서가 있을 때만 적고, 평소에는 쓰지 않습니다. `feat(user):`처럼 다른 말을 넣으면 커밋은 되지만 PR의 `build`에서 막힙니다.
 
 ```text
 ♻️refactor(adr-review-01): 중복 검사를 DB 제약으로 변경

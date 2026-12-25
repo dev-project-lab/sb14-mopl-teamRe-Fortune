@@ -1,21 +1,38 @@
+# color는 묶음 이름 옆의 색이다(assets/base.css의 변수 이름)
+# hidden: true인 묶음은 메뉴에만 안 보이고 주소로는 열린다. 다시 보이려면 글을 위 묶음으로 옮긴다
 - name: 시작하기
+  color: skip
   pages:
     - { title: 앱 실행하기, url: /guide/run.html }
     - { title: IntelliJ 설정, url: /guide/intellij.html }
-    - { title: 로그와 지표, url: /guide/logs.html }
-- name: Git 가이드
+- name: 협업 컨벤션
+  color: p1
   pages:
+    - { title: 이슈와 프로젝트 보드, url: /guide/project.html }
     - { title: 이슈와 브랜치, url: /guide/branch.html }
     - { title: 커밋, url: /guide/commit.html }
     - { title: PR과 머지, url: /guide/pr.html }
-    - { title: CI/CD 흐름, url: /guide/cicd.html }
-- name: 구조 이해하기
+    - { title: Claude 스킬, url: /guide/skills.html }
+- name: 코드 컨벤션
+  color: p2
   pages:
-    - { title: 도메인 한눈에 보기, url: /guide/domains.html }
     - { title: 패키지 구조와 계층 규칙, url: /guide/where.html }
-    - { title: 포트와 어댑터, url: /guide/ports.html }
-- name: 구현 가이드
+    - { title: 이름 짓기, url: /guide/names.html }
+    - { title: 포맷, url: /guide/format.html }
+- name: PR 전 확인
+  color: p4
   pages:
+    - { title: API 명세 맞추기, url: /guide/rule-api.html }
+    - { title: DB 스키마 변경, url: /guide/rule-db.html }
+    - { title: ADR 남기기, url: /guide/rule-adr.html }
+    - { title: 테스트, url: /guide/test.html }
+- name: 숨긴 글
+  hidden: true
+  pages:
+    - { title: 로그와 지표, url: /guide/logs.html }
+    - { title: CI/CD 흐름, url: /guide/cicd.html }
+    - { title: 도메인 한눈에 보기, url: /guide/domains.html }
+    - { title: 포트와 어댑터, url: /guide/ports.html }
     - { title: API 만들기, url: /guide/api.html }
     - { title: Service와 예외 처리, url: /guide/logic.html }
     - { title: 트랜잭션과 동시 요청, url: /guide/tx.html }
@@ -24,12 +41,4 @@
     - { title: Repository와 QueryDSL, url: /guide/repository.html }
     - { title: Mapper (MapStruct), url: /guide/mapper.html }
     - { title: DB 바꾸기, url: /guide/db.html }
-    - { title: 테스트, url: /guide/test.html }
-- name: 코드 컨벤션
-  pages:
-    - { title: 이름 짓기, url: /guide/names.html }
-    - { title: 포맷, url: /guide/format.html }
-- name: 문서와 스킬
-  pages:
     - { title: 개발 문서, url: /guide/docs.html }
-    - { title: Claude 스킬, url: /guide/skills.html }

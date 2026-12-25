@@ -78,4 +78,4 @@ if (userId == null) {
 `git commit --no-verify`로 훅을 건너뛰어도 PR의 `build` 검사에서 같은 이유로 막힙니다. 규칙을 바꾸고 싶으면 규칙 파일을 고치는 PR을 올려 팀과 정합니다.
 </details>
 
-다음은 [개발 문서](docs.html)입니다.
+다음은 [API 명세 맞추기](rule-api.html)입니다.

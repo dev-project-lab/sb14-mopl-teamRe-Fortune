@@ -42,7 +42,7 @@ Docker를 켜고 `./gradlew test`를 실행합니다. 테스트용 DB와 Redis�
 
 ## 새 테스트 쓰기
 
-DB가 필요하면 `@Import(PostgresTestConfig.class)`를 붙입니다. 이미 가입한 이메일을 막는지 보는 예시입니다.
+DB가 필요하면 `@SpringBootTest`와 `@Import(PostgresTestConfig.class)`를 함께 붙이고 Docker를 켭니다. `@Import`가 없으면 연결할 DB가 없어 테스트가 시작되지 않습니다. 이미 가입한 이메일을 막는지 보는 예시입니다.
 
 ```java
 @SpringBootTest
@@ -92,4 +92,4 @@ PR을 올리면 전체, 통과, 실패한 테스트 수가 댓글로 달립니�
 
 </details>
 
-다음은 [이름 짓기](names.html)입니다.
+테스트가 통과하면 [PR을 올립니다](pr.html).

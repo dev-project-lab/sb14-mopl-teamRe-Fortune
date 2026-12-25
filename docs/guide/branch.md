@@ -3,7 +3,7 @@ title: 이슈와 브랜치
 ---
 # 이슈와 브랜치
 
-이슈를 열고 카드를 `In progress`로 옮기면 브랜치가 자동으로 생깁니다. 그 브랜치를 받아 작업합니다.
+이슈를 열고 상태를 `In progress`로 바꾸면 브랜치가 자동으로 생깁니다. 그 브랜치를 받아 작업합니다.
 {: .lead}
 
 <style>
@@ -35,7 +35,7 @@ git switch feat/12-리뷰-등록
 
 ## 브랜치 받기
 
-1. 작업을 시작할 때 [프로젝트 보드](https://github.com/orgs/dev-project-lab/projects/4)에서 이슈 카드를 `In progress`로 옮깁니다. 이슈 화면에서 상태를 바꿔도 됩니다.
+1. 작업을 시작할 때 이슈 화면에서 상태를 `In progress`로 바꿉니다. 보드의 카드도 함께 움직입니다. 보드를 보는 법은 [이슈와 프로젝트 보드](project.html)에 있습니다.
 2. 잠시 뒤 최신 `develop`에서 만든 브랜치가 생기고, 받는 명령이 이슈에 댓글로 달립니다.
 3. 댓글의 명령을 터미널에 붙여 넣습니다.
 
@@ -68,9 +68,9 @@ git switch feat/12-리뷰-등록
 
 PR을 올리기 전이라면 `git branch -m feat/12-리뷰-등록`으로 이름만 바꾸면 됩니다.
 
-<details markdown="1"><summary>카드를 옮겼는데 브랜치가 안 생겨요</summary>
+<details markdown="1"><summary>`In progress`로 바꿨는데 브랜치가 안 생겨요</summary>
 
-이슈에 달린 댓글을 먼저 봅니다. 제목이 `[feat] 리뷰 등록` 같은 형식이 아니면 만들지 않습니다. 제목을 고치고 카드를 `Todo`로 옮겼다가 다시 `In progress`로 옮깁니다.
+이슈에 달린 댓글을 먼저 봅니다. 제목이 `[feat] 리뷰 등록` 같은 형식이 아니면 만들지 않습니다. 제목을 고치고 상태를 `Todo`로 바꿨다가 다시 `In progress`로 바꿉니다.
 
 댓글도 없으면 [Actions](https://github.com/dev-project-lab/sb14-mopl-teamRe-Fortune/actions/workflows/auto-create-issue-branch.yml)에서 실행 결과를 봅니다. 급하면 직접 만들어도 됩니다.
 
