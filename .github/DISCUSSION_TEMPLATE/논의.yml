@@ -1,0 +1,35 @@
+# 카테고리 이름이 "논의"여야 이 양식이 뜬다
+body:
+  - type: markdown
+    attributes:
+      value: |
+        제목은 질문 한 문장으로 적습니다. 예: 캐시 키 이름을 어떻게 통일할까요?
+        꼭 봐야 할 사람은 본문에서 멘션합니다.
+  - type: textarea
+    id: topic
+    attributes:
+      label: 정할 것
+      description: 무엇을 왜 지금 정해야 하는지 2~3줄로 적습니다.
+    validations:
+      required: true
+  - type: textarea
+    id: options
+    attributes:
+      label: 후보
+      description: 후보마다 장단점을 한 줄씩 적고, 내 의견이 있으면 함께 적습니다. 떠오르는 게 없으면 "모르겠음"이라고 적습니다.
+      value: |
+        - A. 
+        - B. 
+    validations:
+      required: true
+  - type: input
+    id: due
+    attributes:
+      label: 언제까지
+      placeholder: "2027-01-08"
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: |
+        정해지면 **결정**과 **다음 할 일**(이슈나 ADR 링크)을 댓글로 적고, 그 댓글을 답변으로 표시합니다.
