@@ -20,7 +20,12 @@ if [ "$1" = on ]; then
   gh workflow run build.yml --ref main
   echo "✅ 켰습니다. main을 배포하는 중입니다: $(terraform output -raw APP_URL)"
 else
-  gh variable delete AWS_DEPLOY_ROLE_ARN || true # 먼저 지워 새 배포가 시작되지 않게 한다
-  terraform destroy
+  terraform plan -destroy
+  printf '위의 것을 모두 지울까요? DB 내용도 사라집니다. (yes): '
+  read -r answer
+  [ "$answer" = yes ] || { echo "취소했습니다."; exit 1; }
+  names=$(gh variable list --json name --jq '.[].name')
+  case "$names" in *AWS_DEPLOY_ROLE_ARN*) gh variable delete AWS_DEPLOY_ROLE_ARN ;; esac # 먼저 지워 새 배포가 시작되지 않게 한다
+  terraform destroy -auto-approve
   echo "✅ 껐습니다. 다시 켜기: sh scripts/aws.sh on"
 fi
