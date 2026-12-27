@@ -85,3 +85,49 @@
       1. 로그인한 사용자가 관리자가 맞는지 확인한다.
       2. 조건에 맞는 회원을 조회한다.
     사후조건·비즈니스 규칙: 1. 비밀번호는 응답에 포함하지 않는다.
+
+- id: UC-B05
+  title: "프로필 조회"
+  shortLines: ["프로필 조회"]
+  actors: [member]
+  code: [user]
+  api: ["GET /api/users/{userId}"]
+  tables: [users]
+  state: frame
+  notes:
+    - 팔로워 수, 팔로우 여부, 시청 세션, 플레이리스트는 이 응답에 없습니다. 화면이 각 도메인의 주소를 따로 부릅니다.
+  sections:
+    기본 흐름: |-
+      1. 사용자가 회원의 프로필 화면으로 들어간다.
+      2. 이름과 프로필 이미지가 표시된다.
+      3. 본인이면 수정 버튼이, 다른 회원이면 팔로우와 메시지 보내기 버튼이 표시된다.
+    비즈니스 로직: |-
+      1. userId로 회원을 조회한다.
+      2. 이미지 키(users.profile_image_key)를 접근 주소(profileImageUrl)로 바꿔 응답한다.
+    예외·대안 흐름: "1a. 회원이 없는 경우: 404를 응답한다."
+
+- id: UC-B06
+  title: "프로필 수정"
+  shortLines: ["프로필 수정"]
+  actors: [member]
+  code: [user]
+  api: ["PATCH /api/users/{userId}"]
+  tables: [users]
+  state: frame
+  question: 프로필 이미지는 무엇으로 저장하는가?
+  known: 이미지 키를 담을 컬럼(users.profile_image_key)은 있습니다. 썸네일과 같은 Port를 쓰려면 Port를 content가 아니라 common에 둬야 합니다.
+  notes:
+    - 요청은 multipart/form-data이고 request(name)와 image로 나뉩니다. image는 없어도 됩니다.
+    - 화면은 이름이 2자 이상일 때만 저장하고, 이미지 파일만 고를 수 있게 합니다. 서버에는 검증이 아직 없습니다.
+  sections:
+    기본 흐름: |-
+      1. 사용자가 본인의 프로필에서 수정을 클릭한다.
+      2. 이름을 바꾸거나 이미지를 고르고 저장한다.
+      3. 바뀐 프로필이 표시된다.
+    비즈니스 로직: |-
+      1. 로그인한 사용자가 본인인지 확인한다.
+      2. 이름을 변경한다.
+      3. 새 이미지가 있을 때만 저장하고 이미지 키(users.profile_image_key)를 바꾼다.
+    예외·대안 흐름: |-
+      1a. 본인이 아닌 경우: 403을 응답한다.
+      2a. 이름 형식이 맞지 않는 경우: 400을 응답한다.

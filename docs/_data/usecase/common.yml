@@ -42,7 +42,7 @@ domains:
     desc: 가입, 로그인, 비밀번호 초기화, 요청 검증
   - key: user
     name: 회원 관리
-    desc: 관리자가 회원을 찾고 권한과 잠금을 바꿉니다
+    desc: 프로필을 보고 고치고, 관리자는 권한과 잠금을 바꿉니다
   - key: content
     name: 콘텐츠
     desc: 회원은 조회하고, 관리자는 만들고 고치고 지웁니다
@@ -70,27 +70,27 @@ parts:
     "no": 1
     name: 인증과 회원
     domains: [auth, user]
-    scope: 인증과 세션(A01~A06, 관리자 계정 자동 생성, CSRF), 회원 관리(B01~B04)
+    scope: 인증과 세션(관리자 계정 자동 생성, CSRF 포함), 회원 관리
     tables: [users, auth_sessions, history_sessions]
     common: common/security
   p2:
     "no": 2
     name: 콘텐츠와 리뷰
     domains: [content, review]
-    scope: 콘텐츠(C01~C05), 리뷰(R01~R04), 콘텐츠 수집 배치
+    scope: 콘텐츠, 리뷰, 콘텐츠 수집 배치
     tables: [contents, content_tags, reviews]
   p3:
     "no": 3
     name: 플레이리스트와 팔로우
     domains: [playlist, follow]
-    scope: 플레이리스트와 구독(P01~P09), 팔로우(F01~F04)
+    scope: 플레이리스트와 구독, 팔로우
     tables: [playlists, playlist_contents, subscriptions, follows]
     common: common/dto
   p4:
     "no": 4
     name: 대화, 알림, 시청
     domains: [conversation, notification, watchsession]
-    scope: 대화와 메시지(D01~D08), 알림(N01~N03), 시청 세션(S01~S02)
+    scope: 대화와 메시지, 알림, 시청 세션
     tables: [conversations, user_conversations, direct_messages, notifications, watch_sessions]
     common: common/event, sse
 
@@ -113,6 +113,7 @@ externals:
     repo: SSE는 sse 패키지에 빈 틀이 있습니다. WebSocket은 코드도 라이브러리도 아직 없습니다.
 
 # exists: 인터페이스가 저장소에 있는지. 없는 것은 점선으로 그린다
+# port/out에 인터페이스를 만들면 exists를 true로 바꾸고 files에 경로를 적는다. 빠지면 scripts/usecase-check.mjs가 알려 준다
 # name은 있는 것만 실제 이름이고, 없는 것은 하는 일이다
 ports:
   event:

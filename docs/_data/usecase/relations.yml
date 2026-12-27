@@ -1,5 +1,5 @@
 # 유즈케이스끼리의 관계와 확인할 것. 유즈케이스의 id를 바꾸면 여기도 함께 고친다
-# 관계를 더하거나 빼면 선을 그리는 docs/usecase/usecase.js도 고친다. 어긋나면 scripts/usecase-check.mjs가 알려 준다
+# 관계를 더하거나 빼면 선을 그리는 docs/usecase/usecase.js도 고친다. 선이 빠지면 scripts/usecase-check.mjs가 알려 준다. from이나 to만 바꾼 것은 알려 주지 못한다
 
 # when: 이 조건에서만 부르는 «include». 없으면 늘 부른다
 relations:
@@ -124,6 +124,7 @@ questions:
     known: [ADMIN-SEED, CSRF]
   - ucs: [UC-B01]
   - ucs: [UC-B03, UC-R03, UC-P06]
+  - ucs: [UC-B06]
   - ucs: [UC-C04]
   - ucs: [UC-D06, UC-N03]
   - ucs: [UC-D08]
@@ -169,16 +170,6 @@ missing:
 
 # 저장소에는 있지만 유즈케이스에 없는 것
 extra:
-  - domain: user
-    name: 회원 한 명 조회 (프로필)
-    api: ["GET /api/users/{userId}"]
-    found: API 명세와 화면에 있습니다. F03, F04, S01이 말하는 프로필 화면이 부릅니다.
-    src: src/test/resources/contract/openapi.json
-  - domain: user
-    name: 프로필 수정 (이름, 이미지)
-    api: ["PATCH /api/users/{userId}"]
-    found: API 명세와 화면에 있습니다. 프로필 이미지(users.profile_image_key)를 무엇으로 저장할지는 정하지 않았습니다. 썸네일과 같은 Port를 쓰려면 content가 아니라 common에 둬야 합니다.
-    src: src/test/resources/contract/openapi.json
   - domain: watchsession
     name: 같이 보기 입장, 퇴장, 실시간 채팅
     web: ["/sub/contents/{contentId}/watch", "/sub/contents/{contentId}/chat", "/pub/contents/{contentId}/chat"]
