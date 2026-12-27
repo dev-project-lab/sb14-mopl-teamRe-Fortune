@@ -82,6 +82,7 @@ function drawFilter() {
     pf = k;
     if (cur && !match(byId[cur])) { const n = hits(byId[node]) ? byId[node] : NODES.find(hits); cur = n ? first(n).id : ""; node = n ? n.id : ""; } // 보던 항목이 맞지 않으면 맞는 항목으로 바꾼다
     if (narrow.matches) { if (k) NODES.filter(hits).forEach(n => opened.add(n.z)); drawFlow(); } else { drawFilter(); if (cur) pick(cur, node); }
+    hash();
   });
   all(".nd").forEach(b => b.classList.toggle("dim", !hits(byId[b.dataset.n])));
 }
@@ -127,8 +128,8 @@ function reset() { flt.st = flt.z = flt.q = $("q").value = ""; openZ.clear(); op
 /* 고른 줄의 설명을 오른쪽에 연다 */
 function showRow(id) {
   const x = byId[id], el = document.querySelector(`.row-h[data-i="${id}"]`), mark = v => { ROW.id = v; all(".row-h").forEach(b => b.setAttribute("aria-pressed", b.dataset.i === v)); };
-  const box = Drawer.open({ from: el, head: `${x.z} ${D.stages[x.z - 1].t}`, closed: () => mark(""), html: `<div class="det-h"><div class="row"><h2>${esc(x.t)}</h2>${tags(x)}</div><p>${md(x.lead)}</p></div>${body(x)}<p class="more"><button class="link" type="button" data-see="${id}">파이프라인에서 위치 보기</button></p>` });
-  box.querySelector("[data-see]").onclick = () => { pf = ""; go("pipeline"); drawFilter(); pick(id, "", true); }; link(box); names(box); mark(id);
+  const box = Drawer.open({ from: el, head: `${x.z} ${D.stages[x.z - 1].t}`, closed: () => { mark(""); history.replaceState(null, "", "#list"); }, html: `<div class="det-h"><div class="row"><h2>${esc(x.t)}</h2>${tags(x)}</div><p>${md(x.lead)}</p></div>${body(x)}<p class="more"><button class="link" type="button" data-see="${id}">파이프라인에서 위치 보기</button></p>` });
+  box.querySelector("[data-see]").onclick = () => { pf = ""; go("pipeline"); drawFilter(); pick(id, "", true); }; link(box); names(box); mark(id); history.replaceState(null, "", "#row-" + id);
 }
 function drawList() {
   Drawer.close(true);
@@ -156,7 +157,7 @@ let sk = "pr-ready";
 function skill(id) {
   sk = id; const s = D.skills.find(x => x.id === id), x = ITEMS.find(i => i.skill === id), box = (t, a) => `<div><h3>${t}</h3>${ul(a)}</div>`;
   $("sk-pick").innerHTML = D.skills.map(k => `<button type="button" class="panel${k.id === id ? " on" : ""}" data-k="${k.id}" aria-pressed="${k.id === id}"><code>${k.t}</code><span>${esc(k.d)}</span></button>`).join("");
-  all("button", $("sk-pick")).forEach(b => b.onclick = () => { skill(b.dataset.k); $("sk-pick").querySelector(`[data-k="${b.dataset.k}"]`).focus(); });
+  all("button", $("sk-pick")).forEach(b => b.onclick = () => { skill(b.dataset.k); history.replaceState(null, "", "#skill-" + sk); $("sk-pick").querySelector(`[data-k="${b.dataset.k}"]`).focus(); });
   $("sk").innerHTML = `<div class="sk-l"><h2>${s.t}</h2><p>${md(s.lead)}</p><h3>하는 순서</h3><ol class="steps">${s.steps.map(([t, d], i) => `<li><span class="z-no">${i + 1}</span><div><b>${esc(t)}</b><p>${md(d)}</p></div></li>`).join("")}</ol></div>
     <div class="sk-r"><div class="four">${box("언제 쓰나요", s.when)}${box("무엇을 읽나요", s.read)}${box("무엇을 묻나요", s.ask)}${box("무엇을 만드나요", s.make)}</div><p class="warn-box">${md(s.note)}</p><p class="src">원문 <a href="${D.repo}/blob/develop/${x.files[0][0]}"><code>${x.files[0][0]}</code></a></p></div>`;
   names($("sk"));
@@ -167,7 +168,7 @@ const VIEWS = ["pipeline", "list", "skills"];
 function go(v, push) {
   Drawer.close(true);
   VIEWS.forEach(k => { $(k + "-view").hidden = k !== v; document.querySelector(`.tools[data-for="${k}"]`).hidden = k !== v; const t = $("tab-" + k); t.setAttribute("aria-selected", k === v); t.tabIndex = k === v ? 0 : -1; });
-  if (push) { history.replaceState(null, "", "#" + v); scrollTo(0, 0); } if (v === "pipeline") wire();
+  if (push) { history.replaceState(null, "", "#" + (v === "skills" && sk !== "pr-ready" ? `skill-${sk}` : v)); scrollTo(0, 0); } if (v === "pipeline") wire();
 }
 all(".seg button").forEach((b, i, bs) => {
   b.onclick = () => go(b.dataset.view, true);
@@ -177,9 +178,11 @@ function route() {
   let h = ""; try { h = decodeURIComponent(location.hash.slice(1)); } catch { /* 잘못된 주소는 첫 화면으로 */ }
   if (h === "main") return; // ‘본문으로 건너뛰기’는 보던 화면을 바꾸지 않는다
   if (VIEWS.includes(h)) return go(h);
+  if (h.startsWith("row-") && byId[h.slice(4)]) { go("list"); reset(); openZ.add(byId[h.slice(4)].z); drawList(); return showRow(h.slice(4)); }
   if (h.startsWith("skill-") && D.skills.some(s => "skill-" + s.id === h)) { skill(h.slice(6)); return go("skills"); }
   go("pipeline"); if (byId[h]) { pf = ""; drawFilter(); pick(h, "", true); }
 }
-skill(sk); drawList(); go("pipeline"); drawFlow(); route();
-addEventListener("hashchange", route); narrow.addEventListener("change", drawFlow); new ResizeObserver(wire).observe($("flow")); ["groups", "sk"].forEach(i => fit.observe($(i))); document.fonts?.ready.then(wire);
+skill(sk); drawList(); go("pipeline"); drawFlow();
+const follow = () => { const at = location.hash; route(); history.replaceState(null, "", at || location.pathname); }; // 열려 있던 창이 닫히며 바꾼 주소를 되돌린다
+follow(); addEventListener("hashchange", follow); narrow.addEventListener("change", drawFlow); new ResizeObserver(wire).observe($("flow")); ["groups", "sk"].forEach(i => fit.observe($(i))); document.fonts?.ready.then(wire);
 })();

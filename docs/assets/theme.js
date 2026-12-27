@@ -24,6 +24,6 @@
     const paint = () => { const min = root.dataset.side === "min", name = `왼쪽 메뉴 ${min ? "펼치기" : "접기"}`; b.setAttribute("aria-expanded", !min); b.ariaLabel = name; b.title = `${name} (B)`; };
     b.onclick = () => { root.dataset.side = root.dataset.side === "min" ? "" : "min"; try { localStorage.setItem(KEY, root.dataset.side); } catch {} paint(); dispatchEvent(new Event("resize")); };
     paint();
-    addEventListener("keydown", e => { if (e.code === "KeyB" && !e.metaKey && !e.ctrlKey && !e.altKey && !e.target.closest?.("input, textarea")) b.click(); });
+    addEventListener("keydown", e => { if (e.code === "KeyB" && b.offsetParent /* 접지 않는 좁은 화면에서는 버튼이 없다 */ && !e.metaKey && !e.ctrlKey && !e.altKey && !e.target.closest?.("input, textarea")) b.click(); });
   });
 })();
