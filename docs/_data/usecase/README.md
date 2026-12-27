@@ -8,6 +8,14 @@
 | `relations.yml` | 유즈케이스끼리의 관계, Port를 쓰는 곳, 아직 정하지 않은 질문과 답을 찾은 질문, 유즈케이스와 저장소 중 한쪽에만 있는 것 |
 | `common.yml` | 도메인과 파트 목록, 패키지, 외부 시스템, Port |
 
+## 유즈케이스를 새로 만들 때
+
+```bash
+node scripts/usecase-add.mjs 도메인 "제목" "메서드 주소"
+```
+
+도메인은 `review`, 메서드와 주소는 `POST /api/reviews`처럼 적습니다. 주소는 API 명세(`src/test/resources/contract/openapi.json`)에 있는 것만 쓸 수 있고, 명세에 없으면 빼고 만듭니다. 뺀 주소는 제공받은 화면이 부르면 `web`에, 아니면 `notes`에 적습니다. 번호와 필드가 채워진 틀이 그 도메인의 파일 맨 아래에 생깁니다. "채우기"로 적힌 곳을 쓰고, 구현을 마쳤으면 `state`를 `done`으로 고칩니다. 회원이 아닌 액터는 `--actor admin`처럼 뒤에 붙입니다. 그림의 자리는 자동으로 정해집니다.
+
 ## 유즈케이스의 필드
 
 | 필드 | 뜻 |
@@ -30,7 +38,10 @@
 
 | 하는 일 | 함께 고칠 곳 |
 | --- | --- |
-| `question`을 더하거나 지울 때 | `relations.yml`의 `questions`. 여러 번호가 묶여 있으면 그 번호만 뺀다. 화면에는 묶음의 첫 번호의 질문만 나오므로, 남은 번호의 질문이 서로 다르면 `- ucs: [번호]`로 한 줄씩 나눈다 |
-| 유즈케이스나 관계를 새로 만들거나 지울 때, `id`를 바꿀 때 | `docs/usecase/usecase.js`의 `layoutDomains`(전체 그림)와 `layoutParts`(파트별 그림) 둘 다. 그 `id`를 쓰는 `relations.yml`도 |
+| `question`을 더하거나 지울 때 | `relations.yml`의 `questions`. 여러 번호가 묶여 있으면 그 번호만 뺀다. 화면에는 묶음의 첫 번호의 질문만 나오므로, 남은 번호의 질문이 서로 다르면 `- ucs: [번호]`로 한 줄씩 나눈다. `question`을 지웠는데 그 번호의 다른 질문이 `ask`로 남아 있으면, `ask`와 `found`를 유즈케이스의 `question`과 `known`으로 옮긴다 |
+| 관계를 더하거나 지울 때, 대상을 바꿀 때 | `docs/usecase/usecase.js`의 `layoutDomains`(전체 그림)와 `layoutParts`(파트별 그림)에 있는 선 둘 다 |
+| 그 도메인에 처음 나오는 액터를 적을 때 | `usecase.js`의 같은 두 곳에 액터의 선(`assoc`) |
+| 유즈케이스를 지우거나 `id`를 바꿀 때 | 그 `id`를 쓰는 `relations.yml`과 `docs/usecase/usecase.js` |
+| `port/out`에 인터페이스를 만들 때 | `common.yml`의 `ports`에 `exists: true`와 `files`. 쓰는 유즈케이스는 `relations.yml`의 `portUses` |
 
-빠뜨린 곳은 PR의 `docs` 검사가 알려 줍니다.
+고친 뒤 `node scripts/usecase-check.mjs`를 실행하면 빠뜨린 곳을 대부분 알려 줍니다. Docker가 켜져 있어야 하고, PR의 `docs` 검사도 같은 것을 봅니다. 관계의 대상만 바꾸고 선을 그대로 둔 것과 `portUses`에 적지 않은 것은 알려 주지 못하니 직접 확인합니다.

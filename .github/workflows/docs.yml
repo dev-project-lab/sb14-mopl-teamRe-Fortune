@@ -45,7 +45,7 @@ jobs:
           destination: ./_site
           verbose: false
 
-      - name: 유즈케이스 관계 확인          # 없는 유즈케이스를 가리키면 사이트는 만들어져도 유즈케이스 화면이 멈춘다
+      - name: 유즈케이스 확인               # 없는 유즈케이스를 가리키면 사이트는 만들어져도 유즈케이스 화면이 멈춘다
         run: node scripts/usecase-check.mjs _site/usecase/data.js
 
       - name: 배포할 사이트 업로드
