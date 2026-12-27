@@ -25,12 +25,15 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          # .githooks/commit-msg 와 같은 규칙 (한쪽을 바꾸면 함께 수정 필요)
-          pattern='^[^[:alnum:][:space:]]+(feat|fix|refactor|test|docs|chore)(\([a-z0-9-]+\))?: .+'
+          # 규칙은 .githooks/commit-msg에만 적는다. 훅이 고쳐 줘야 하는 메시지도 위반이다
           fail=0
+          file=$(mktemp)
           while IFS= read -r msg; do
             [[ "$msg" == Merge* || "$msg" == Revert* ]] && continue
-            if ! [[ "$msg" =~ $pattern ]]; then
+            printf '%s\n' "$msg" > "$file"
+            if [[ "$msg" == fixup!* || "$msg" == squash!* ]] ||
+              ! sh .githooks/commit-msg "$file" > /dev/null 2>&1 ||
+              [ "$(head -n 1 "$file")" != "$msg" ]; then
               echo "🔴규칙 위반 커밋: $msg"
               fail=1
             fi
@@ -61,4 +64,4 @@ jobs:
             exit 0
           fi
           gh pr comment "$PR_NUMBER" --repo "$REPO" \
-            --body 'ℹ️ 연결된 이슈가 없습니다. 관련 이슈가 있다면 본문에 `Refs #번호`를 적어주세요.'
+            --body 'ℹ️ 연결된 이슈가 없습니다. 관련 이슈가 있다면 본문에 `Closes #번호`를 적어주세요.'

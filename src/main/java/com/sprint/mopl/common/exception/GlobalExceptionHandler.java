@@ -13,6 +13,7 @@ import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -105,6 +106,7 @@ public class GlobalExceptionHandler {
 
     // 요청 본문을 읽을 수 없음 - JSON 문법 오류, enum 값 오류 등 (내부 파싱 메시지는 노출하지 않는다)
     @ExceptionHandler(HttpMessageNotReadableException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST) // Swagger 의 모든 API 에 400 을 표시한다. 400 은 여기 한 곳에만 붙인다
     public ResponseEntity<ErrorResponse> handle(HttpMessageNotReadableException exception) {
         return badRequest(exception, "요청 본문의 형식이 올바르지 않습니다.", null);
     }
@@ -125,6 +127,7 @@ public class GlobalExceptionHandler {
 
     // 알수 없는 예외
     @ExceptionHandler(Exception.class)
+    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR) // Swagger 의 모든 API 에 500 을 표시한다
     public ResponseEntity<ErrorResponse> handle(Exception exception) {
         log.error("[심각]", exception);
 

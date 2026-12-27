@@ -1,0 +1,10 @@
+#!/bin/sh
+# develop과 main에는 PR로만 넣는다. GitHub 보호 규칙이 꺼져 있을 때도 막히도록 push하기 전에 본다.
+while read -r _ _ target _; do
+  case "$target" in
+    refs/heads/develop|refs/heads/main)
+      echo "❌ ${target#refs/heads/}에는 바로 push할 수 없습니다. 작업 브랜치를 올리고 PR을 여세요." >&2
+      echo "   git push -u origin HEAD" >&2
+      exit 1 ;;
+  esac
+done

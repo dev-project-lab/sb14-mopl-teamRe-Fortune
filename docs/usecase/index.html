@@ -1,0 +1,134 @@
+---
+title: 유즈케이스
+layout: site
+css: /usecase/usecase.css
+js: /usecase/usecase.js
+---
+<script src="{{ '/usecase/data.js' | relative_url }}"></script>
+<main class="page uc" id="main" tabindex="-1">
+<div class="page-h">
+  <div class="page-t"><h1>유즈케이스</h1><p id="summary"></p></div>
+  <div class="seg" role="tablist" aria-label="유즈케이스 화면">
+    <button type="button" role="tab" id="t-full" aria-selected="true" aria-controls="tab-full" data-tab="full">전체 UML</button>
+    <button type="button" role="tab" id="t-domain" aria-selected="false" aria-controls="tab-domain" data-tab="domain" tabindex="-1">영역별 확대</button>
+    <button type="button" role="tab" id="t-matrix" aria-selected="false" aria-controls="tab-matrix" data-tab="matrix" tabindex="-1">관계와 확인 목록</button>
+  </div>
+  <p class="page-r" id="asof"></p>
+</div>
+<noscript><p class="warn-box">이 화면은 자바스크립트로 그립니다. 브라우저에서 자바스크립트를 켜 주세요.</p></noscript>
+
+<section id="tab-full" class="panel" role="tabpanel" aria-labelledby="t-full">
+  <div class="bar">
+    <div class="seg sm" id="view-switch" role="group" aria-label="보기 전환">
+      <button type="button" data-view="domain" title="보기 전환 (V)">도메인별 보기</button>
+      <button type="button" data-view="part" title="보기 전환 (V)">파트별 보기</button>
+    </div>
+    <div class="chips part-chips" role="group" aria-label="파트로 고르기"></div>
+    <div class="readout" id="readout" aria-live="polite"></div>
+    <button class="btn fold" type="button" id="more-btn" aria-expanded="false" aria-controls="more">필터</button>
+  </div>
+  <div class="bar" id="more" hidden>
+    <div class="chips" id="actor-filters" role="group" aria-label="액터와 상태로 고르기"></div>
+    <div class="switches">
+      <label class="switch"><input type="checkbox" id="toggle-rels" checked>«include», «extend» 선</label>
+      <label class="switch"><input type="checkbox" id="toggle-ext" checked>외부 시스템 연결</label>
+      <label class="switch"><input type="checkbox" id="toggle-ports" checked>Port 태그</label>
+    </div>
+  </div>
+  <div class="stage" id="full-stage">
+    <div class="canvas" id="full-svg-wrap"></div><p class="cut-hint">끌어서 움직이고, ‘맞춤’을 누르면 전체가 보입니다</p>
+    <div class="ruler x" id="ruler-x" aria-hidden="true"></div>
+    <div class="ruler y" id="ruler-y" aria-hidden="true"></div>
+    <div class="minimap" id="minimap">
+      <button type="button" class="mm-head" id="mm-toggle" aria-expanded="true" aria-controls="mm-svg">미니맵<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg></button>
+      <svg id="mm-svg" role="img" aria-label="미니맵: 누르거나 끌면 그 위치로 이동"></svg>
+    </div>
+    <aside class="inspector closed" id="inspector" aria-label="상세 정보" aria-live="polite"></aside>
+  </div>
+  <div class="bar-b">
+    <ul class="legend" id="legend" aria-label="그림 읽는 법"></ul>
+    <div class="zoom" id="full-zoom" role="group" aria-label="확대와 축소"></div>
+    <button class="btn" type="button" id="full-screen" title="다이어그램만 전체 화면으로 보기">전체 화면</button>
+  </div>
+</section>
+
+<section id="tab-domain" class="wide hidden" role="tabpanel" aria-labelledby="t-domain">
+    <div class="dom-nav" id="domain-pills"></div>
+    <div class="panel dom">
+      <div class="panel-head">
+        <div><h2 id="domain-title"></h2><p id="domain-desc"></p></div>
+        <div id="domain-owner"></div>
+        <div class="zoom" id="domain-zoom" role="group" aria-label="확대와 축소"></div>
+      </div>
+      <div class="dom-stage" id="domain-stage"><div class="canvas" id="domain-svg-wrap"></div><p class="cut-hint">끌어서 움직이고, ‘맞춤’을 누르면 전체가 보입니다</p></div>
+    </div>
+    <div class="specs" id="domain-cards-wrap"></div>
+</section>
+
+<section id="tab-matrix" class="wide hidden" role="tabpanel" aria-labelledby="t-matrix">
+    <nav class="jump" id="jump" aria-label="페이지 안 이동"></nav>
+    <div class="block" id="b-questions">
+      <h2>구현 전에 확인할 내용 <b data-count="questions"></b>건</h2>
+      <p id="questions-sum"></p>
+      <ul class="q-list" id="questions-tbody"></ul>
+      <h3>저장소에서 답을 찾은 질문</h3>
+      <ul class="q-list" id="answered-tbody"></ul>
+    </div>
+    <div class="block" id="b-compare">
+      <h2>저장소와 대조한 결과</h2>
+      <p>Controller, Facade, Service는 클래스만 있고 메서드가 아직 없습니다. 아래는 유즈케이스와 저장소가 서로 맞지 않는 곳입니다.</p>
+      <h3>유즈케이스에는 있지만 저장소에 없는 것</h3>
+      <div class="tbl"><table class="t-cmp">
+        <thead><tr><th>유즈케이스</th><th>저장소 상태</th><th>확인한 곳</th></tr></thead>
+        <tbody id="missing-tbody"></tbody>
+      </table></div>
+      <h3>저장소에는 있지만 유즈케이스에 없는 것</h3>
+      <div class="tbl"><table class="t-cmp">
+        <thead><tr><th>기능</th><th>저장소 상태</th><th>확인한 곳</th></tr></thead>
+        <tbody id="extra-tbody"></tbody>
+      </table></div>
+      <h3>적힌 규칙과 저장소가 다른 곳</h3>
+      <div class="tbl"><table class="t-diff">
+        <thead><tr><th>유즈케이스</th><th>적힌 것</th><th>저장소</th><th>확인한 곳</th></tr></thead>
+        <tbody id="diff-tbody"></tbody>
+      </table></div>
+    </div>
+    <div class="block" id="b-contacts">
+      <h2>파트 간 접점 <b data-count="contacts"></b>건</h2>
+      <p>담당 파트가 서로 다른 관계입니다. 번호는 다이어그램의 접점 번호와 같습니다. 부르는 방법은 docs/architecture.md의 규칙을 따랐습니다.</p>
+      <div class="tbl"><table>
+        <thead><tr><th>번호</th><th>유형</th><th>출발</th><th>도착</th><th>역할</th><th>통신 방식</th></tr></thead>
+        <tbody id="contacts-tbody"></tbody>
+      </table></div>
+    </div>
+    <div class="block" id="b-ports">
+      <h2>Outbound Port <b data-count="ports"></b>곳</h2>
+      <p>바깥 시스템과 만나는 경계입니다. 점선은 저장소에 아직 없는 것이고, 이름도 정하지 않아 하는 일로 적었습니다. 로그인 세션과 시청 세션은 Port가 아니라 auth_sessions와 watch_sessions 테이블에 저장합니다.</p>
+      <div class="tbl"><table>
+        <thead><tr><th>Port</th><th>담당</th><th>저장소</th><th>역할</th><th>쓰는 유즈케이스</th></tr></thead>
+        <tbody id="ports-tbody"></tbody>
+      </table></div>
+    </div>
+    <div class="block" id="b-rels">
+      <h2>UML 관계 전체 목록</h2>
+      <p id="rels-sum"></p>
+      <div class="tbl"><table>
+        <thead><tr><th>유형</th><th>출발</th><th>도착</th><th>역할</th><th>근거</th></tr></thead>
+        <tbody id="rels-tbody"></tbody>
+      </table></div>
+    </div>
+    <div class="block" id="b-matrix">
+      <h2>전체 유즈케이스 <b data-count="matrix"></b>개 빠짐 체크리스트</h2>
+      <p id="coverage"></p>
+      <div class="searchbar">
+        <input type="search" class="search-input" id="matrix-search" aria-label="유즈케이스 검색" placeholder="ID, 이름, 영역, 액터, 파트, API로 검색 (예: C04, SSE)">
+        <div class="chips part-chips" role="group" aria-label="파트 필터"></div>
+        <span class="num" id="matrix-count" aria-live="polite"></span>
+      </div>
+      <div class="tbl mtx"><table>
+        <thead><tr><th>#</th><th>ID</th><th>담당</th><th>영역</th><th>유즈케이스</th><th class="ac">비회원</th><th class="ac">회원</th><th class="ac">관리자</th><th class="ac">시스템</th><th>API</th><th>외부 시스템</th><th>Port</th><th>구현</th><th>확인</th></tr></thead>
+        <tbody id="matrix-tbody"></tbody>
+      </table></div>
+    </div>
+</section>
+</main>

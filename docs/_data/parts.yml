@@ -1,0 +1,7 @@
+# ADR 탭이 파일 이름의 도메인을 보고 어느 파트에 넣을지 정하는 표. 도메인 패키지를 더하면 여기에도 적는다
+# 파트 이름과 도메인은 유즈케이스 탭(usecase/data.js의 parts)과 같게 둔다
+- { name: 공통, desc: 여러 도메인에 걸친 결정, domains: [{ key: common, name: 공통 코드 }] }
+- { name: 파트 1, desc: 인증과 회원, color: p1, domains: [{ key: auth, name: 인증 }, { key: user, name: 회원 }] }
+- { name: 파트 2, desc: 콘텐츠와 리뷰, color: p2, domains: [{ key: content, name: 콘텐츠 }, { key: review, name: 리뷰 }] }
+- { name: 파트 3, desc: 플레이리스트와 팔로우, color: p3, domains: [{ key: playlist, name: 플레이리스트 }, { key: follow, name: 팔로우 }] }
+- { name: 파트 4, desc: "대화, 알림, 시청", color: p4, domains: [{ key: conversation, name: 대화와 메시지 }, { key: notification, name: 알림 }, { key: watchsession, name: 시청 세션 }, { key: sse, name: 실시간 전송 }] }

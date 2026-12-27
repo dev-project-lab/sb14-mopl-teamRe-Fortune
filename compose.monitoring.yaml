@@ -10,6 +10,7 @@ x-spring-ignore: &spring-ignore
 services:
   prometheus:
     container_name: mopl-prometheus
+    profiles: [ monitoring ]
     labels: *spring-ignore
     image: prom/prometheus:v3.5.0
     command:
@@ -31,6 +32,7 @@ services:
 
   grafana:
     container_name: mopl-grafana
+    profiles: [ monitoring ]
     labels: *spring-ignore
     image: grafana/grafana:12.3.0
     environment:
@@ -55,6 +57,7 @@ services:
 
   postgres-exporter:
     container_name: mopl-postgres-exporter
+    profiles: [ monitoring ]
     labels: *spring-ignore
     image: quay.io/prometheuscommunity/postgres-exporter:v0.17.1
     environment:
@@ -62,6 +65,7 @@ services:
 
   redis-exporter:
     container_name: mopl-redis-exporter
+    profiles: [ monitoring ]
     labels: *spring-ignore
     image: oliver006/redis_exporter:v1.77.0
     environment:

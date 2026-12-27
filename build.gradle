@@ -48,6 +48,8 @@ dependencies {
     // DB
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
     runtimeOnly 'org.postgresql:postgresql'
+    implementation 'org.springframework.boot:spring-boot-starter-flyway'     // db/migration의 SQL로 테이블 관리
+    runtimeOnly 'org.flywaydb:flyway-database-postgresql'
     testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
 
     // querydsl
@@ -91,6 +93,9 @@ dependencies {
     // JWT
     // 임시 비밀번호 메일
     // 캐시
+
+    // 구조 규칙 검사 (ArchitectureTest)
+    testImplementation 'com.tngtech.archunit:archunit-junit5:1.4.1'
 
     // Test (Gradle에서 JUnit 테스트 실행용)
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'

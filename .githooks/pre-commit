@@ -2,6 +2,9 @@
 # Checkstyle 위반이 있으면 커밋을 막는다.
 cd "$(git rev-parse --show-toplevel)" || exit 1
 
+# Java 파일을 커밋할 때만 본다. 고치던 Java 때문에 SQL이나 문서 커밋이 막히지 않는다.
+[ -n "$(git diff --cached --name-only --diff-filter=d -- '*.java')" ] || exit 0
+
 echo "🔍 Checkstyle 검사 중... (./gradlew checkstyleMain checkstyleTest)"
 
 if ! ./gradlew checkstyleMain checkstyleTest -q; then
