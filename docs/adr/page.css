@@ -1,16 +1,16 @@
 /* ADR 목록: 파트마다 한 줄 기둥, 그 안에 도메인, 그 안에 ADR 카드 */
-#filter .dot { background: var(--c, var(--ink-3)); } #filter .active .dot { background: var(--surface); } .bar:not([hidden]) + .parts { border-top: 1px solid var(--line); }
+#filter .dot { background: var(--c, var(--ink-3)); } #filter .active .dot { background: var(--surface); }
 .parts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; padding: 16px; }
 .part { min-width: 0; padding: 12px; border: 1px solid var(--line-2); border-top: 3px solid var(--c, var(--ink-3)); border-radius: 12px; background: var(--ground); } .part header { padding: 0 2px; } .part h2 { font-size: 16px; color: var(--c, var(--ink)); } .part header p { font-size: 13px; color: var(--ink-2); }
 .domain { margin-top: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); } .domain h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 7px; font-size: 14px; } .domain h3 code { font-size: 12px; color: var(--ink-3); }
 .domain.empty { border-style: dashed; background: none; } .domain.empty h3 { color: var(--ink-2); } .domain.empty p { font-size: 13px; color: var(--ink-3); }
-.domain ul { display: grid; gap: 8px; margin-top: 8px; } .card { position: relative; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: 9px; background: var(--surface); } .card:hover { border-color: var(--new); background: var(--sunken); }
+.domain ul { display: grid; gap: 8px; margin-top: 8px; } .card { position: relative; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: 9px; background: var(--surface); } .card:hover { border-color: var(--new); background: var(--sunken); } .card.sel { border-color: var(--new); box-shadow: 0 0 0 1px var(--new); } #main .content { --drawer: min(600px, 50vw); }
 .fold { width: 100%; margin-top: 8px; padding: 7px 10px; border: 1px dashed var(--line-2); border-radius: 9px; background: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--ink-2); cursor: pointer; } .fold:hover { border-color: var(--new); color: var(--new); } .fold[hidden] { display: none; }
 .no { font: 600 12.5px/1.5 var(--mono); color: var(--ink-3); } .t { display: block; margin: 2px 0 8px; font-size: 15px; font-weight: 650; line-height: 1.45; letter-spacing: -.01em; color: inherit; text-decoration: none; } .t::after { content: ""; position: absolute; inset: 0; border-radius: 9px; } .t:focus-visible { outline: 0; } .t:focus-visible::after { outline: 2px solid var(--focus); outline-offset: 1px; } .card:hover .t { color: var(--new); }
 .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; } .dt { font-size: 13px; color: var(--ink-3); font-variant-numeric: tabular-nums; } .card[data-st="skip"] .t { font-weight: 550; color: var(--ink-3); } .next { position: relative; z-index: 1; display: inline-block; margin-top: 6px; font: 600 12.5px var(--mono); }
 
 /* 쓰는 법 */
-.how { margin-top: 12px; overflow: hidden; } .how-h { padding: 16px 20px 14px; }
+.guide-w { overflow: hidden; } .how-h { padding: 16px 20px 14px; }
 .flow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px; }
 .zone { position: relative; gap: 10px; } .zone > p { font-size: 13.5px; color: var(--ink-2); } .zone strong { color: var(--ink); } .zone h3 { display: flex; align-items: center; gap: 8px; min-height: 26px; font-size: 15px; }
 .zone + .zone::before { content: ""; position: absolute; left: -20px; top: 23px; width: 8px; height: 8px; border: solid var(--ink-3); border-width: 1.8px 1.8px 0 0; transform: rotate(45deg); }
