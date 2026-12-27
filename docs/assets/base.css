@@ -1,4 +1,4 @@
-/* 모든 탭이 함께 쓰는 색, 글꼴, 머리글, 부품(제목 줄, 보조 탭, 버튼, 필터, 태그, 패널). ERD는 이 파일을 HTML 안에 그대로 넣는다 */
+/* 모든 탭이 함께 쓰는 색, 글꼴, 머리글, 부품(왼쪽 메뉴, 보조 탭, 버튼, 필터, 태그, 패널). ERD는 이 파일을 HTML 안에 그대로 넣는다 */
 @font-face { font-family: "Pretendard Variable"; src: local("Pretendard Variable"), url(pretendard.woff2) format("woff2"); font-weight: 45 920; font-display: swap; }
 :root {
   --bg: #E9ECF2; --ground: #F4F6F9; --surface: #FFFFFF; --sunken: #F1F3F7;
@@ -41,16 +41,26 @@ a { color: var(--new); text-underline-offset: 3px; text-decoration-color: color-
 #theme svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } :root:not([data-theme="dark"]) #theme .sun, [data-theme="dark"] #theme .moon { display: none; }
 .site-skip { position: absolute; left: -999px; } .site-skip:focus { left: 12px; top: 8px; z-index: 50; padding: 4px 12px; color: var(--ink); background: var(--surface); }
 
-/* 화면 제목 줄: 왼쪽에 제목과 한 줄 설명, 가운데에 보조 탭, 오른쪽에 기준 날짜나 버튼 */
 .page { max-width: 1480px; margin: 0 auto; padding: 14px 20px 80px; }
-.page-h { display: flex; align-items: center; gap: 8px 20px; min-height: 40px; margin-bottom: 12px; }
-.page-t { flex: 1 1 0; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; } .page-h h1 { font-size: 21px; white-space: nowrap; } .page-t p { font-size: 13.5px; color: var(--ink-2); }
-.page-r { flex: 1 1 0; display: flex; justify-content: flex-end; font-size: 13px; color: var(--ink-3); }
+
+/* 왼쪽 메뉴(.lside)와 오른쪽 내용(.content). ERD부터 트러블슈팅까지 모든 탭이 함께 쓴다.
+   메뉴의 순서는 제목, 설명, 보조 탭, 도구(.tools: 찾기, 필터, 이동), 읽는 법(.how)으로 맞춘다. 접기 버튼은 theme.js가 단다 */
+.split { display: grid; grid-template-columns: 212px minmax(0, 1fr); gap: 0 14px; max-width: none; padding: 12px 14px 12px 16px; } .content { min-width: 0; }
+.lside { position: sticky; top: calc(var(--head-h) + 12px); align-self: start; max-height: calc(100dvh - var(--head-h) - 24px); overflow: hidden auto; scrollbar-width: thin; }
+.lside :focus-visible { outline-offset: -2px; }
+.lside-t { display: flex; align-items: center; justify-content: space-between; height: 34px; } .lside-t h1 { font-size: 20px; white-space: nowrap; }
+#side-toggle { width: 30px; height: 30px; border-color: transparent; background: none; } #side-toggle:hover { background: var(--sunken); }
+.lside-in, .tools { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; } .lside-p { font-size: 12.5px; line-height: 1.55; color: var(--ink-2); } .lside-p small { display: block; font-size: 12px; color: var(--ink-3); }
+.lside .seg { display: grid; } .lside .seg button { text-align: left; padding: 0 12px; } .lside .seg.sm { grid-template-columns: 1fr 1fr; } .lside .seg.sm button { padding: 0 4px; text-align: center; }
+.tools { padding-top: 12px; border-top: 1px solid var(--line); } .tools h2 { font-size: 12.5px; font-weight: 650; letter-spacing: 0; color: var(--ink-2); } .tools h2 + * { margin-top: -6px; } .tools .search-input { width: 100%; }
+.side-list { display: grid; gap: 5px; } .side-list .pill-btn { width: 100%; border-radius: 8px; } .side-list .pill-btn b { margin-left: auto; }
+.how > summary { font-size: 12.5px; font-weight: 650; color: var(--ink-2); } .how .legend { display: grid; gap: 3px; margin-top: 7px; font-size: 12.5px; color: var(--ink-2); }
+.screen { position: relative; height: calc(100dvh - var(--head-h) - 24px); min-height: 520px; overflow: hidden; } .screen:fullscreen { height: 100dvh; border: 0; border-radius: 0; } /* 화면 높이를 다 쓰는 그림 */
+.float { position: absolute; z-index: 4; right: 10px; bottom: 10px; display: flex; gap: 6px; } /* 그림 오른쪽 아래의 배율과 전체 화면 */
+@media (min-width: 961px) { [data-side="min"] .split { grid-template-columns: 34px minmax(0, 1fr); } [data-side="min"] :is(.lside-in, .lside-t h1) { display: none; } [data-side="min"] #side-toggle svg { transform: rotate(180deg); } }
 
 /* 부품 */
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
-.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 9px 14px 9px 18px; } .bar h2 { font-size: 16px; } .bar .chips { flex: 1; } /* 패널 맨 위의 도구 막대 */
-.bar-b { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 6px 8px 6px 18px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--ink-2); } /* 그림 패널 맨 아래의 읽는 법과 배율 */
 .seg { flex: none; display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .seg button { height: 32px; padding: 0 16px; border: 0; border-radius: 7px; background: none; font-size: 14px; font-weight: 600; color: var(--ink-2); white-space: nowrap; } .seg button:hover { color: var(--ink); } .seg :is([aria-selected="true"], [aria-pressed="true"]) { color: var(--new); background: color-mix(in oklab, var(--new) 11%, var(--surface)); }
 .seg.sm { padding: 2px; border-color: var(--line-2); border-radius: 8px; } .seg.sm button { height: 28px; padding: 0 11px; border-radius: 6px; font-size: 13px; }
@@ -68,13 +78,18 @@ a { color: var(--new); text-underline-offset: 3px; text-decoration-color: color-
 summary { display: flex; align-items: center; gap: 8px; list-style: none; } summary::-webkit-details-marker { display: none; }
 summary::after, .fold::after { content: ""; flex: none; width: 8px; height: 8px; margin: -4px 3px 0 auto; border: solid var(--ink-3); border-width: 0 1.8px 1.8px 0; transform: rotate(45deg); } [open] > summary::after, .fold[aria-expanded="true"]::after { margin-top: 5px; transform: rotate(225deg); } .fold:disabled::after { display: none; }
 
-@media (max-width: 1099px) { .page-h { flex-wrap: wrap; } .page-t { flex: 1 1 360px; } .page-r { flex: 0 1 auto; } }
 @media (max-width: 960px) {
   :root { --head-h: 98px; }
   .site-top { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; padding: 8px 12px; } .site-tabs { grid-column: 1 / -1; grid-row: 2; overflow-x: auto; scrollbar-width: none; } .site-tabs a { flex: 1 0 auto; padding: 5px 11px; text-align: center; }
 }
 @media (max-width: 640px) {
   .site-tabs a { padding: 5px 6px; font-size: 13px; letter-spacing: -.02em; } .page { padding: 12px 10px 60px; }
-  .page-t { flex-basis: 100%; } .page-h > .seg { flex: 1 0 100%; } .page-h > .seg button { flex: 1; padding: 0 4px; } .search-input { font-size: 16px; } /* 16px보다 작으면 iOS가 화면을 확대한다 */
+  .search-input { font-size: 16px; } /* 16px보다 작으면 iOS가 화면을 확대한다 */
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+/* 좁은 화면에서는 왼쪽 메뉴를 내용 위에 놓는다 */
+@media (max-width: 960px) {
+  .split { display: block; padding: 12px 10px 60px; } .lside { position: static; max-height: none; margin-bottom: 12px; } #side-toggle, .how { display: none; }
+  .lside .seg:not(.sm) { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; } .lside .seg:not(.sm) button { padding: 0 4px; text-align: center; }
+  .side-list { display: flex; overflow-x: auto; scrollbar-width: none; } .side-list .pill-btn { width: auto; } .screen { height: 72dvh; }
+}

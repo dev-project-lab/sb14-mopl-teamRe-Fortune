@@ -99,16 +99,17 @@ function draw() {
 /* ── 확대와 이동 ── */
 const view = $("canvas"); let base = 1, z = 1, tx = 0, ty = 0, drag = null, dragged = false;
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const room = () => view.clientWidth - ($("side").hidden || innerWidth <= 960 ? 0 : $("side").offsetWidth + 10); // 상세에 가려지지 않은 너비
 function paint() {
-  const [w, h] = MAPS[phase].size, s = base * z, ox = (view.clientWidth - w * s) / 2, oy = (view.clientHeight - h * s) / 2;
+  const [w, h] = MAPS[phase].size, s = base * z, ox = (room() - w * s) / 2, oy = (view.clientHeight - h * s) / 2;
   const mx = Math.max(0, -ox) + 36, my = Math.max(0, -oy) + 36; tx = clamp(tx, -mx, mx); ty = clamp(ty, -my, my);
   $("scene").style.transform = `translate(${ox + tx}px,${oy + ty}px) scale(${s})`; $("percent").textContent = Math.round(100 * z) + "%";
   $("minus").disabled = z <= .65; $("plus").disabled = z >= 3; view.classList.toggle("enlarged", z > 1);
 }
-function fit() { if (!view.clientWidth) return; const [w, h] = MAPS[phase].size; base = Math.min((view.clientWidth - 12) / w, (view.clientHeight - 12) / h); tx = ty = 0; z = 1; paint(); }
+function fit() { if (!view.clientWidth) return; const [w, h] = MAPS[phase].size; base = Math.min((room() - 12) / w, (view.clientHeight - 12) / h); tx = ty = 0; z = 1; paint(); }
 function zoom(v, x = 0, y = 0) { const n = clamp(z * v, .65, 3); tx = x + (tx - x) * n / z; ty = y + (ty - y) * n / z; z = n; paint(); }
 $("minus").onclick = () => zoom(.8); $("plus").onclick = () => zoom(1.25); $("fit").onclick = fit;
-$("full").onclick = async () => { try { if (document.fullscreenElement) await document.exitFullscreen(); else await $("work").requestFullscreen(); } catch { tell("이 브라우저는 전체 화면을 지원하지 않습니다."); } };
+$("full").onclick = async () => { try { if (document.fullscreenElement) await document.exitFullscreen(); else await $("map").requestFullscreen(); } catch { tell("이 브라우저는 전체 화면을 지원하지 않습니다."); } };
 view.onpointerdown = e => { if (e.button) return; dragged = false; drag = [e.clientX, e.clientY, tx, ty, e.pointerId]; };
 view.onpointermove = e => {
   if (!drag || drag[4] !== e.pointerId || innerWidth <= 960 && z <= 1) return; // 좁은 화면에서는 확대했을 때만 끈다. 아니면 페이지를 내린다
@@ -119,24 +120,26 @@ addEventListener("pointerup", () => drag = null); view.onpointercancel = () => d
 view.onclick = e => { if (!dragged && !e.target.closest(".node") && sel) select(""); };
 view.addEventListener("wheel", e => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); const r = view.getBoundingClientRect(); zoom(Math.exp(-e.deltaY * .002), e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2); }, { passive: false });
 new ResizeObserver(fit).observe(view);
+document.addEventListener("fullscreenchange", () => { $("full").ariaLabel = $("full").title = document.fullscreenElement ? "전체 화면 닫기" : "전체 화면"; });
 
 /* ── 오른쪽 설명 ── */
-const hops = ks => `<div class="hops">${ks.filter(has).map(k => `<button class="btn sm" type="button" data-hop="${k}">${esc(part(k)[0])}</button>`).join("")}</div>`;
+const hops = ks => `<div class="hops">${ks.filter(has).map(k => `<button class="btn sm" type="button" data-hop="${k}" aria-pressed="${k === sel}">${esc(part(k)[0])}</button>`).join("")}</div>`;
 const GROUPS = [["사용자 요청", ["user", "alb", "nginx", "ecs", "ecs2", "oauth"]], ["데이터와 알림", ["rds", "redis", "kafka", "search", "api", "s3"]], ["배포와 운영", ["git", "ci", "ecr", "ssm", "cw"]]];
 function sideHtml() {
-  if (!sel) return `<span class="tag">${phase ? "심화 · 앱 2개" : "MVP · 앱 1개"}</span><h2>구성요소를 선택하세요</h2><p>그림이나 아래 이름을 누르면 어디서 무엇을 받아 다음에 어디로 보내는지 볼 수 있습니다.</p>`
-    + `<div class="path">${phase ? "사용자 → ALB → Nginx → 앱 A 또는 B → RDS" : "사용자 → ALB → ECS 앱 → RDS"}</div>` + GROUPS.map(([t, ks]) => `<h3>${t}</h3>${hops(ks)}`).join("")
-    + `<p class="more">화살표는 대표 경로입니다. 응답은 요청이 들어온 길을 거쳐 돌아갑니다.</p>`;
   const [role, path, from, work, result, check] = (phase && INFRA.flowAdvanced[sel]) || INFRA.flow[sel];
   const leg = (t, s, last) => `<div class="leg${last ? " last" : ""}"><b>${t}</b>${esc(s)}</div>`;
   return `<div class="between"><span class="tag">${phase ? "2차 · 심화" : "1차 · MVP"}</span><button class="btn sm" type="button" data-hop="">닫기</button></div><h2>${esc(part(sel)[0])}</h2><p>${esc(role)}</p><div class="path">${esc(path)}</div>`
     + leg("받는 내용", from) + leg("처리 과정", work) + leg("전달 결과", result, true) + `<div class="check"><b>확인할 점</b>${esc(check)}</div><h3>연결된 구성요소</h3>${hops([...related()].filter(k => k !== sel))}`;
 }
-function showMap() { all("[data-layout]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.layout === phase)); draw(); $("side").innerHTML = sideHtml(); $("side").scrollTop = 0; }
-function select(k) { sel = k; showMap(); if (innerWidth <= 960) $(k ? "side" : "map").scrollIntoView({ block: "start" }); }
+function showMap() {
+  all("[data-layout]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.layout === phase)); draw();
+  $("parts").innerHTML = GROUPS.map(([t, ks]) => `<div><h2>${t}</h2>${hops(ks)}</div>`).join("");
+  $("side").hidden = !sel; $("side").innerHTML = sel ? sideHtml() : ""; $("side").scrollTop = 0; z === 1 && !tx && !ty ? fit() : paint(); // 확대하거나 옮겨 보던 중이면 배율을 그대로 둔다
+}
+function select(k) { sel = k; showMap(); }
+$("parts").onclick = e => { const k = e.target.closest("[data-hop]")?.dataset.hop; if (k) { select(k === sel ? "" : k); $("parts").querySelector(`[data-hop="${k}"]`).focus({ preventScroll: true }); } };
 $("side").onclick = e => { const b = e.target.closest("[data-hop]"); if (b) select(b.dataset.hop); };
 all("[data-layout]").forEach(b => b.onclick = () => { phase = +b.dataset.layout; if (!has(sel)) sel = ""; showMap(); fit(); });
-$("reset-view").onclick = () => { sel = ""; showMap(); fit(); };
 addEventListener("keydown", e => { if (e.key === "Escape" && sel && !$("map").hidden) select(""); });
 
 /* ── 회의 검토. 고른 것은 이 브라우저에만 저장한다 ── */
@@ -176,6 +179,7 @@ $("export").onclick = () => { const a = document.createElement("a"); a.href = UR
 function show(name) {
   const map = name !== "review"; $("map").hidden = !map; $("board").hidden = map;
   all("[data-view]").forEach(b => b.setAttribute("aria-pressed", (b.dataset.view === "map") === map));
+  all(".tools").forEach(t => { t.hidden = (t.dataset.for === "map") !== map; });
   if (map) { showMap(); fit(); } else showBoard();
 }
 all("[data-view]").forEach(b => b.onclick = () => { show(b.dataset.view); history.replaceState(null, "", b.dataset.view === "review" ? "#review" : location.pathname); scrollTo(0, 0); });

@@ -1153,11 +1153,12 @@ function switchTab(tab) {
   state.tab = tab;
   document.querySelectorAll("[data-tab]").forEach(b => { const on = b.dataset.tab === tab; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
   for (const t of ["full", "domain", "matrix"]) $(`tab-${t}`).classList.toggle("hidden", t !== tab);
+  document.querySelectorAll(".tools").forEach(t => t.classList.toggle("hidden", t.dataset.for !== tab));
   if (tab === "domain") { renderDomainPills(); renderDomainView(); }
   if (tab === "full" && !fullPZ.touched) fullPZ.fit();
   window.scrollTo(0, 0);
 }
-$("summary").textContent = `${DATA.ucs.length}개 중 구현 ${countState(DATA.ucs, "done")}개, 미완성 ${countState(DATA.ucs, "frame")}개, 코드 없음 ${countState(DATA.ucs, "none")}개`;
+$("summary").textContent = `${DATA.ucs.length}개 중 구현 ${countState(DATA.ucs, "done")}개, 미완성 ${countState(DATA.ucs, "frame")}개, 코드\u00a0없음\u00a0${countState(DATA.ucs, "none")}개`;
 $("asof").textContent = `${DATA.checked} 저장소 기준`;
 $("questions-sum").textContent = `아직 정하지 않은 질문 ${DATA.questions.length}건이 유즈케이스 ${DATA.ucs.filter(u => u.question).length}개에 걸려 있습니다. 유즈케이스를 누르면 다이어그램에서 위치와 상세 명세를 볼 수 있습니다.`;
 $("actor-filters").innerHTML = FILTERS.map(([k, name]) => `<button type="button" class="pill-btn" data-filter="${k}"${k === "warn" ? ' data-c="warn"' : ""}>${name} <b></b></button>`).join("");
@@ -1185,13 +1186,13 @@ domainPZ = new PanZoom($("domain-svg-wrap"), $("domain-zoom"), { wheelPan: false
 window.addEventListener("resize", sizeDomainStage);
 $("full-screen").hidden = !document.fullscreenEnabled;
 $("full-screen").addEventListener("click", () => document.fullscreenElement ? document.exitFullscreen() : $("tab-full").requestFullscreen());
-document.addEventListener("fullscreenchange", () => { $("full-screen").textContent = document.fullscreenElement ? "전체 화면 닫기" : "전체 화면"; });
+document.addEventListener("fullscreenchange", () => { const b = $("full-screen"); b.ariaLabel = b.title = document.fullscreenElement ? "전체 화면 닫기" : "전체 화면"; });
 $("more-btn").addEventListener("click", () => { const open = $("more").hidden; $("more").hidden = !open; $("more-btn").setAttribute("aria-expanded", open); });
 
 document.querySelectorAll("[data-tab]").forEach((b, i, all) => {
   b.addEventListener("click", () => switchTab(b.dataset.tab));
   b.addEventListener("keydown", e => { // 화살표로 탭 이동
-    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!step) return;
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!step) return;
     const next = all[(i + step + all.length) % all.length];
     e.preventDefault(); next.focus(); switchTab(next.dataset.tab);
   });
@@ -1219,7 +1220,7 @@ $("domain-pills").addEventListener("click", e => {
   state.activeDomain = b.dataset.dom; renderDomainPills(); renderDomainView();
   $("domain-pills").querySelector(`[data-dom="${state.activeDomain}"]`).focus({ preventScroll: true });
 });
-for (const id of ["tab-domain", "tab-matrix"]) $(id).addEventListener("click", e => {
+for (const id of ["jump", "tab-domain", "tab-matrix"]) $(id).addEventListener("click", e => {
   if (e.target.closest("a")) return;
   const t = e.target.closest("[data-goto], [data-port], [data-show-rel], [data-show]"); if (!t) return;
   const d = t.dataset;
@@ -1229,7 +1230,8 @@ for (const id of ["tab-domain", "tab-matrix"]) $(id).addEventListener("click", e
   else showInDiagram("uc", d.show);
 });
 document.addEventListener("keydown", e => {
-  if (e.target.closest("input[type=search]") || e.metaKey || e.ctrlKey || e.altKey || state.tab === "matrix") return;
+  if (e.target.closest("input[type=search]") || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (state.tab === "matrix") return;
   const pz = state.tab === "full" ? fullPZ : domainPZ;
   if (e.key === "+" || e.key === "=") pz.zoomBy(1.25);
   else if (e.key === "-") pz.zoomBy(0.8);

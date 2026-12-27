@@ -14,3 +14,16 @@
     document.getElementById("theme").onclick = () => { const next = root.dataset.theme === "dark" ? "light" : "dark"; try { localStorage.setItem("mopl-theme", next); } catch {} apply(next); };
   });
 })();
+// 왼쪽 메뉴 접기. 버튼이나 B 키로 접고, 다른 탭으로 가도 그대로 둔다
+(() => {
+  const root = document.documentElement, KEY = "mopl-side";
+  try { root.dataset.side = localStorage.getItem(KEY) || ""; } catch {}
+  document.addEventListener("DOMContentLoaded", () => {
+    const head = document.querySelector(".lside-t"); if (!head) return;
+    const b = document.createElement("button"); b.id = "side-toggle"; b.className = "btn icon"; b.type = "button"; b.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>'; head.append(b);
+    const paint = () => { const min = root.dataset.side === "min", name = `왼쪽 메뉴 ${min ? "펼치기" : "접기"}`; b.setAttribute("aria-expanded", !min); b.ariaLabel = name; b.title = `${name} (B)`; };
+    b.onclick = () => { root.dataset.side = root.dataset.side === "min" ? "" : "min"; try { localStorage.setItem(KEY, root.dataset.side); } catch {} paint(); dispatchEvent(new Event("resize")); };
+    paint();
+    addEventListener("keydown", e => { if (e.code === "KeyB" && !e.metaKey && !e.ctrlKey && !e.altKey && !e.target.closest?.("input, textarea")) b.click(); });
+  });
+})();

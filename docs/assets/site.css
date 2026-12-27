@@ -35,3 +35,13 @@ code { font: 500 .92em/1.5 var(--mono); padding: 1px 5px; border-radius: 4px; ba
   .menu-btn { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 46px; margin-bottom: 10px; padding: 0 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); font-size: 15px; } .menu-btn span { flex: none; color: var(--ink-3); } .menu-btn span::after { content: "/"; margin-left: 8px; } .menu-btn b { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 }
 @media (max-width: 640px) { .page.narrow, .guide { padding-top: 12px; } .prose { padding: 22px 18px 32px; } .prose h1 { font-size: 25px; } .prose table { font-size: 14px; } .prose th, .prose td { padding-inline: 9px; } }
+
+/* 오른쪽 상세 창. site.js의 Drawer가 연다. 창이 열리면 .slide 안의 그림을 옆으로 밀어 볼 수 있어 고른 것이 가려지지 않는다 */
+.content { --drawer: 440px; } .content:fullscreen { overflow: auto; padding: 12px; background: var(--bg); }
+.drawer { position: fixed; z-index: 20; top: calc(var(--head-h) + 22px); right: 24px; bottom: 22px; width: var(--drawer); display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line-2); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); } :fullscreen > .drawer { top: 22px; }
+.drawer-h { flex: none; display: flex; align-items: center; gap: 6px; padding: 8px 8px 8px 18px; border-bottom: 1px solid var(--line); } .drawer-h > span { flex: 1; min-width: 0; font: 650 13px var(--mono); color: var(--ink-2); }
+.drawer-h .acts:not([hidden]) { display: flex; gap: 6px; } .drawer .adr-no { display: none; } /* 번호는 위쪽에 이미 있다 */
+.drawer-b { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 16px 18px 24px; } .drawer-b:focus-visible { outline-offset: -2px; }
+.drawer .prose { padding: 0; font-size: 15px; line-height: 1.7; } .drawer .prose h1 { font-size: 21px; } .drawer .prose h2 { margin-top: 30px; font-size: 17px; } .drawer .prose table { font-size: 14px; }
+.slide.pushed { display: flex; overflow-x: auto; scrollbar-width: thin; } .slide.pushed > * { flex: 0 0 100%; } .slide.pushed::after { content: ""; flex: 0 0 calc(var(--drawer) + 20px); }
+@media (max-width: 960px) { .drawer, :fullscreen > .drawer { inset: auto 0 0; width: auto; height: 60dvh; border-width: 1px 0 0; border-radius: 14px 14px 0 0; } .slide.pushed { display: block; } .slide.pushed::after { content: none; } .content:has(> .drawer) { padding-bottom: 60dvh; } }
