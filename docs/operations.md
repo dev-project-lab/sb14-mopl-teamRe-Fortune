@@ -67,4 +67,25 @@ scripts/smoke-test.sh
 
 `main` 빌드가 통과하면 Actions 실행 화면에 `mopl-커밋SHA` 이름으로 JAR과 SHA-256 체크섬을 14일 동안 보관합니다. 압축을 푼 폴더에서 `shasum -a 256 -c mopl.jar.sha256`으로 확인합니다.
 
-서버 배포는 아직 하지 않습니다. 검토 중인 AWS 구성은 [인프라](infra/) 탭에 있습니다. 배포할 서버, 환경마다 비밀 값을 넣는 방법, 승인할 사람, DB 변경 순서, 상태 확인과 되돌리는 기준을 정한 뒤 연결합니다.
+### AWS에 배포
+
+비용을 아끼려고 **테스트와 발표 기간에만 켭니다.** 켜 두면 `main`에 머지할 때마다 `build.yml`의 `deploy`가 이미지를 ECR에 올리고 ECS의 앱을 새 버전으로 바꿉니다. 꺼 두면 `deploy`를 건너뜁니다. 구성은 [인프라](infra/) 탭의 1차 MVP이고 코드는 `infra/`에 있습니다. Redis는 쓰는 기능이 생기면 `infra/main.tf`의 `redis`를 `true`로 바꿔 켭니다. 아직 쓰는 코드가 없는 S3도 만들지 않았습니다.
+
+- 새 버전이 켜지지 않으면 ECS가 이전 버전으로 되돌리고 `deploy`가 빨간불이 됩니다. 로그는 CloudWatch의 `/ecs/mopl`에 있습니다.
+- **되돌려도 DB는 그대로입니다.** 배포하는 동안에는 이전 버전과 새 버전이 함께 돌아가므로, 이전 버전도 돌아가는 SQL만 올립니다.
+- 비밀 값은 Parameter Store의 `/mopl/prod/`에만 둡니다. 코드, GitHub, Terraform 상태 파일에는 없습니다.
+- 도메인을 정하기 전이라 HTTP입니다. 주고받는 내용이 암호화되지 않으니 **실제로 쓰는 비밀번호로 가입하거나 로그인하지 않습니다.**
+
+### AWS 켜고 끄기
+
+AWS 계정을 관리하는 사람만 합니다. AWS CLI, Terraform 1.11 이상, `gh`가 필요합니다.
+
+```sh
+aws login --profile mopl
+sh scripts/aws.sh on     # 만들 것을 보여 주고, yes를 적으면 만든 뒤 main을 배포한다
+sh scripts/aws.sh off    # 지울 것을 보여 주고, yes를 적으면 모두 지운다. DB 내용과 로그도 사라진다
+```
+
+켤 때마다 서버 주소가 바뀝니다. 새 주소는 저장소 변수 `APP_URL`에 들어갑니다. `infra/`를 고쳤을 때도 `on`을 다시 실행합니다.
+
+앱 설정(`app.tf`의 환경 변수, CPU, 메모리)을 바꾸면 다음 배포부터 적용됩니다.
