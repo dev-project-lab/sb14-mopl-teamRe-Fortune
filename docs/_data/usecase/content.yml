@@ -1,0 +1,113 @@
+# 콘텐츠 유즈케이스. 필드의 뜻은 README.md에 있다
+
+- id: UC-C01
+  title: 콘텐츠 조회
+  shortLines: [콘텐츠 조회]
+  actors: [member, admin]
+  code: [content]
+  api: ["GET /api/contents | 검색 keywordLike, typeEqual, tagsIn. 정렬 createdAt, watcherCount, rate"]
+  tables: [contents, content_tags]
+  state: frame
+  notes: [목록용 인덱스는 아직 없습니다. 정해지면 새 마이그레이션으로 추가합니다.]
+  sections:
+    기본 흐름: |-
+      1. 인증된 사용자가 콘텐츠 목록을 조회한다.
+      2. 검색어, 카테고리, 필터, 정렬 기준을 선택한다.
+      3. 스크롤하면 다음 페이지를 이어서 조회한다.
+    비즈니스 로직: |-
+      1. 검색어, 카테고리, 필터 조건에 모두 맞는 콘텐츠를 정렬 기준에 따라 조회한다.
+      2. 마지막으로 조회한 콘텐츠의 다음부터 이어서 조회한다. (커서 페이지네이션)
+      3. 다음 페이지가 있는지를 Boolean(hasNext)으로 함께 응답한다.
+    예외·대안 흐름: |-
+      2a. 조건에 맞는 콘텐츠가 없는 경우: 빈 목록을 응답한다.
+      3a. 다음 페이지가 없는 경우: 더 이상 조회하지 않는다.
+
+- id: UC-C02
+  title: 콘텐츠 생성
+  shortLines: [콘텐츠 생성]
+  actors: [admin]
+  adminOnly: true
+  externals: [s3]
+  code: [content]
+  api: ["POST /api/contents | multipart, request와 thumbnail"]
+  tables: [contents, content_tags]
+  state: frame
+  notes: [API 명세에서 thumbnail은 선택값입니다. 화면은 등록할 때 반드시 고르게 합니다.]
+  sections:
+    기본 흐름: |-
+      1. 콘텐츠 생성을 클릭한다.
+      2. 콘텐츠 정보를 입력한다.
+      3. 콘텐츠가 생성되고 목록에 표시된다.
+    비즈니스 로직: |-
+      1. 로그인한 사용자가 관리자가 맞는지 확인한다.
+      2. 필수 입력값을 검증한다.
+      3. 썸네일 이미지를 S3에 업로드한다.
+      4. 이미지 키(contents.thumbnail_key)와 검증된 입력값을 DB에 저장한다.
+    예외·대안 흐름: |-
+      1a. 관리자가 아닌 경우: 403을 응답한다.
+      2a. 필수 값이 없거나 형식에 맞지 않으면 400을 응답한다.
+      3a. 썸네일 이미지 업로드 실패 시 500을 응답한다.
+
+- id: UC-C03
+  title: 콘텐츠 단건 조회
+  shortLines: [콘텐츠 단건 조회]
+  actors: [member, admin]
+  externals: [s3]
+  code: [content]
+  api: ["GET /api/contents/{contentId}"]
+  tables: [contents, content_tags]
+  state: frame
+  sections:
+    기본 흐름: |-
+      1. 콘텐츠를 클릭한다.
+      2. 콘텐츠 상세 정보가 표시된다.
+    비즈니스 로직: |-
+      1. 콘텐츠 ID로 상세 정보를 조회한다.
+      2. 저장된 이미지 키(thumbnail_key)를 S3 접근 주소(thumbnailUrl)로 변환한다.
+
+- id: UC-C04
+  title: 콘텐츠 삭제
+  shortLines: [콘텐츠 삭제]
+  actors: [admin]
+  adminOnly: true
+  code: [content]
+  api: ["DELETE /api/contents/{contentId}"]
+  tables: [contents, content_tags, reviews, playlist_contents, watch_sessions]
+  state: frame
+  question: 콘텐츠를 삭제할 때 시청 중인 사용자의 화면은 어떻게 처리하는가?
+  known: DB에서는 정해졌습니다. 콘텐츠를 지우면 시청 세션 행도 함께 지워집니다. 보고 있던 사람에게 알릴지, 어디로 보낼지는 정해지지 않았습니다.
+  sections:
+    기본 흐름: 1. 콘텐츠 삭제를 클릭한다.
+    비즈니스 로직: |-
+      1. 로그인한 사용자가 관리자가 맞는지 확인한다.
+      2. 콘텐츠와 연관된 데이터를 함께 삭제한다. (리뷰, 태그, 플레이리스트에 담긴 기록, 시청 세션)
+      3. 플레이리스트 자체는 남긴다.
+
+- id: UC-C05
+  title: 콘텐츠 수정
+  shortLines: [콘텐츠 수정]
+  actors: [admin]
+  adminOnly: true
+  externals: [s3]
+  code: [content]
+  api: ["PATCH /api/contents/{contentId} | multipart, thumbnail은 바꿀 때만"]
+  tables: [contents, content_tags]
+  state: frame
+  diffs:
+    - said: "API 명세: 요청 형식이 application/json"
+      repo: 화면은 항상 multipart로 보냅니다. 서버도 multipart로 받아야 하고, 계약 검사에서는 빼 두었습니다.
+      src: [src/test/java/com/sprint/mopl/contract/ApiContract.java, ApiContract.EXCLUDED]
+  sections:
+    기본 흐름: |-
+      1. 콘텐츠 수정을 클릭한다.
+      2. 콘텐츠 수정 정보를 입력한다.
+      3. 콘텐츠가 수정되고 목록에 표시된다.
+    비즈니스 로직: |-
+      1. 로그인한 사용자가 관리자가 맞는지 확인한다.
+      2. 필수 입력값을 검증한다.
+      3. 새 썸네일 파일이 있으면 S3에 업로드하고 이미지 키(contents.thumbnail_key)를 바꾼다. 없으면 기존 이미지를 그대로 둔다.
+      4. 검증된 입력값을 DB에 저장한다.
+    예외·대안 흐름: |-
+      1a. 관리자가 아닌 경우: 403을 응답한다.
+      2a. 필수 값이 없거나 형식에 맞지 않으면 400을 응답한다.
+      3a. 썸네일 이미지 업로드 실패 시 500을 응답한다.

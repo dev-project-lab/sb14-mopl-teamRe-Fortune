@@ -1,0 +1,190 @@
+# 유즈케이스끼리의 관계와 확인할 것. 유즈케이스의 id를 바꾸면 여기도 함께 고친다
+# 관계를 더하거나 빼면 선을 그리는 docs/usecase/usecase.js도 고친다. 어긋나면 scripts/usecase-check.mjs가 알려 준다
+
+# when: 이 조건에서만 부르는 «include». 없으면 늘 부른다
+relations:
+  - id: rel-a05-a02
+    from: UC-A05
+    to: UC-A02-1
+    type: include
+    label: 임시 비밀번호 로그인
+    evidence: UC-A05 기본 흐름 3. 화면도 임시 비밀번호로 로그인 API를 부릅니다.
+  - id: rel-b03-c04
+    from: UC-B03
+    to: UC-C04
+    type: include
+    label: 콘텐츠 삭제 위임
+    when: 지울 대상이 콘텐츠일 때만
+    evidence: UC-B03 비즈니스 로직 2. 전용 주소가 없어 DELETE /api/contents/{contentId}를 씁니다.
+  - id: rel-b03-r03
+    from: UC-B03
+    to: UC-R03
+    type: include
+    label: 리뷰 삭제 위임
+    when: 지울 대상이 리뷰일 때만
+    evidence: UC-B03 비즈니스 로직 2. 전용 주소가 없어 DELETE /api/reviews/{reviewId}를 씁니다. 관리자에게 허용할지는 확인이 필요합니다.
+  - id: rel-b03-p06
+    from: UC-B03
+    to: UC-P06
+    type: include
+    label: 플리 삭제 위임
+    when: 지울 대상이 플레이리스트일 때만
+    evidence: UC-B03 비즈니스 로직 2. 전용 주소가 없어 DELETE /api/playlists/{playlistId}를 씁니다. 관리자에게 허용할지는 확인이 필요합니다.
+  - id: rel-p03-p08
+    from: UC-P03
+    to: UC-P08
+    type: include
+    label: 생성 후 콘텐츠 추가
+    evidence: UC-P03 기본 흐름 3-3. 화면은 만든 뒤 콘텐츠 추가 API를 이어서 부릅니다.
+  - id: rel-p08-p01
+    from: UC-P08
+    to: UC-P01
+    type: include
+    label: 소유자 플리 조회
+    evidence: UC-P08 비고. 화면은 추가 창을 열 때 ownerIdEqual로 내 플레이리스트를 조회합니다.
+  - id: rel-d02-d07
+    from: UC-D02
+    to: UC-D07
+    type: extend
+    label: 대화방 없을 시(404)
+    evidence: UC-D07 예외 2b. 화면은 404를 받으면 대화방 생성 API를 부릅니다.
+  - id: rel-d04-d05
+    from: UC-D04
+    to: UC-D05
+    type: include
+    label: 메시지 목록 표시
+    evidence: "UC-D04 기본 흐름 2: '해당 대화방의 상대방 정보와 메시지 목록이 표시된다.'"
+  - id: rel-d04-d03
+    from: UC-D04
+    to: UC-D03
+    type: include
+    label: 진입 시 읽음 처리
+    when: 마지막 메시지가 있을 때만
+    evidence: UC-D03 기본 흐름 2~3. 화면은 대화방을 연 뒤 마지막 메시지 ID로 읽음 처리 API를 부릅니다. 메시지가 없는 새 방에서는 부르지 않습니다.
+  - id: rel-d06-d08
+    from: UC-D06
+    to: UC-D08
+    type: extend
+    label: 미열람 수신자 시
+    evidence: "UC-D06 비즈니스 로직 2~3: 받는 사람이 대화방을 보고 있지 않으면 SSE로 알림을 보냅니다."
+  - id: rel-f01-n03
+    from: UC-N03
+    to: UC-F01
+    type: extend
+    label: 팔로우 알림
+    evidence: docs/architecture.md 이벤트 표. follow는 FollowCreatedEvent만 발행하고 notification이 받습니다.
+  - id: rel-p04-n03
+    from: UC-N03
+    to: UC-P04
+    type: extend
+    label: 구독 알림
+    evidence: UC-P04 비즈니스 로직 3. 구독 이벤트 레코드는 아직 없습니다.
+  - id: rel-n03-b01
+    from: UC-N03
+    to: UC-B01
+    type: extend
+    label: 권한 변경 알림
+    evidence: "UC-N03 사후조건: 권한이 변경된 사용자에게 보냅니다. 권한 변경 이벤트 레코드는 아직 없습니다."
+  - id: rel-n03-p08
+    from: UC-N03
+    to: UC-P08
+    type: extend
+    label: 구독자 전체 알림
+    evidence: "UC-N03 사후조건: 해당 플레이리스트의 구독자 전체에게 보냅니다. 콘텐츠 추가 이벤트 레코드는 아직 없습니다."
+  - id: rel-n03-d06
+    from: UC-N03
+    to: UC-D06
+    type: extend
+    label: DM 수신 알림
+    evidence: UC-N03 사후조건. SSE 전송은 DirectMessageCreatedEvent를 받은 sse가 바로 합니다. 알림 저장 여부는 확인이 필요합니다.
+
+# [유즈케이스, Port, 하는 일, 근거 종류, 근거]
+# 근거 종류: spec 유즈케이스에 적힘, arch docs/architecture.md에 적힘, infer 규칙에서 추정함(아직 팀이 정하지 않음)
+portUses:
+  - [UC-A05, mail, 임시 비밀번호를 메일로 보냄, spec, UC-A05 기본 흐름 2]
+  - [UC-A05, event, 비밀번호가 바뀌면 기존 세션을 지우도록 auth에 알림, infer, 로그인에서 auth가 user를 쓰면 user는 auth를 부를 수 없음(순환 금지 규칙)]
+  - [UC-B01, event, 권한이 바뀐 것을 알림에 전달, spec, UC-N03 사후조건]
+  - [UC-B02, event, 잠긴 회원의 세션을 지우도록 auth에 알림, infer, 로그인에서 auth가 user를 쓰면 user는 auth를 부를 수 없음(순환 금지 규칙)]
+  - [UC-C02, image, 썸네일 업로드, spec, UC-C02 비즈니스 로직 3]
+  - [UC-C03, image, 이미지 키를 접근 주소로 바꿈, spec, UC-C03 비즈니스 로직 2]
+  - [UC-C05, image, 새 썸네일이 있을 때만 업로드, spec, UC-C05 비즈니스 로직 3]
+  - [UC-F01, event, FollowCreatedEvent 발행, arch, 이벤트 표의 예시]
+  - [UC-P04, event, 구독 이벤트 발행, spec, UC-P04 비즈니스 로직 3]
+  - [UC-P08, event, 콘텐츠가 담긴 것을 구독자 알림에 전달, spec, UC-N03 사후조건]
+  - [UC-D06, event, DirectMessageCreatedEvent 발행, arch, SSE 흐름도]
+  - [UC-D06, emitter, 받는 사람의 SSE 연결을 찾아 보냄, arch, SSE 흐름도]
+  - [UC-N03, event, NotificationCreatedEvent 발행, arch, SSE 흐름도]
+  - [UC-N03, emitter, 접속한 사람의 SSE 연결을 찾아 보냄, arch, SSE 흐름도]
+
+# 아직 정하지 않은 질문. 글은 첫 번째 유즈케이스의 question을 쓴다. known은 확인된 내용을 가져올 유즈케이스
+# 한 유즈케이스에 질문이 둘이면 두 번째는 ask와 found로 여기에 적는다
+questions:
+  - ucs: [UC-A03-2]
+  - ucs: [ADMIN-SEED, CSRF]
+    known: [ADMIN-SEED, CSRF]
+  - ucs: [UC-B01]
+  - ucs: [UC-B03, UC-R03, UC-P06]
+  - ucs: [UC-C04]
+  - ucs: [UC-D06, UC-N03]
+  - ucs: [UC-D08]
+  - ucs: [UC-N03]
+    ask: 팔로워에게 알릴 ‘팔로우한 사용자의 주요 활동’은 무엇인가?
+    found: UC-N03에는 활동한 사용자의 팔로워 전체에게 보낸다고만 적혀 있습니다. 리뷰 작성인지 플레이리스트 생성인지는 저장소에 없어서 관계선도 긋지 않았습니다.
+
+# 저장소에서 답을 찾은 질문
+answered:
+  - ucs: [UC-C04]
+    question: 콘텐츠 삭제 시 플레이리스트 자체와 포함 관계 중 무엇을 삭제하는가?
+    answer: 포함 관계만 지웁니다. 콘텐츠를 지우면 DB가 playlist_contents의 행을 함께 지우고 플레이리스트는 남깁니다. 리뷰, 태그, 시청 세션도 함께 지워집니다.
+    src: [src/main/resources/db/migration/V20261223_0900__init.sql, ON DELETE CASCADE]
+  - ucs: [UC-F02]
+    question: 취소 로직에 ‘저장’이 적혀 있다. 이미 취소된 요청을 반복하면 관계가 다시 생기는가?
+    answer: 다시 생기지 않습니다. 팔로우는 POST /api/follows, 취소는 DELETE /api/follows/{followId}로 주소가 나뉘어 있습니다. 그래서 명세의 ‘저장’을 ‘삭제’로 고쳤습니다.
+    src: [src/test/resources/contract/openapi.json, "DELETE /api/follows/{followId}"]
+  - ucs: [UC-R02]
+    question: 리뷰 1개의 범위는 사용자와 콘텐츠의 조합인가? 카운트 2 이상 오류가 다른 작성자에게도 적용되는가?
+    answer: 사용자와 콘텐츠의 조합입니다. 회원은 콘텐츠마다 하나만 쓸 수 있고, 다른 회원의 리뷰 수는 상관없습니다.
+    src: [src/main/resources/db/migration/V20261223_0900__init.sql, uq_reviews_user_content]
+
+# 유즈케이스에는 있지만 저장소에 없는 것
+missing:
+  - uc: UC-A03-2
+    text: 소셜 로그인 코드와 라이브러리가 없습니다. API 명세에도 주소가 없고, 화면만 /oauth2/authorization/google과 kakao를 부릅니다.
+    src: [build.gradle, 소셜 로그인 자리만 주석]
+  - uc: UC-A06
+    text: 세션과 JWT를 검증하는 코드가 없습니다. 지금은 모든 요청을 통과시킵니다.
+    src: [src/main/java/com/sprint/mopl/common/security/SecurityConfig.java, anyRequest().permitAll()]
+  - uc: ADMIN-SEED
+    text: 첫 관리자 계정을 만드는 코드와 SQL이 없습니다.
+    src: [src/main/resources/db/migration/V20261223_0900__init.sql, users.role]
+  - uc: CSRF
+    text: 토큰을 받는 주소는 API 명세에 있습니다. 서버는 CSRF 검사를 꺼 두었습니다.
+    src: [src/main/java/com/sprint/mopl/common/security/SecurityConfig.java, csrf(AbstractHttpConfigurer::disable)]
+  - uc: UC-B03
+    text: 관리자 전용 삭제 주소가 API 명세에 없습니다. 대상 도메인의 삭제 주소를 함께 씁니다.
+    src: [src/test/resources/contract/openapi.json, DELETE 주소 세 개]
+  - uc: UC-D08
+    text: WebSocket 코드와 라이브러리가 없습니다. API 명세에도 주소가 없고, 화면만 /ws로 연결합니다.
+    src: [build.gradle, WebSocket 자리만 주석]
+
+# 저장소에는 있지만 유즈케이스에 없는 것
+extra:
+  - domain: user
+    name: 회원 한 명 조회 (프로필)
+    api: ["GET /api/users/{userId}"]
+    found: API 명세와 화면에 있습니다. F03, F04, S01이 말하는 프로필 화면이 부릅니다.
+    src: src/test/resources/contract/openapi.json
+  - domain: user
+    name: 프로필 수정 (이름, 이미지)
+    api: ["PATCH /api/users/{userId}"]
+    found: API 명세와 화면에 있습니다. 프로필 이미지(users.profile_image_key)를 무엇으로 저장할지는 정하지 않았습니다. 썸네일과 같은 Port를 쓰려면 content가 아니라 common에 둬야 합니다.
+    src: src/test/resources/contract/openapi.json
+  - domain: watchsession
+    name: 같이 보기 입장, 퇴장, 실시간 채팅
+    web: ["/sub/contents/{contentId}/watch", "/sub/contents/{contentId}/chat", "/pub/contents/{contentId}/chat"]
+    found: 화면만 부릅니다. API 명세와 서버 코드에는 없습니다.
+    src: src/main/resources/static/assets/index-JUo-k3gq.js
+  - domain: content
+    name: 콘텐츠 수집 배치
+    found: Spring Batch 라이브러리만 있습니다. 배치 코드와 외부 출처를 담을 컬럼은 아직 없습니다.
+    src: build.gradle
