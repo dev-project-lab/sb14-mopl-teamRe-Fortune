@@ -147,3 +147,48 @@ jobs:
         run: |
           echo "::error::빌드 또는 스모크 테스트가 실패했습니다. (build=${{ steps.gradle_build.outcome }}, smoke=${{ steps.smoke_test.outcome }})"
           exit 1
+
+  deploy:                              # main에 머지하면 AWS에 배포한다. AWS를 꺼 두면 건너뛴다(scripts/aws.sh)
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.AWS_DEPLOY_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    concurrency:
+      group: deploy                    # 한 번에 하나만 배포하고, 하던 배포는 끊지 않는다
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write                  # 저장된 키 대신 GitHub가 보증하는 토큰으로 AWS 권한을 잠깐 빌린다
+    env:
+      APP_URL: ${{ vars.APP_URL }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: AWS 권한 받기
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ap-southeast-2
+
+      - name: 이미지를 만들어 ECR에 올리기
+        run: |
+          registry=$(aws sts get-caller-identity --query Account --output text).dkr.ecr.ap-southeast-2.amazonaws.com
+          image=$registry/mopl:$GITHUB_SHA
+          echo "IMAGE=$image" >> "$GITHUB_ENV"
+          aws ecr get-login-password | docker login --username AWS --password-stdin "$registry"
+          if docker manifest inspect "$image" > /dev/null 2>&1; then
+            echo "이미 올린 이미지입니다. 그대로 배포합니다."   # 배포만 다시 실행했을 때
+          else
+            docker build -t "$image" .
+            docker push "$image"
+          fi
+
+      - name: ECS에 배포하고 기다리기
+        run: scripts/deploy-ecs.sh "$IMAGE"
+
+      - name: 밖에서 접속되는지 확인
+        run: |
+          curl -fsS --max-time 10 --retry 5 --retry-delay 5 --retry-all-errors "$APP_URL/actuator/health"
+          echo "✅ 배포 완료: $APP_URL" >> "$GITHUB_STEP_SUMMARY"
