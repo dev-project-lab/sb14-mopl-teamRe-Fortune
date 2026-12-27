@@ -39,17 +39,17 @@ const commOf = r => r.from === "UC-B03"
 const roleOf = r => r.when ? `${r.label}, ${r.when}` : r.label;
 
 const DOMAIN_MIN_FIT = 0.55;
-const FILTERS = [["all", "전체 액터"], ["guest", "비회원"], ["member", "회원"], ["adminOnly", "관리자 전용"], ["adminAll", "관리자 상속 포함"], ["system", "시스템"], ["warn", "확인 필요"], ["none", "코드 없음"]];
+const FILTERS = [["all", "전체 액터"], ["guest", "비회원"], ["member", "회원"], ["adminOnly", "관리자 전용"], ["adminAll", "관리자 상속 포함"], ["system", "시스템"], ["warn", "확인 필요"], ["none", "코드 없음"], ["done", "구현됨"]];
 const ACTOR_FILTER = { guest: "guest", member: "member", admin: "adminOnly", system: "system" };
 const FILTER_ACTORS = { guest: ["guest"], member: ["member"], adminOnly: ["admin"], adminAll: ["admin", "member"], system: ["system"] };
 
 // sel: 인스펙터에 열린 대상 { kind: uc | actor | ext | port | rel | part, id }
-const state = { tab: "full", view: "domain", filter: "all", part: null, sel: null, hover: null, showRels: true, showExt: true, showPorts: true, activeDomain: "auth" };
+const state = { tab: "full", view: "domain", filter: "all", part: null, sel: null, hover: null, hoverActor: null, showRels: true, showExt: true, showPorts: true, activeDomain: "auth" };
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const codeOf = u => u.noId ? "번호 미정" : u.id;
-const shortCode = u => u.noId ? "미정" : u.id.replace("UC-", "");
+const codeOf = u => u.noId ? "번호 없음" : u.id;
+const shortCode = u => u.noId ? "-" : u.id.replace("UC-", "");
 const domName = u => domByKey[u.domain].name;
 const actorNames = u => u.actors.map(a => PRIMARY_ACTORS[a].name).join(", ");
 const relsOf = id => DATA.relations.filter(r => r.from === id || r.to === id);
@@ -166,6 +166,11 @@ function drawUseCase(parent, uc, p, z, onClick) {
   if (uc.question) {
     el("circle", { class: "q-badge", cx: x + w - 9 * z, cy: y + 4 * z, r: 8.5 * z }, g);
     el("text", { class: "q-mark", x: x + w - 9 * z, y: y + 8 * z, "font-size": 11.5 * z }, g, "?");
+  }
+  if (uc.state === "done") { // ?와 함께 있으면 그 왼쪽에 놓는다
+    const cx = x + w - (uc.question ? 28 : 9) * z, cy = y + 4 * z;
+    el("circle", { class: "done-badge", cx, cy, r: 8.5 * z }, g);
+    el("path", { class: "done-mark", d: `M ${cx - 3.8 * z} ${cy + .2 * z} l ${2.7 * z} ${2.8 * z} l ${4.9 * z} ${-5.4 * z}` }, g);
   }
   el("title", {}, g, `${codeOf(uc)} ${uc.title} (${actorNames(uc)})\n담당 ${partName(part)}, ${STATE[uc.state][0]}${uses.length ? `\nPort: ${uses.map(u => PORTS[u.port].name).join(", ")}` : ""}`);
   activate(g, `${codeOf(uc)} ${uc.title}, 담당 ${partName(part)}, ${STATE[uc.state][0]}${uc.question ? ", 확인 필요" : ""}`, () => onClick(uc.id));
@@ -304,6 +309,15 @@ let fullPos = {}, fullBox = {}, fullZone = {}, fullSize = [1, 1], actorCol = nul
 const GRID_COLS = 8, GRID_ROWS = 5;
 const coordOf = p => "ABCDEFGH"[Math.min(GRID_COLS - 1, Math.floor(p.cx / fullSize[0] * GRID_COLS))] + (Math.min(GRID_ROWS - 1, Math.floor(p.cy / fullSize[1] * GRID_ROWS)) + 1);
 
+/* 자리가 적혀 있지 않은 유즈케이스를 도메인 상자에 넣는다. 빈칸(null)을 먼저 채우고, 모자라면 줄을 더한다.
+   관계선이 상자 아래쪽으로 나가는 도메인은 새 줄을 위에 더해, 선이 새 타원 뒤로 지나가지 않게 한다 */
+const ADD_ON_TOP = ["user", "review", "conversation", "content"];
+function fillRows(key, rows) {
+  const listed = rows.flat(), rest = DATA.ucs.filter(u => u.domain === key && !listed.includes(u.id)).map(u => u.id), more = [];
+  const full = rows.map(row => row.map(id => id ?? rest.shift() ?? null));
+  while (rest.length) more.push([rest.shift(), rest.shift() ?? null]);
+  return ADD_ON_TOP.includes(key) ? [...more, ...full] : [...full, ...more];
+}
 function placeRows(key, x, y, w, h, rows, { pad, head, foot, ow, oh, cg }) {
   fullBox[key] = { x, y, w, h, r: x + w, b: y + h };
   const gap = rows.length > 1 ? (h - head - foot - rows.length * oh) / (rows.length - 1) : 0;
@@ -354,6 +368,11 @@ function drawHomePorts(L, domKey) {
   }
 }
 
+/* 마우스를 올린 동안만 강조한다 */
+function onHover(node, key, id) {
+  node.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") { state[key] = id; applyVisual(); } });
+  node.addEventListener("pointerleave", () => { if (state[key]) { state[key] = null; applyVisual(); } });
+}
 function renderFullDiagram() {
   fullPos = {}; fullBox = {}; fullZone = {};
   const svg = el("svg", { class: "d", role: "group", "aria-label": `MOPL 전체 유즈케이스 다이어그램, ${state.view === "part" ? "파트별" : "도메인별"} 보기` });
@@ -393,9 +412,9 @@ function renderFullDiagram() {
 
   for (const uc of DATA.ucs) {
     const g = drawUseCase(L.nodes, uc, fullPos[uc.id], 1, id => select("uc", id));
-    g.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") { state.hover = uc.id; applyVisual(); } });
-    g.addEventListener("pointerleave", () => { if (state.hover) { state.hover = null; applyVisual(); } });
+    onHover(g, "hover", uc.id);
   }
+  svg.querySelectorAll("[data-actor].actor-node").forEach(g => onHover(g, "hoverActor", g.dataset.actor));
   buildMinimap(); buildRulers();
   fullPZ.mount(svg, world, ...fullSize);
   fitText(svg);
@@ -405,9 +424,10 @@ function renderFullDiagram() {
 /* ---------- 9개 도메인 배치 ---------- */
 function layoutDomains(c) {
   const { L, assoc, gen, ext, rel, actors, externals, system } = c, p = fullPos;
-  const W = 1760, H = 962, DW = 412, HEAD = 34, colX = [184, 654, 1124], bandY = [64, 472, 708], bandInner = [300, 108, 172];
+  const DW = 412, HEAD = 34, colX = [184, 654, 1124];
   const o = { pad: 14, head: HEAD, foot: 18, ow: 180, oh: 44, cg: 24 };
   // 관계선이 다른 타원을 지나지 않도록 잡은 배치: [열, 밴드, [[왼쪽, 오른쪽], …]] · 1칸짜리 행은 전체 폭
+  // 여기에 없는 유즈케이스는 fillRows가 자리를 정한다
   const LAYOUT = {
     auth: [0, 0, [["UC-A01", "UC-A03-2"], ["UC-A02-1", "UC-A04"], ["UC-A05", "UC-A06"], ["ADMIN-SEED", "CSRF"]]],
     playlist: [1, 0, [["UC-P01", "UC-P02"], ["UC-P03", "UC-P04"], ["UC-P06", "UC-P05"], ["UC-P07", "UC-P08"], ["UC-P09", null]]],
@@ -417,32 +437,41 @@ function layoutDomains(c) {
     notification: [2, 1, [["UC-N03"], ["UC-N01", "UC-N02"]]],
     follow: [0, 2, [["UC-F01", "UC-F02"], ["UC-F03", "UC-F04"]]],
     watchsession: [1, 2, [["UC-S01"], ["UC-S02"]]],
-    content: [2, 2, [["UC-C01", "UC-C02"], ["UC-C04", "UC-C03"], ["UC-C05", null]]],
+    content: [2, 2, [["UC-C01", "UC-C02"], ["UC-C04", "UC-C03"], [null, "UC-C05"]]],
   };
-  for (const [key, [col, b, rows]] of Object.entries(LAYOUT)) placeRows(key, colX[col], bandY[b], DW, HEAD + (b === 2 && rows.length === 2 ? 108 : bandInner[b]) + 18, rows, o);
-  system(150, 10, 1422, 942, 184);
+  // 줄이 늘면 그 밴드가 커지고(한 줄에 64), 아래의 상자와 통로가 그만큼 내려간다. 1, 2, 3은 밴드 하나, 둘, 셋을 지난 자리
+  const inner = [300, 108, 172], filled = Object.fromEntries(Object.entries(LAYOUT).map(([key, [, , rows]]) => [key, fillRows(key, rows)]));
+  const grow = b => 64 * Math.max(...Object.entries(LAYOUT).filter(([, l]) => l[1] === b).map(([key, l]) => filled[key].length - l[2].length));
+  const d1 = grow(0), d2 = d1 + grow(1), d3 = d2 + grow(2), bandY = [64, 472 + d1, 708 + d2], W = 1760, H = 962 + d3;
+  for (const [key, [col, b, rows]] of Object.entries(LAYOUT)) {
+    const low = b === 2 && rows.length === 2; // 두 줄짜리 상자는 셋째 밴드에서도 낮게 둔다
+    placeRows(key, colX[col], bandY[b], DW, HEAD + (low ? 108 + 64 * (filled[key].length - 2) : inner[b] + [d1, d2 - d1, d3 - d2][b]) + 18, filled[key], o);
+  }
+  system(150, 10, 1422, 942 + d3, 184);
   for (const dom of DATA.domains) drawDomainBox(L, dom, 14, true);
   for (const k of ["auth", "content", "notification"]) drawHomePorts(L, k);
-  drawCommonNote(L, 184, 896, 882, 40, ["공통 «include»: 모든 인증 API 1단계 검증 = UC-A06 (세션 ID + JWT 검증)"]);
+  drawCommonNote(L, 184, 896 + d3, 882, 40, ["공통 «include»: 모든 인증 API 1단계 검증 = UC-A06 (세션 ID + JWT 검증)"]);
 
   /* 액터 연결선: 영역 사이 통로를 따라 영역 테두리까지 */
-  const AX = 62, A = { guest: 120, system: 262, member: 436, admin: 592 }, ax = AX + 24, m1 = 436, a2 = 678, m2 = 694;
+  const AX = 62, A = { guest: 120, system: 262, member: 436 + d1, admin: 592 + d2 }, ax = AX + 24, m1 = A.member, a2 = 678 + d2, m2 = 694 + d2;
+  const [low1, top2, top3] = [416 + d1, bandY[1], bandY[2]]; // 첫 밴드의 아래, 둘째와 셋째 밴드의 위
   assoc("guest", "auth", [[ax, A.guest], [184, A.guest]]);
   assoc("system", "auth", [[ax, A.system], [126, A.system], [126, p["ADMIN-SEED"].cy], [184, p["ADMIN-SEED"].cy]]);
-  assoc("member", "auth", [[ax, m1], [560, m1], [560, 416]]);
-  assoc("member", "playlist", [[ax, m1], [1006, m1], [1006, 416]]);
-  assoc("member", "review", [[ax, m1], [1034, m1], [1034, 472]]);
-  assoc("member", "conversation", [[ax, m1], [1486, m1], [1486, 416]]);
-  assoc("member", "notification", [[ax, m1], [1420, m1], [1420, 472]]);
-  assoc("member", "follow", [[ax, m1], [112, m1], [112, m2], [470, m2], [470, 708]]);
-  assoc("member", "watchsession", [[ax, m1], [112, m1], [112, m2], [940, m2], [940, 708]]);
-  assoc("member", "content", [[ax, m1], [112, m1], [112, m2], [1394, m2], [1394, 708]]);
+  assoc("member", "auth", [[ax, m1], [560, m1], [560, low1]]);
+  assoc("member", "playlist", [[ax, m1], [1006, m1], [1006, low1]]);
+  assoc("member", "review", [[ax, m1], [1034, m1], [1034, top2]]);
+  assoc("member", "conversation", [[ax, m1], [1486, m1], [1486, low1]]);
+  assoc("member", "notification", [[ax, m1], [1420, m1], [1420, top2]]);
+  assoc("member", "user", [[ax, m1], [300, m1], [300, top2]]);
+  assoc("member", "follow", [[ax, m1], [112, m1], [112, m2], [470, m2], [470, top3]]);
+  assoc("member", "watchsession", [[ax, m1], [112, m1], [112, m2], [940, m2], [940, top3]]);
+  assoc("member", "content", [[ax, m1], [112, m1], [112, m2], [1394, m2], [1394, top3]]);
   assoc("admin", "user", [[ax, A.admin], [184, A.admin]]);
-  assoc("admin", "content", [[ax, A.admin], [128, A.admin], [128, a2], [1420, a2], [1420, 708]]);
+  assoc("admin", "content", [[ax, A.admin], [128, A.admin], [128, a2], [1420, a2], [1420, top3]]);
   gen(AX, A.admin - 25, A.member + 67, 8);
 
   /* 외부 시스템 */
-  const EX = 1604, E = { oauth: 42, mail: 130, realtime: 452, s3: p["UC-C03"].cy }, bus = 1554;
+  const EX = 1604, E = { oauth: 42, mail: 130, realtime: 452 + d1, s3: p["UC-C03"].cy }, bus = 1554;
   ext("UC-A03-2", "oauth", [[p["UC-A03-2"].r, p["UC-A03-2"].cy], [609, p["UC-A03-2"].cy], [609, 30], [EX, 30]]);
   { const a = p["UC-A05"], y = a.b + 20; ext("UC-A05", "mail", [[a.x + 36, a.b], [a.x + 36, y], [623, y], [623, 46], [1588, 46], [1588, E.mail], [EX, E.mail]]); }
   { const d = p["UC-D06"], y = d.b + 13; ext("UC-D06", "realtime", [[d.x + 44, d.b], [d.x + 44, y], [bus, y], [bus, E.realtime], [EX, E.realtime]]); }
@@ -455,23 +484,37 @@ function layoutDomains(c) {
   { const a = p["UC-P03"], b = p["UC-P08"]; rel("rel-p03-p08", [[a.r, a.cy], [855, a.cy], [855, b.cy + 8], [b.x - 1, b.cy + 8]], [826, p["UC-P06"].b + 10]); }
   { const a = p["UC-P08"], b = p["UC-P01"]; rel("rel-p08-p01", [[a.x, a.cy - 8], [865, a.cy - 8], [865, b.cy], [b.r + 1, b.cy]], [865, b.b + 10]); }
   { const a = p["UC-B03"], b = p["UC-R03"]; rel("rel-b03-r03", [[a.r, a.cy], [b.x - 1, b.cy]], [625, a.cy - 17]); }
-  { const a = p["UC-B03"], b = p["UC-P06"]; rel("rel-b03-p06", [[a.cx, a.y], [a.cx, a.y - 8.5], [639, a.y - 8.5], [639, b.cy], [b.x - 1, b.cy]], [626, 376]); }
-  { const a = p["UC-B03"], b = p["UC-C04"]; rel("rel-b03-c04", [[a.cx, a.b], [a.cx, 642], [1095, 642], [1095, b.cy], [b.x - 1, b.cy]], [760, 642]); }
-  { const a = p["UC-F01"], n = p["UC-N03"]; rel("rel-f01-n03", [[n.cx, n.b], [n.cx, 661], [167, 661], [167, a.cy], [a.x - 1, a.cy]], [880, 661]); }
+  { const a = p["UC-B03"], b = p["UC-P06"]; rel("rel-b03-p06", [[a.cx, a.y], [a.cx, a.y - 8.5], [639, a.y - 8.5], [639, b.cy], [b.x - 1, b.cy]], [626, 376 + d1]); }
+  { const a = p["UC-B03"], b = p["UC-C04"]; rel("rel-b03-c04", [[a.cx, a.b], [a.cx, 642 + d2], [1095, 642 + d2], [1095, b.cy], [b.x - 1, b.cy]], [760, 642 + d2]); }
+  { const a = p["UC-F01"], n = p["UC-N03"]; rel("rel-f01-n03", [[n.cx, n.b], [n.cx, 661 + d2], [167, 661 + d2], [167, a.cy], [a.x - 1, a.cy]], [880, 661 + d2]); }
   { const a = p["UC-P04"], n = p["UC-N03"]; rel("rel-p04-n03", [[n.x, n.cy - 8], [1103, n.cy - 8], [1103, a.cy], [a.r + 1, a.cy]], [1096, 248]); }
   { const n = p["UC-N03"], b = p["UC-P08"]; rel("rel-n03-p08", [[n.x, n.cy + 8], [1087, n.cy + 8], [1087, b.cy], [b.r + 1, b.cy]], [1090, 382]); }
-  { const n = p["UC-N03"], b = p["UC-B01"]; rel("rel-n03-b01", [[1293, n.y], [1293, 454], [167, 454], [167, b.cy], [b.x - 1, b.cy]], [860, 454]); }
-  { const n = p["UC-N03"], b = p["UC-D06"]; rel("rel-n03-d06", [[1304, n.y], [1304, b.b]], [1304, 434]); }
+  { const n = p["UC-N03"], b = p["UC-B01"]; rel("rel-n03-b01", [[1293, n.y], [1293, 454 + d1], [167, 454 + d1], [167, b.cy], [b.x - 1, b.cy]], [860, 454 + d1]); }
+  { const n = p["UC-N03"], b = p["UC-D06"]; rel("rel-n03-d06", [[1304, n.y], [1304, b.b]], [1304, 434 + d1]); }
 
   actors(AX, A); externals(EX, 140, E);
-  actorCol = { x: 10, y: 92, r: 110, b: 660 };
+  actorCol = { x: 10, y: 92, r: 110, b: 660 + d2 };
   return [W, H];
 }
 
 /* ---------- 파트별 배치: 가운데 십자 통로를 파트 간 접점 전용으로 비움 ---------- */
 function layoutParts(c) {
   const { L, assoc, gen, ext, rel, actors, externals, system } = c, p = fullPos;
-  const DW = 374, DG = 22, ZP = 10, BAND = 40, ZW = ZP * 2 + DW * 2 + DG, X1 = 222, X2 = X1 + ZW + 132, Y1 = 88, IH1 = 310, IH2 = 368;
+  const DW = 374, DG = 22, ZP = 10, BAND = 40, ZW = ZP * 2 + DW * 2 + DG, X1 = 222, X2 = X1 + ZW + 132, Y1 = 88;
+  // 여기에 없는 유즈케이스는 fillRows가 자리를 정한다. 줄이 늘면(한 줄에 72) 그 상자와 파트가 커지고 아래가 내려간다
+  const ROWS = {
+    auth: [["UC-A01", "UC-A03-2"], ["UC-A04", "UC-A02-1"], ["ADMIN-SEED", "UC-A05"], ["CSRF", "UC-A06"]],
+    user: [["UC-B04", "UC-B02"], ["UC-B01", "UC-B03"]],
+    review: [["UC-R01", "UC-R02"], ["UC-R03", "UC-R04"]],
+    content: [["UC-C03"], ["UC-C01", "UC-C02"], ["UC-C04", "UC-C05"]],
+    follow: [["UC-F02", "UC-F01"], ["UC-F03", "UC-F04"]],
+    playlist: [["UC-P02", "UC-P06"], ["UC-P05", "UC-P04"], ["UC-P01", "UC-P08"], ["UC-P07", "UC-P03"], ["UC-P09"]],
+    notification: [["UC-N03"], ["UC-N01", "UC-N02"]],
+    watchsession: [["UC-S01", "UC-S02"]],
+    conversation: [["UC-D01", "UC-D03"], ["UC-D02", "UC-D04"], ["UC-D07", "UC-D05"], ["UC-D06", "UC-D08"]],
+  };
+  const rows = Object.fromEntries(Object.entries(ROWS).map(([key, r]) => [key, fillRows(key, r)])), add = key => 72 * (rows[key].length - ROWS[key].length);
+  const IH1 = 310 + Math.max(...["auth", "user", "review", "content"].map(add)), IH2 = 368 + Math.max(add("follow"), add("playlist"), add("notification") + add("watchsession"), add("conversation"));
   const Y2 = Y1 + BAND + IH1 + ZP + 118, zr = X2 + ZW, zb = Y2 + BAND + IH2 + ZP, W = 2114, H = zb + 36;
   fullZone = {
     p1: { x: X1, y: Y1, w: ZW, h: BAND + IH1 + ZP }, p2: { x: X2, y: Y1, w: ZW, h: BAND + IH1 + ZP },
@@ -480,15 +523,12 @@ function layoutParts(c) {
   for (const z of Object.values(fullZone)) { z.r = z.x + z.w; z.b = z.y + z.h; }
   const o = { pad: 10, head: 34, foot: 14, ow: 168, oh: 46, cg: 18 };
   const colL = X => X + ZP, colR = X => X + ZP + DW + DG, T1 = Y1 + BAND, T2 = Y2 + BAND;
-  placeRows("auth", colL(X1), T1, DW, IH1, [["UC-A01", "UC-A03-2"], ["UC-A04", "UC-A02-1"], ["ADMIN-SEED", "UC-A05"], ["CSRF", "UC-A06"]], o);
-  placeRows("user", colR(X1), T1 + IH1 - 166, DW, 166, [["UC-B04", "UC-B02"], ["UC-B01", "UC-B03"]], o);
-  placeRows("review", colL(X2), T1 + IH1 - 166, DW, 166, [["UC-R01", "UC-R02"], ["UC-R03", "UC-R04"]], o);
-  placeRows("content", colR(X2), T1, DW, IH1, [["UC-C03"], ["UC-C01", "UC-C02"], ["UC-C04", "UC-C05"]], o);
-  placeRows("follow", colL(X1), T2, DW, 212, [["UC-F02", "UC-F01"], ["UC-F03", "UC-F04"]], o);
-  placeRows("playlist", colR(X1), T2, DW, IH2, [["UC-P02", "UC-P06"], ["UC-P05", "UC-P04"], ["UC-P01", "UC-P08"], ["UC-P07", "UC-P03"], ["UC-P09"]], o);
-  placeRows("notification", colL(X2), T2, DW, 152, [["UC-N03"], ["UC-N01", "UC-N02"]], o);
-  placeRows("watchsession", colL(X2), T2 + 160, DW, 94, [["UC-S01", "UC-S02"]], o);
-  placeRows("conversation", colR(X2), T2, DW, IH2, [["UC-D01", "UC-D03"], ["UC-D02", "UC-D04"], ["UC-D07", "UC-D05"], ["UC-D06", "UC-D08"]], o);
+  const place = (key, x, y, h) => placeRows(key, x, y, DW, h, rows[key], o), hu = 166 + add("user"), hr = 166 + add("review");
+  place("auth", colL(X1), T1, IH1); place("user", colR(X1), T1 + IH1 - hu, hu);
+  place("review", colL(X2), T1 + IH1 - hr, hr); place("content", colR(X2), T1, IH1);
+  place("follow", colL(X1), T2, 212 + add("follow")); place("playlist", colR(X1), T2, IH2);
+  place("notification", colL(X2), T2, 152 + add("notification")); place("watchsession", colL(X2), T2 + 160 + add("notification"), 94 + add("watchsession"));
+  place("conversation", colR(X2), T2, IH2);
 
   system(192, 10, zr + 16 - 192, H - 20, X1);
   for (const part of Object.values(PARTS)) {
@@ -530,7 +570,7 @@ function layoutParts(c) {
     if (PARTS[id].common) line("공통", PARTS[id].common, 0);
   };
   panel("p1", colR(X1), T1, 132); panel("p2", colL(X2), T1, 132);
-  panel("p3", colL(X1), T2 + 224, 144); panel("p4", colL(X2), T2 + 262, 106);
+  panel("p3", colL(X1), T2 + 224 + add("follow"), 144); panel("p4", colL(X2), T2 + 262 + add("notification") + add("watchsession"), 106);
 
   drawCommonNote(L, X1 + ZP, Y2 - 92, 342, 58, ["공통 «include»: 모든 인증 API 1단계 검증", "= UC-A06 (세션 ID + JWT 검증)"]);
 
@@ -610,16 +650,17 @@ function matchesFilter(uc, filter) {
   if (filter === "adminAll") return uc.actors.includes("admin") || uc.actors.includes("member");
   if (filter === "system") return uc.actors.includes("system");
   if (filter === "warn") return Boolean(uc.question);
-  if (filter === "none") return uc.state === "none";
+  if (filter === "none" || filter === "done") return uc.state === filter;
   return true;
 }
 const matchesPart = (u, part) => !part || partOf(u).id === part;
-const coreList = () => DATA.ucs.filter(u => matchesFilter(u, state.filter) && matchesPart(u, state.part));
+const coreList = (filter = state.filter) => DATA.ucs.filter(u => matchesFilter(u, filter) && matchesPart(u, state.part));
 
 /* 무엇을 강조할지 한곳에서 계산. null = 강조 없음
    core 주인공 · partners 관계 상대 · rels 강조할 관계선 · wires 액터선을 켤 유즈케이스 */
 function computeFocus() {
-  const { sel, filter, part, hover } = state, plain = !sel && filter === "all" && !part;
+  const { sel, part, hover, hoverActor } = state, plain = !sel && state.filter === "all" && !part;
+  const filter = plain && hoverActor ? ACTOR_FILTER[hoverActor] : state.filter; // 액터에 커서를 올리면 그 액터로 거른 것처럼 보여 준다
   const ucId = sel?.kind === "uc" ? sel.id : plain ? hover : null;
   const F = (core, o = {}) => {
     const C = new Set(core);
@@ -633,7 +674,7 @@ function computeFocus() {
   if (sel?.kind === "ext") return F(DATA.ucs.filter(u => u.externals.includes(sel.id)).map(u => u.id), { exts: [sel.id] });
   if (sel?.kind === "port") return F(usesOfPort(sel.id).map(u => u.uc));
   if (filter === "all" && !part) return null;
-  const list = coreList(), ids = new Set(list.map(u => u.id));
+  const list = coreList(filter), ids = new Set(list.map(u => u.id));
   // 파트 필터: 다른 파트 접점만 남김 / 액터 필터만: 양 끝이 모두 해당하는 관계
   const rs = part ? CONTACTS.filter(r => ids.has(r.from) || ids.has(r.to)) : DATA.relations.filter(r => ids.has(r.from) && ids.has(r.to));
   const allowed = FILTER_ACTORS[filter];
@@ -680,12 +721,15 @@ function applyVisual() {
 }
 
 /* ================= 선택 상태 ================= */
+/* 주소에는 지금 보이는 유즈케이스만 적는다 */
+const syncHash = () => history.replaceState(null, "", state.tab === "full" && state.sel?.kind === "uc" ? `#${state.sel.id}` : location.pathname);
 function commit(patch) {
   const { sel: was, part } = state, inside = $("inspector").contains(document.activeElement);
-  Object.assign(state, { hover: null }, patch);
+  Object.assign(state, { hover: null, hoverActor: null }, patch);
   syncControls(); renderInspector(); applyVisual(); if (state.part !== part) renderMatrixRows();
   const open = Boolean(state.sel);
-  if (open && !was) savedView = { k: fullPZ.k, x: fullPZ.x, y: fullPZ.y, touched: fullPZ.touched };
+  if ("sel" in patch) syncHash();
+  if (open && !was && !savedView) savedView = { k: fullPZ.k, x: fullPZ.x, y: fullPZ.y, touched: fullPZ.touched };
   if (open && "sel" in patch) revealSelection();
   if (!open && was && savedView) { if (savedView.touched) fullPZ.to(savedView); else fullPZ.refit(); savedView = null; }
   if (inside) if (open) focusInspector(); else nodeOf(was).focus({ preventScroll: true }); // 닫으면 보던 도형으로 초점을 돌려준다
@@ -714,7 +758,7 @@ function setPart(id) {
 function setView(view) {
   if (state.view === view) return;
   const inside = $("inspector").contains(document.activeElement);
-  state.view = view; state.hover = null; savedView = null;
+  state.view = view; state.hover = state.hoverActor = null; savedView = null;
   syncControls(); renderFullDiagram(); renderInspector(); if (inside) focusInspector();
   if (state.sel) { savedView = { touched: false }; revealSelection(); }
 }
@@ -1119,7 +1163,7 @@ function renderMatrixRows() {
   $("matrix-tbody").innerHTML = rows.map(u => `
     <tr data-show="${u.id}" data-part="${partOf(u).id}">
       <td class="num">${DATA.ucs.indexOf(u) + 1}</td>
-      <td class="mono id">${u.noId ? "미정" : esc(u.id)}</td>
+      <td class="mono id">${u.noId ? "-" : esc(u.id)}</td>
       <td><span class="pt" title="${esc(partName(partOf(u)))}">P${partOf(u).no}</span></td>
       <td class="nw">${esc(domName(u))}</td>
       <td><button type="button" class="link nm" data-show="${u.id}">${esc(u.title)}</button></td>
@@ -1145,7 +1189,7 @@ function syncControls() {
   const hot = CONTACTS.filter(r => coreList().some(u => u.id === r.from || u.id === r.to)).length;
   $("readout").innerHTML = state.filter === "all" && !part ? `유즈케이스 ${DATA.ucs.length}, 접점 ${CONTACTS.length}, Port ${Object.keys(PORTS).length}`
     : n ? `강조 ${n} / ${DATA.ucs.length}${part ? `, 접점 ${hot}<button type="button" class="btn sm" data-card="${part.id}">P${part.no} 카드</button>` : ""}`
-    : '<span class="zero">두 필터에 모두 맞는 유즈케이스가 없습니다</span><button type="button" class="btn sm" data-card="">필터 해제</button>';
+    : '<span class="zero">맞는 유즈케이스가 없습니다</span><button type="button" class="btn sm" data-card="">필터 해제</button>';
   // 접어 둔 필터가 걸려 있으면 단추에 이름을 보여 준다
   const more = $("more-btn"), name = FILTERS.find(([k]) => k === state.filter)[1]; more.textContent = state.filter === "all" ? "필터" : `필터: ${name}`; more.classList.toggle("on", state.filter !== "all");
 }
@@ -1156,7 +1200,7 @@ function switchTab(tab) {
   document.querySelectorAll(".tools").forEach(t => t.classList.toggle("hidden", t.dataset.for !== tab));
   if (tab === "domain") { renderDomainPills(); renderDomainView(); }
   if (tab === "full" && !fullPZ.touched) fullPZ.fit();
-  window.scrollTo(0, 0);
+  window.scrollTo(0, 0); syncHash();
 }
 $("summary").textContent = `${DATA.ucs.length}개 중 구현 ${countState(DATA.ucs, "done")}개, 미완성 ${countState(DATA.ucs, "frame")}개, 코드\u00a0없음\u00a0${countState(DATA.ucs, "none")}개`;
 $("asof").textContent = `${DATA.checked} 저장소 기준`;
@@ -1174,6 +1218,7 @@ document.querySelectorAll(".part-chips").forEach(w => {
   $("legend").innerHTML = [
     [oval("p1"), "유즈케이스 (색은 담당 파트)"], [oval("p1", true), "제목만 있음"],
     ['<svg viewBox="0 0 14 14" style="width:14px"><circle cx="7" cy="7" r="7" fill="var(--warn)"/><text x="7" y="10.6" text-anchor="middle" font-size="10" font-weight="800" fill="var(--surface)">?</text></svg>', "확인 필요"],
+    ['<svg viewBox="0 0 14 14" style="width:14px"><circle cx="7" cy="7" r="7" fill="var(--ok)"/><path d="M3.8 7.2l2.2 2.3 4.1-4.5" fill="none" stroke="var(--surface)" stroke-width="1.6"/></svg>', "구현됨"],
     ['<svg viewBox="0 0 14 14" style="width:14px"><circle cx="7" cy="7" r="7" fill="var(--include)"/><text x="7" y="10.6" text-anchor="middle" font-size="10" font-weight="800" fill="var(--surface)">1</text></svg>', "파트 간 접점"],
     [line("include", true, open), "«include» 포함"], [line("extend", true, open), "«extend» 조건부"],
     [`<svg viewBox="0 0 14 14" style="width:14px"><path d="${hexPath(7, 7, 6)}" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>`, "Port (점선은 아직 없음)"],
@@ -1254,4 +1299,7 @@ document.addEventListener("keydown", e => {
 renderFullDiagram();
 syncControls();
 renderMatrix();
+/* 주소의 #UC-B05로 그 유즈케이스를 바로 연다 */
+const route = () => { const id = location.hash.slice(1); if (ucById[id] && !isSel("uc", id)) showInDiagram("uc", id); else if (!id && state.sel?.kind === "uc") clearSelection(); };
+route(); addEventListener("hashchange", route);
 document.fonts?.ready.then(() => document.querySelectorAll("svg.d").forEach(fitText));
