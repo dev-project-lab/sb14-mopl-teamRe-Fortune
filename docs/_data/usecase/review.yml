@@ -1,0 +1,101 @@
+# 리뷰 유즈케이스. 필드의 뜻은 README.md에 있다
+
+- id: UC-R01
+  title: 리뷰 조회
+  shortLines: [리뷰 조회]
+  actors: [member, admin]
+  code: [review]
+  api: ["GET /api/reviews | 검색 contentId. 정렬 createdAt, rating"]
+  tables: [reviews, users]
+  state: frame
+  notes: [화면은 최신순으로만 조회합니다. API 명세는 평점순(rating)도 받습니다.]
+  sections:
+    기본 흐름: |-
+      1. 사용자가 콘텐츠 같이보기 및 콘텐츠 상세에서 평점을 누른다.
+      2. 해당 콘텐츠의 리뷰 목록이 표시된다.
+      3. 리뷰 목록을 스크롤할 수 있다. (커서 페이지네이션)
+    비즈니스 로직: |-
+      1. 생성일 기준으로 내림차순 정렬되어 보여진다.
+      2. 리뷰 작성자 정보를 조인해서 가져온다.
+    예외·대안 흐름: 1. 서버 오류로 이미지가 깨지면 정적 이미지를 제공한다.
+
+- id: UC-R02
+  title: 리뷰 생성
+  shortLines: [리뷰 생성]
+  actors: [member, admin]
+  code: [review]
+  api: [POST /api/reviews]
+  tables: [reviews, contents, users]
+  state: frame
+  notes:
+    - 평점 집계는 contents에 있습니다. content의 port/in에 평점을 고치는 인터페이스를 새로 만들어 부릅니다.
+    - 평균은 소수 둘째 자리까지 저장하고(contents.average_rating), 화면은 첫째 자리까지 보여 줍니다.
+  diffs:
+    - said: "비즈니스 로직 1: 평점은 정수 1~5"
+      repo: DB는 0.0~5.0을 소수 첫째 자리까지 받습니다. 화면은 별 1~5개를 정수로 보냅니다. 정수만 받으려면 서버에서 막아야 합니다.
+      src: [src/main/resources/db/migration/V20261223_0900__init.sql, ck_reviews_rating]
+  sections:
+    기본 흐름: |-
+      1. 사용자가 콘텐츠 같이보기 및 콘텐츠 상세에서 평점을 누른다.
+      2. 평점과 리뷰 내용을 입력하고 등록한다.
+      3. 리뷰가 등록되고 리뷰 목록에 표시된다.
+    비즈니스 로직: |-
+      1. 평점은 정수값으로 1~5값을 고정으로 넣어야 하고 리뷰 내용은 없으면 안 된다.
+      2. 리뷰는 콘텐츠마다 1개만 작성할 수 있다. (회원과 콘텐츠의 조합)
+      3. 콘텐츠의 리뷰 수(review_count)와 평점 합계(rating_sum)가 반영된다.
+
+      - 리뷰 평균은 소수점 둘째 자리를 반올림하여 반영한다.
+    예외·대안 흐름: |-
+      2a. 콘텐츠가 존재하지 않는 경우: 404를 응답한다.
+      2b. 평점이 1 미만 5 초과이면 400을 응답한다.
+      2c. 같은 콘텐츠에 이미 리뷰를 쓴 경우: 400을 응답한다.
+
+- id: UC-R03
+  title: 리뷰 삭제
+  shortLines: [리뷰 삭제]
+  actors: [member, admin]
+  code: [review]
+  api: ["DELETE /api/reviews/{reviewId}"]
+  tables: [reviews, contents]
+  state: frame
+  question: 관리자가 다른 회원의 리뷰도 지울 수 있는가? 여기서는 본인만 지울 수 있다고 하고, UC-B03은 관리자가 지운다고 한다.
+  known: 화면은 리뷰를 쓴 사람에게만 삭제 버튼을 보여 줍니다.
+  sections:
+    기본 흐름: |-
+      1. 사용자는 리뷰 목록에서 자기 댓글에 대한 옵션을 누른다.
+      2. 삭제 버튼을 누르면 리뷰가 삭제된다.
+    비즈니스 로직: |-
+      1. 사용자가 작성한 리뷰인지 검증한다.
+      2. 콘텐츠의 리뷰 수(review_count)와 평점 합계(rating_sum)가 반영된다.
+      3. 리뷰 삭제는 자기 자신만 가능하다.
+    예외·대안 흐름: |-
+      2a. 리뷰가 존재하지 않는 경우: 404를 응답한다.
+      2b. 리뷰 작성자가 다를 경우: 403을 응답한다.
+
+- id: UC-R04
+  title: 리뷰 수정
+  shortLines: [리뷰 수정]
+  actors: [member, admin]
+  code: [review]
+  api: ["PATCH /api/reviews/{reviewId}"]
+  tables: [reviews, contents, users]
+  state: frame
+  notes: [API 명세에서 text와 rating은 둘 다 선택값입니다.]
+  diffs:
+    - said: "비즈니스 로직 2: 평점은 정수 1~5"
+      repo: UC-R02와 같습니다. DB는 0.0~5.0을 소수 첫째 자리까지 받습니다.
+      src: [src/main/resources/db/migration/V20261223_0900__init.sql, ck_reviews_rating]
+  sections:
+    기본 흐름: |-
+      1. 사용자는 리뷰 목록에서 자기 댓글에 대한 옵션을 누른다.
+      2. 수정 버튼을 누른다.
+      3. 평점과 리뷰 내용을 수정한다.
+    비즈니스 로직: |-
+      1. 사용자가 작성한 리뷰인지 검증한다.
+      2. 평점은 정수값으로 1~5값을 고정으로 넣어야 하고 리뷰 내용은 없으면 안 된다.
+      3. 콘텐츠의 평점 합계(rating_sum)와 평균이 반영된다.
+
+      - 리뷰 평균은 소수점 둘째 자리를 반올림하여 반영한다.
+    예외·대안 흐름: |-
+      2a. 리뷰가 존재하지 않는 경우: 404를 응답한다.
+      2b. 리뷰 작성자가 다를 경우: 403을 응답한다.

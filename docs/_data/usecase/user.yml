@@ -1,0 +1,87 @@
+# 회원 관리 유즈케이스. 필드의 뜻은 README.md에 있다
+
+- id: UC-B01
+  title: 권한 변경
+  shortLines: [권한 변경]
+  actors: [admin]
+  adminOnly: true
+  code: [user]
+  api: ["PATCH /api/users/{userId}/role"]
+  tables: [users, auth_sessions]
+  state: frame
+  question: 권한 변경 단계의 ‘ID를 호출하여 삭제’는 어떤 데이터를 가리키는가?
+  known: 세션은 auth_sessions에 회원마다 한 행만 있습니다. 이 행을 지우라는 뜻인지는 저장소에 적혀 있지 않습니다.
+  notes:
+    - 로그인에서 auth가 user를 쓰면 user는 auth를 직접 부를 수 없습니다(순환 금지). 강제 로그아웃은 이벤트로 알립니다.
+    - 권한 변경 이벤트 레코드는 아직 없습니다. user에는 UserCreatedEvent만 있습니다.
+  sections:
+    기본 흐름: |-
+      1. 관리자가 사용자의 권한을 변경한다.
+      2. 해당 사용자는 강제 로그아웃된다.
+      3. 로그인 창으로 이동한다.
+    비즈니스 로직: |-
+      1. 로그인한 사용자가 관리자가 맞는지 확인한다.
+      2. ID를 호출하여 삭제한다.
+    예외·대안 흐름: "1a. 관리자가 아닌 경우: 403을 응답한다."
+
+- id: UC-B02
+  title: 계정 잠금·해제
+  shortLines: [계정 잠금 · 해제]
+  actors: [admin]
+  adminOnly: true
+  code: [user]
+  api: ["PATCH /api/users/{userId}/locked"]
+  tables: [users, auth_sessions]
+  state: frame
+  notes:
+    - 로그인에서 auth가 user를 쓰면 user는 auth를 직접 부를 수 없습니다(순환 금지). 세션 제거는 이벤트로 알립니다.
+    - 변경 요청은 locked로 받고, 성공 응답에는 본문이 없습니다.
+    - 회원 조회 응답(UserDto)은 명세에 속성이 locked, 필수 항목이 isLocked로 다르게 적혀 있습니다. 화면은 locked를 읽습니다. 목록 검색과 정렬은 isLocked입니다.
+  sections:
+    기본 흐름: |-
+      1. 관리자가 사용자의 계정을 잠그거나 해제한다.
+      2. 잠근 경우 해당 사용자는 강제 로그아웃되고 로그인 창으로 이동한다.
+    비즈니스 로직: |-
+      1. 로그인한 사용자가 관리자가 맞는지 확인한다.
+      2. 계정의 잠금 상태(users.locked)를 변경한다.
+      3. 잠금인 경우 해당 사용자의 세션을 제거한다.
+    예외·대안 흐름: "1a. 관리자가 아닌 경우: 403을 응답한다."
+
+- id: UC-B03
+  title: 회원 콘텐츠 삭제
+  shortLines: [회원 콘텐츠 삭제]
+  actors: [admin]
+  adminOnly: true
+  code: [content, playlist, review]
+  api:
+    - DELETE /api/contents/{contentId} | 콘텐츠를 지울 때
+    - DELETE /api/playlists/{playlistId} | 플레이리스트를 지울 때
+    - DELETE /api/reviews/{reviewId} | 리뷰를 지울 때
+  tables: [contents, content_tags, reviews, playlists, playlist_contents, subscriptions, watch_sessions]
+  state: frame
+  question: 관리자가 다른 회원의 리뷰와 플레이리스트도 지울 수 있는가? UC-B03은 지운다고 하고, UC-R03과 UC-P06은 본인만 지울 수 있다고 한다.
+  known: 관리자 전용 삭제 주소는 API 명세에 없습니다. 화면도 관리자에게 콘텐츠 삭제 버튼만 보여 주고, 리뷰와 플레이리스트의 삭제 버튼은 쓴 사람에게만 보여 줍니다.
+  sections:
+    기본 흐름: 1. 관리자가 회원이 작성한 콘텐츠를 삭제한다.
+    비즈니스 로직: |-
+      1. 로그인한 사용자가 관리자가 맞는지 확인한다.
+      2. 삭제 대상(콘텐츠, 플레이리스트, 리뷰)에 맞는 삭제 유즈케이스 하나를 실행한다.
+    예외·대안 흐름: "1a. 관리자가 아닌 경우: 403을 응답한다."
+
+- id: UC-B04
+  title: 회원 관리
+  shortLines: [회원 관리, (목록·검색·정렬)]
+  actors: [admin]
+  adminOnly: true
+  code: [user]
+  api: ["GET /api/users | 검색 emailLike, roleEqual, isLocked. 정렬 name, email, createdAt, isLocked, role"]
+  tables: [users]
+  state: frame
+  sections:
+    기본 흐름: |-
+      1. 관리자가 회원 목록을 조회한다.
+      2. 이메일, 권한, 잠금 상태로 검색하거나 정렬한다.
+    비즈니스 로직: |-
+      1. 로그인한 사용자가 관리자가 맞는지 확인한다.
+      2. 조건에 맞는 회원을 조회한다.
+    사후조건·비즈니스 규칙: 1. 비밀번호는 응답에 포함하지 않는다.

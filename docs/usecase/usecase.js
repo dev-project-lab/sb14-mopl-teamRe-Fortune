@@ -1,5 +1,5 @@
 "use strict";
-/* 유즈케이스 탭의 화면. 내용(유즈케이스, 관계, Port, 파트)은 data.js에 있다. */
+/* 유즈케이스 탭의 화면. 내용(유즈케이스, 관계, Port, 파트)은 docs/_data/usecase/의 YAML에 있다. */
 const SVG_NS = "http://www.w3.org/2000/svg";
 const { parts: PARTS, ports: PORTS, externals: EXTERNALS } = DATA;
 for (const map of [PARTS, PORTS, EXTERNALS]) for (const [id, v] of Object.entries(map)) v.id = id;
@@ -16,7 +16,7 @@ const PRIMARY_ACTORS = {
 const PORT_USES = DATA.portUses.map(([uc, port, how, basis, src]) => ({ uc, port, how, basis, src }));
 const BASIS = { spec: "유즈케이스", arch: "docs/architecture.md", infer: "추정" };
 const STATE = {
-  frame: ["빈 틀", "클래스만 있고 메서드가 없음"],
+  frame: ["미완성", "클래스는 있고, 아직 다 구현하지 않음"],
   none: ["코드 없음", "이 일을 할 클래스가 없음"],
   done: ["구현됨", "메서드 본문까지 있음"],
 };
@@ -786,7 +786,7 @@ function repoHtml(uc) {
     ${row("화면이 부르는 주소", uc.web ? `<ul class="apis">${uc.web.map(webHtml).join("")}</ul><span class="in">API 명세에는 없습니다.</span>` : "")}
     ${row("코드", files.length ? `<ul class="files">${files.map(f => `<li>${fileLink(DATA.java + f, f.split("/").pop().replace(".java", ""))}<small>${esc(f.slice(0, f.lastIndexOf("/")))}</small></li>`).join("")}</ul>` : '<span class="in">맡은 코드가 아직 없습니다.</span>')}
     ${row("테이블", uc.tables.length ? `<span class="tables">${uc.tables.map(t => `<code>${t}</code>`).join("")}</span>` : "")}
-    ${row("오류 코드", errors.length ? `<span class="tables">${errors.map(t => `<code>${t}</code>`).join("")}</span><span class="in">지금 있는 것만 적었습니다. 모두 404입니다.</span>` : "")}
+    ${row("오류 코드", errors.length ? `<span class="tables">${errors.map(t => `<code>${t}</code>`).join("")}</span><span class="in">지금 있는 것만 적었습니다.</span>` : "")}
     ${row("알아 둘 점", uc.notes ? `<ul class="notes">${uc.notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : "")}
     ${row("다른 곳", uc.diffs ? uc.diffs.map(diffHtml).join("") : "")}</section>`;
 }
@@ -882,7 +882,7 @@ const INSPECT = {
     return [`${pt(p)}담당 파트`, `<h2 class="insp-title">${esc(partName(p))}</h2><p class="lead">${esc(p.scope)}</p>
       <div class="tb">
         <div><span class="k">패키지</span><span class="v mono">${p.domains.join(", ")}</span></div>
-        <div><span class="k">구현 상태</span><span class="v">구현 ${countState(list, "done")} / ${list.length}<small>빈 틀 ${countState(list, "frame")}, 코드 없음 ${countState(list, "none")}</small></span></div>
+        <div><span class="k">구현 상태</span><span class="v">구현 ${countState(list, "done")} / ${list.length}<small>미완성 ${countState(list, "frame")}, 코드 없음 ${countState(list, "none")}</small></span></div>
         ${p.common ? `<div class="wide"><span class="k">함께 쓰는 코드</span><span class="v mono">${esc(p.common)}</span></div>` : ""}
         <div class="wide"><span class="k">Outbound Port</span><span class="v">${ports.length ? ports.map(x => portBtn(x.id)).join("") : "<small>없음</small>"}</span></div>
         <div class="wide"><span class="k">테이블</span><span class="tables">${p.tables.map(t => `<code>${t}</code>`).join("")}</span></div>
@@ -1076,7 +1076,7 @@ function renderMatrix() {
 
   const refs = ids => ids.map(id => `<span><span class="ref">${esc(codeOf(ucById[id]))}</span> <button type="button" class="link" data-show="${id}">${esc(ucById[id].title)}</button> ${ownHtml(partOf(ucById[id]))}</span>`).join("");
   $("questions-tbody").innerHTML = DATA.questions.map(({ ucs, known = [ucs[0]], ask, found }) => `
-    <li><div class="refs">${refs(ucs)}</div><div><p>${esc(ask || ucById[ucs[0]].question)}</p>${(ask ? [found] : known.map(id => ucById[id].known)).map(t => `<p class="known"><b>지금까지 확인한 것</b> ${esc(t)}</p>`).join("")}</div></li>`).join("");
+    <li><div class="refs">${refs(ucs)}</div><div><p>${esc(ask || ucById[ucs[0]].question)}</p>${(ask ? [found] : known.map(id => ucById[id].known)).filter(Boolean).map(t => `<p class="known"><b>지금까지 확인한 것</b> ${esc(t)}</p>`).join("")}</div></li>`).join("");
   $("answered-tbody").innerHTML = DATA.answered.map(a => `
     <li data-c="ok"><div class="refs">${refs(a.ucs)}</div><div><p>${esc(a.question)}</p><p class="known">${esc(a.answer)} ${srcHtml(a.src)}</p></div></li>`).join("");
 
@@ -1157,7 +1157,7 @@ function switchTab(tab) {
   if (tab === "full" && !fullPZ.touched) fullPZ.fit();
   window.scrollTo(0, 0);
 }
-$("summary").textContent = `${DATA.ucs.length}개 중 구현 ${countState(DATA.ucs, "done")}개, 빈 틀 ${countState(DATA.ucs, "frame")}개, 코드 없음 ${countState(DATA.ucs, "none")}개`;
+$("summary").textContent = `${DATA.ucs.length}개 중 구현 ${countState(DATA.ucs, "done")}개, 미완성 ${countState(DATA.ucs, "frame")}개, 코드 없음 ${countState(DATA.ucs, "none")}개`;
 $("asof").textContent = `${DATA.checked} 저장소 기준`;
 $("questions-sum").textContent = `아직 정하지 않은 질문 ${DATA.questions.length}건이 유즈케이스 ${DATA.ucs.filter(u => u.question).length}개에 걸려 있습니다. 유즈케이스를 누르면 다이어그램에서 위치와 상세 명세를 볼 수 있습니다.`;
 $("actor-filters").innerHTML = FILTERS.map(([k, name]) => `<button type="button" class="pill-btn" data-filter="${k}"${k === "warn" ? ' data-c="warn"' : ""}>${name} <b></b></button>`).join("");

@@ -1,0 +1,196 @@
+# 인증과 세션 유즈케이스. 필드의 뜻은 README.md에 있다
+
+- id: UC-A01
+  title: 회원가입
+  shortLines: [회원가입]
+  actors: [guest]
+  code: [user]
+  api: [POST /api/users]
+  tables: [users]
+  state: frame
+  notes: [주소가 /api/users라서 auth가 아니라 user 패키지가 맡습니다., "화면은 이름 2자 이상, 비밀번호 8자 이상만 통과시킵니다. 서버의 정규식은 아직 없습니다."]
+  sections:
+    기본 흐름: |-
+      1. 회원가입을 클릭한다.
+      2. 이메일, 이름, 비밀번호를 입력한다.
+      3. 회원가입이 완료되고 로그인 화면으로 이동한다.
+    비즈니스 로직: |-
+      1. 이메일 중복 여부 및 정규식 검증을 진행한다.
+      2. 비밀번호 정규식 검증을 진행한다.
+      3. 비밀번호는 해시값으로 저장한다. (users.password_hash)
+      4. 권한은 일반 사용자(USER)로 저장한다.
+    예외·대안 흐름: |-
+      2a. 이미 가입된 이메일인 경우(소셜 계정 포함): 409를 응답한다.
+      2b. 이메일 형식이 맞지 않는 경우: 400을 응답한다.
+      2c. 비밀번호 형식이 맞지 않는 경우: 400을 응답한다.
+
+- id: UC-A02-1
+  title: 로그인 (로컬)
+  shortLines: [로그인 (로컬)]
+  actors: [member]
+  code: [auth]
+  api: ["POST /api/auth/sign-in | form 형식, 이메일은 username 필드"]
+  tables: [users, auth_sessions, history_sessions]
+  state: frame
+  notes: [auth에는 Entity와 Repository가 아직 없습니다. 테이블은 있습니다., JWT 라이브러리는 아직 build.gradle에 없습니다.]
+  sections:
+    기본 흐름: |-
+      1. 이메일과 비밀번호를 검증한다.
+      2. 잠금 처리되어 있는지 확인한다.
+      3. 기존 세션이 있는지 확인하고, 새 세션을 저장(있으면 갱신)한다.
+      4. JWT(액세스·리프레시 토큰)를 발급한다.
+      5. 로그인이 완료되고 메인 페이지로 이동된다.
+    비즈니스 로직: |-
+      1. 비밀번호는 해시값으로 비교한다.
+      2. 로그인 성공 시마다 새 세션 ID를 발급한다. (기존 ID 재사용 금지)
+      3. auth_sessions 테이블에 데이터를 적재한다.
+      4. 리프레시 토큰 불일치 시 history_sessions에 기록하고 auth_sessions에서 삭제한다.
+
+      - history_sessions: user_id(FK), ip_address, platform, created_at
+      - auth_sessions: user_id(회원마다 한 행), session_id, refresh_token_hash, expires_at
+    예외·대안 흐름: |-
+      1a. 이메일·비밀번호 검증 성공: 다음 흐름으로 간다.
+      1b. 이메일·비밀번호 검증 실패: 401 Unauthorized가 발생한다.
+      2a. 잠금 처리되어 있을 경우: 로그인 불가로 401 Unauthorized가 발생한다.
+      3a. 기존 세션이 없을 경우: auth_sessions에 새로 저장한다.
+      3b. 세션 ID 불일치(다른 곳에서 로그인): auth_sessions의 session_id를 갱신한다.
+    사후조건·비즈니스 규칙: |-
+      1. 회원 1명당 유효한 세션은 1개다.
+      2. 다른 곳에 로그인된 세션은 강제 로그아웃된다.
+
+- id: UC-A03-2
+  title: 회원가입, 로그인 (소셜)
+  shortLines: [회원가입 · 로그인, (소셜 OAuth)]
+  actors: [guest, member]
+  externals: [oauth]
+  code: []
+  web: [/oauth2/authorization/google, /oauth2/authorization/kakao]
+  tables: [users, auth_sessions]
+  state: none
+  question: 소셜 로그인 로직이 ‘로그인 정보가’에서 끝난다. 같은 이메일의 기존 계정이 있으면 어떻게 처리하는가?
+  known: users.email은 중복될 수 없습니다(uq_users_email). 그래서 같은 이메일로 계정을 하나 더 만들 수는 없습니다. 기존 계정에 연결할지, 가입을 막을지는 정해지지 않았습니다.
+  notes: [소셜 로그인 라이브러리가 아직 build.gradle에 없습니다., "제공자와 제공자 회원 ID는 users.auth_provider, users.provider_id에 저장합니다."]
+  sections:
+    기본 흐름: |-
+      1. 카카오 또는 구글로 시작하기를 클릭한다.
+      2. 카카오 또는 구글 화면에서 로그인한다.
+      3. 정보 제공에 동의한다.
+      4. 로그인이 완료된다.
+    비즈니스 로직: |-
+      1. 선택한 소셜(카카오·구글)의 인가 서버로 리다이렉트한다.
+      2. 로그인 정보가 … (여기까지만 적혀 있음)
+
+- id: UC-A04
+  title: 로그아웃
+  shortLines: [로그아웃]
+  actors: [member]
+  code: [auth]
+  api: [POST /api/auth/sign-out]
+  tables: [auth_sessions]
+  state: frame
+  sections:
+    기본 흐름: |-
+      1. 회원이 로그아웃을 요청한다.
+      2. auth_sessions에서 세션 행을 삭제한다.
+      3. 로그인 화면으로 이동한다.
+    비즈니스 로직: |-
+      1. 요청의 세션 ID가 존재하면 제거한다.
+      2. 리프레시 토큰 쿠키(REFRESH_TOKEN)를 만료시켜 내려준다.
+    예외·대안 흐름: "2a. 세션이 존재하지 않을 경우: 쿠키만 만료시키고 성공으로 응답한다."
+    사후조건·비즈니스 규칙: |-
+      1. 로그아웃한 세션의 액세스·리프레시 토큰은 더 이상 사용할 수 없다.
+      2. 액세스 토큰은 프론트 메모리에 있어 프론트에서 제거한다.
+
+- id: UC-A05
+  title: 비밀번호 초기화
+  shortLines: [비밀번호 초기화]
+  actors: [member]
+  externals: [mail]
+  code: [auth, user]
+  api: [POST /api/auth/reset-password | 임시 비밀번호 발급, "PATCH /api/users/{userId}/password | 새 비밀번호로 변경"]
+  tables: [users, auth_sessions]
+  state: frame
+  notes:
+    - 발급은 auth, 변경은 user 패키지가 맡습니다.
+    - 화면은 임시 비밀번호 입력 시간을 3분으로 셉니다. 서버의 만료 시간은 아직 저장소에 없습니다.
+    - 로그인에서 auth가 user를 쓰면 user는 auth를 직접 부를 수 없습니다(순환 금지). 세션 제거는 이벤트로 알립니다.
+  sections:
+    기본 흐름: |-
+      1. 회원이 비밀번호 찾기를 클릭하고 이메일을 입력한다.
+      2. 시스템이 임시 비밀번호를 이메일로 보낸다.
+      3. 회원이 임시 비밀번호로 로그인한다.
+      4. 비밀번호 변경 화면으로 이동된다.
+      5. 회원이 새 비밀번호와 새 비밀번호 확인을 입력한다.
+      6. 비밀번호가 변경되고 로그인 페이지로 이동된다.
+    비즈니스 로직: |-
+      1. 무작위 임시 비밀번호를 만들어 만료 시간과 함께 저장한다. (users.temp_password_hash, temp_password_expires_at)
+      2. 만료 시간을 확인하여 임시 비밀번호로 로그인 또는 초기화를 진행한다.
+      3. 새 비밀번호로 변경하면 위 두 컬럼을 NULL 처리한다.
+      4. 비밀번호를 변경하면 기존 세션은 제거한다.
+
+      - 모든 비밀번호는 해시값으로 저장한다.
+    예외·대안 흐름: |-
+      1a. 계정이 없는 경우: 404를 응답하고 임시 비밀번호를 발급하지 않는다.
+      1b. 소셜 계정인 경우: 404를 응답하고 임시 비밀번호를 발급하지 않는다.
+      3a. 임시 비밀번호가 만료된 경우: 401을 응답한다. 다시 발급받아야 한다.
+      3b. 임시 비밀번호가 일치하지 않는 경우: 401을 응답한다.
+      5a. 새 비밀번호와 새 비밀번호 확인이 다른 경우: 화면에서 막는다. (서버는 password 하나만 받는다)
+    사후조건·비즈니스 규칙: |-
+      1. 임시 비밀번호는 만료 시간 전까지만 사용할 수 있다.
+      2. 비밀번호를 변경하기 전까지는 기존 비밀번호로도 로그인할 수 있다.
+      3. 기존 비밀번호와 신규 비밀번호가 일치한다면 변경이 불가능하다.
+
+- id: UC-A06
+  title: API 호출
+  shortLines: [API 호출, (1단계 세션·JWT 검증)]
+  actors: [member]
+  code: [auth, common/security/SecurityConfig.java]
+  api: ["POST /api/auth/refresh | 토큰 재발급, REFRESH_TOKEN 쿠키"]
+  tables: [users, auth_sessions, history_sessions]
+  state: none
+  notes: [SecurityConfig가 지금은 모든 요청을 통과시킵니다. 세션과 JWT를 검증하는 코드가 아직 없습니다.]
+  sections:
+    기본 흐름: |-
+      1. 세션 ID 검증한다.
+      2. JWT를 검증한다.
+      3. 요청 API를 호출한다.
+    예외·대안 흐름: |-
+      1a. 세션 아이디 불일치 시 강제 로그아웃한다.
+
+      2a. 액세스 토큰 서명 검증 성공: 다음 흐름으로 간다.
+      2b. 액세스 토큰 서명 검증 실패: 401 Unauthorized가 발생한다.
+      2c. 액세스 토큰 만료 전일 경우: 그냥 통과한다.
+      2d. 액세스 토큰 만료 후일 경우: 401을 응답한다. 화면이 POST /api/auth/refresh를 부르면 리프레시 토큰의 서명을 확인하고, 해시로 바꿔 auth_sessions의 refresh_token_hash와 비교한다.
+      2e. 리프레시 토큰이 일치할 경우: 리프레시 토큰 및 액세스 토큰 재발급
+      2f. 리프레시 토큰이 불일치할 경우: auth_sessions에서 삭제하고 history_sessions에 추가한다.
+    비고: 모든 API 호출 시 1단계 검증 과정
+
+- id: ADMIN-SEED
+  noId: true
+  title: 관리자 계정 자동 생성
+  shortLines: [관리자 계정 자동 생성, (제목만 있음)]
+  actors: [system]
+  titleOnly: true
+  code: []
+  tables: [users]
+  state: none
+  question: 관리자 계정 자동 생성과 CSRF의 적용 조건, 담당자, 완료 기준은 무엇인가?
+  known: 관리자는 users.role이 ADMIN인 회원입니다. 첫 관리자를 만드는 코드와 SQL은 없습니다.
+  sections:
+    비고: 제목만 정해져 있다. 상세 흐름, 담당자, 완료 기준은 구현 전에 합의해야 한다.
+
+- id: CSRF
+  noId: true
+  title: CSRF
+  shortLines: [CSRF, (제목만 있음)]
+  actors: [system]
+  titleOnly: true
+  code: [common/security/SecurityConfig.java]
+  api: [GET /api/auth/csrf-token]
+  tables: []
+  state: none
+  question: 관리자 계정 자동 생성과 CSRF의 적용 조건, 담당자, 완료 기준은 무엇인가?
+  known: 토큰을 받는 주소가 API 명세에 있습니다. 화면은 XSRF-TOKEN 쿠키 값을 GET이 아닌 요청의 X-XSRF-TOKEN 헤더에 넣습니다. 서버는 지금 CSRF 검사를 꺼 두었습니다.
+  notes: [SecurityConfig에서 CSRF 검사를 껐습니다(csrf(AbstractHttpConfigurer::disable)).]
+  sections:
+    비고: 제목만 정해져 있다. 적용 조건, 담당자, 완료 기준은 구현 전에 합의해야 한다.

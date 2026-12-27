@@ -1,0 +1,76 @@
+# 알림 유즈케이스. 필드의 뜻은 README.md에 있다
+
+- id: UC-N01
+  title: 로그인한 사용자 알림 조회
+  shortLines: [로그인한 사용자, 알림 조회]
+  actors: [member, admin]
+  code: [notification]
+  api: [GET /api/notifications | 정렬 createdAt]
+  tables: [notifications]
+  state: frame
+  sections:
+    기본 흐름: |-
+      1. 사용자가 종 아이콘을 클릭하여 알림 팝업창을 연다.
+      2. 나에게 온 알림 목록이 최신순으로 표시된다.
+      3. 스크롤하면 다음 알림이 이어서 표시된다.
+    비즈니스 로직: |-
+      1. 로그인 사용자가 받은 알림을 생성일 기준 내림차순(최신순)으로 조회한다.
+      2. 생성일과 알림 ID를 기준으로 다음 알림을 이어서 조회한다. (커서 페이지네이션)
+    예외·대안 흐름: "2a. 받은 알림이 없는 경우: 빈 목록을 응답한다."
+
+- id: UC-N02
+  title: 알림 읽음 처리
+  shortLines: [알림 읽음 처리]
+  actors: [member, admin]
+  code: [notification]
+  api: ["DELETE /api/notifications/{notificationId}"]
+  tables: [notifications]
+  state: frame
+  notes: [읽음 상태를 저장하는 컬럼은 없습니다. 읽으면 행을 지웁니다.]
+  sections:
+    기본 흐름: |-
+      1. 사용자가 알림 팝업창에서 알림을 클릭한다.
+      2. 알림이 읽음 처리되고 목록에서 사라진다.
+    비즈니스 로직: |-
+      1. 본인이 받은 알림인지 확인한다.
+      2. 알림을 삭제한다.
+    예외·대안 흐름: |-
+      1a. 알림이 존재하지 않는 경우: 404를 응답한다.
+      1b. 본인이 받은 알림이 아닌 경우: 403을 응답한다.
+
+- id: UC-N03
+  title: 알림 전송 (SSE)
+  shortLines: [알림 전송 (SSE)]
+  actors: [member, admin]
+  externals: [realtime]
+  code:
+    - notification/adapter/in/event/NotificationEventListener.java
+    - notification/application/service/NotificationService.java
+    - sse/adapter/in/web/SseController.java
+    - sse/adapter/in/event/SseEventListener.java
+    - sse/application/service/SseService.java
+  api: [GET /api/sse | 이벤트 이름 notifications]
+  tables: [notifications, subscriptions, follows]
+  state: frame
+  question: 대화방을 보고 있는 수신자에게 SSE를 보내지 않을 때 알림 저장도 생략하는가? (UC-D06 연계)
+  known: conversation이 DirectMessageCreatedEvent를 발행하면 sse가 바로 받아 보냅니다(docs/architecture.md). 이때 notifications에도 저장할지는 저장소에 적혀 있지 않습니다.
+  notes:
+    - 커밋 뒤에 실행되는 리스너에서 저장하려면 부르는 메서드에 REQUIRES_NEW 트랜잭션이 필요합니다.
+    - 여섯 가지 알림 중 이벤트 레코드가 있는 것은 팔로우와 DM 수신입니다. ReviewCreatedEvent처럼 다른 도메인의 레코드도 있지만, 알림에 쓰기로 정한 것은 아닙니다.
+  sections:
+    기본 흐름: |-
+      1. 팔로우, DM ... 알림이 필요한 일이 발생한다.
+      2. 받는 사람의 화면에 알림이 실시간으로 표시된다.
+    비즈니스 로직: |-
+      1. 알림 종류에 따라 받는 사람을 정한다.
+      2. 받는 사람마다 알림을 저장한다.
+      3. NotificationCreatedEvent를 발행하고, sse가 접속 중인 사람에게 SSE로 알림을 전송한다.
+    사후조건·비즈니스 규칙: |-
+      알림 종류와 받는 사람은 다음과 같다.
+      - 권한 변경: 권한이 변경된 사용자
+      - 내 플레이리스트 구독: 플레이리스트 소유자
+      - 구독 중인 플레이리스트에 콘텐츠 추가: 해당 플레이리스트의 구독자 전체
+      - 팔로우한 사용자의 주요 활동: 활동한 사용자의 팔로워 전체
+      - 팔로우: 팔로우 대상
+      - DM 수신: 메시지를 받는 사람
+      알림 발행에 실패해도 원래 작업은 취소되지 않는다.
