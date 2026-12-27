@@ -87,7 +87,7 @@ HTTP 요청             Controller    → Facade → Service (implements Reader,
 ## 인바운드 포트 (port/in)
 
 - `{Domain}Reader`: 기본 조회(단건 조회, 검색)
-- `{Domain}Writer`: 기본 생성, 수정, 삭제
+- `{Domain}Writer`: 기본 생성, 수정, 삭제만 둡니다. 그 밖의 변경은 아래처럼 기능별 인터페이스로 나눕니다.
 - `{Domain}Service`가 두 인터페이스를 기본으로 구현합니다.
 - 다른 도메인이 이 도메인의 데이터를 변경해야 할 때는 `port/in`에 기능별 인터페이스를 따로 만들고, `{Domain}Service`에서 구현합니다.
     - 호출하는 쪽은 대상의 `id`와 필요한 값만 넘깁니다.
