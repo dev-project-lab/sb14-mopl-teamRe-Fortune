@@ -19,17 +19,13 @@ jobs:
         github.event.action == 'ready_for_review' ||
         (github.event.action == 'closed' && github.event.pull_request.merged == true)
       )) ||
-      (github.event_name == 'pull_request_review' && (
-        github.event.review.state == 'approved' ||
-        github.event.review.state == 'changes_requested'
-      ))
+      (github.event_name == 'pull_request_review' && github.event.review.state == 'changes_requested')
     steps:
       - name: Discord 웹훅 전송
         env:
           WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           EVENT_NAME: ${{ github.event_name }}
           ACTION: ${{ github.event.action }}
-          REVIEW_STATE: ${{ github.event.review.state }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_URL: ${{ github.event.pull_request.html_url }}
@@ -55,15 +51,9 @@ jobs:
               DESC="${PR_AUTHOR}님이 \`${PR_HEAD}\` → \`${PR_BASE}\` PR을 열었습니다."
             fi
           else
-            if [ "$REVIEW_STATE" = "approved" ]; then
-              TITLE="🟢 PR #${PR_NUMBER} 승인됨"
-              COLOR=3066993
-              DESC="${ACTOR}님이 ${PR_AUTHOR}님의 PR을 승인했습니다."
-            else
-              TITLE="🟠 PR #${PR_NUMBER} 수정 요청"
-              COLOR=15105570
-              DESC="${ACTOR}님이 ${PR_AUTHOR}님의 PR에 수정을 요청했습니다."
-            fi
+            TITLE="🟠 PR #${PR_NUMBER} 수정 요청"
+            COLOR=15105570
+            DESC="${ACTOR}님이 ${PR_AUTHOR}님의 PR에 수정을 요청했습니다."
           fi
 
           PAYLOAD=$(jq -n \
