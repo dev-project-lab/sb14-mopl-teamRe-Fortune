@@ -390,11 +390,11 @@ window.MOPL_AUTO = {
       core: ["Draft PR은 보지 않습니다.", "`docs/`, `.md`, Gradle Wrapper는 보지 않습니다.", "코드 스타일은 Checkstyle에 맡기고 말하지 않습니다.", "Java 코드, 테스트, 워크플로마다 보는 기준이 따로 있습니다."],
       chk: [["ok", "PR #7, #11, #14, #15에 리뷰를 남김"], ["ok", "PR #10, #12, #13은 무료 한도 때문에 리뷰하지 못함"]] },
     { id: "discord-pr", z: 5, st: "on", at: "GitHub Actions", t: "Discord PR 알림", s: "PR과 리뷰 소식 보내기",
-      lead: "새 PR, 수정 요청, 머지를 Discord에 알립니다.",
-      when: "PR을 열거나, 리뷰에서 수정을 요청하거나, 머지할 때", stop: "막는 것은 없습니다. 알림만 가지 않습니다.",
+      lead: "새 PR과 수정 요청을 Discord에 알립니다.",
+      when: "PR을 열거나 리뷰에서 수정을 요청할 때", stop: "막는 것은 없습니다. 알림만 가지 않습니다.",
       fix: "Actions에서 `Discord PR 알림`의 실행 기록을 봅니다. 급하면 리뷰어에게 PR 주소를 직접 보냅니다.",
       files: [[".github/workflows/discord-notify.yml", "`notify` 잡"]],
-      core: ["Draft로 열 때는 알리지 않고 `Ready for review`로 바꿀 때 알립니다.", "승인과 일반 댓글은 알리지 않습니다.", "저장소 시크릿 `DISCORD_WEBHOOK_URL`이 없으면 오류 없이 넘어갑니다."],
+      core: ["Draft로 열 때는 알리지 않고 `Ready for review`로 바꿀 때 알립니다.", "승인, 머지, 일반 댓글은 알리지 않습니다.", "저장소 시크릿 `DISCORD_WEBHOOK_URL`이 없으면 오류 없이 넘어갑니다."],
       chk: [["q", "워크플로 상태가 `active`"], ["ok", "12월 23일에 [알림을 보냄](run:51297468047)"]] },
 
     /* ---------- 6. 머지 규칙 ---------- */
