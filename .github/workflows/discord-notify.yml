@@ -3,7 +3,7 @@ name: Discord PR 알림
 on:
   pull_request:
     branches: [develop, main]
-    types: [opened, ready_for_review, closed]
+    types: [opened, ready_for_review]
   pull_request_review:
     types: [submitted]
 
@@ -16,8 +16,7 @@ jobs:
     if: >-
       (github.event_name == 'pull_request' && (
         (github.event.action == 'opened' && !github.event.pull_request.draft) ||
-        github.event.action == 'ready_for_review' ||
-        (github.event.action == 'closed' && github.event.pull_request.merged == true)
+        github.event.action == 'ready_for_review'
       )) ||
       (github.event_name == 'pull_request_review' && github.event.review.state == 'changes_requested')
     steps:
@@ -25,7 +24,6 @@ jobs:
         env:
           WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           EVENT_NAME: ${{ github.event_name }}
-          ACTION: ${{ github.event.action }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_URL: ${{ github.event.pull_request.html_url }}
@@ -41,15 +39,9 @@ jobs:
           fi
 
           if [ "$EVENT_NAME" = "pull_request" ]; then
-            if [ "$ACTION" = "closed" ]; then
-              TITLE="🟣 PR #${PR_NUMBER} 머지 완료"
-              COLOR=10181046
-              DESC="${ACTOR}님이 PR을 \`${PR_BASE}\` 브랜치에 머지했습니다."
-            else
-              TITLE="🔵 새 PR #${PR_NUMBER} 리뷰 요청"
-              COLOR=3447003
-              DESC="${PR_AUTHOR}님이 \`${PR_HEAD}\` → \`${PR_BASE}\` PR을 열었습니다."
-            fi
+            TITLE="🔵 새 PR #${PR_NUMBER} 리뷰 요청"
+            COLOR=3447003
+            DESC="${PR_AUTHOR}님이 \`${PR_HEAD}\` → \`${PR_BASE}\` PR을 열었습니다."
           else
             TITLE="🟠 PR #${PR_NUMBER} 수정 요청"
             COLOR=15105570
