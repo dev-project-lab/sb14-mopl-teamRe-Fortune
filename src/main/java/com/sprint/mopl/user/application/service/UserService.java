@@ -2,8 +2,11 @@ package com.sprint.mopl.user.application.service;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -45,32 +48,19 @@ public class UserService implements UserReader, UserWriter {
     private final UserRepository userRepository;
     private final UserMapper userMapper;
 
-    private User findById(UUID userId) {
-        return userRepository.findById(userId)
-            .orElseThrow(() -> new MoplException(UserErrorCode.USER_NOT_FOUND));
-    }
-
-    public List<UserDto> findAll() {
-        return userRepository.findAll()
-            .stream()
-            .map(user -> userMapper.toDto(user, null))
-            .toList();
-    }
-
     @Override
     public UserSummary getSummary(UUID userId) {
         User user = this.findById(userId);
 
-        return new UserSummary(user.getId(), user.getName(), user.getProfileImageKey());
+        return this.toUserSummary(user);
     }
 
     @Override
-    public List<UserSummary> getSummaries(List<UUID> userIds) {
-        List<User> users = userRepository.findAllById(userIds);
-
-        return users.stream()
-            .map(user -> new UserSummary(user.getId(), user.getName(), user.getProfileImageKey()))
-            .toList();
+    public Map<UUID, UserSummary> getSummaries(Set<UUID> userIds) {
+        return userRepository.findAllById(userIds)
+            .stream()
+            .map(this::toUserSummary)
+            .collect(Collectors.toMap(UserSummary::userId, Function.identity()));
     }
 
     @Transactional
@@ -83,7 +73,7 @@ public class UserService implements UserReader, UserWriter {
 
         try {
             User savedUser = userRepository.saveAndFlush(user);
-            return userMapper.toDto(savedUser, null);
+            return this.toUserDto(savedUser);
         } catch (DataIntegrityViolationException e) {
             if (this.isEmailDuplicate(e)) {
                 log.warn("동시 회원가입 요청으로 인한 이메일 중복 발생");
@@ -108,11 +98,10 @@ public class UserService implements UserReader, UserWriter {
     @Transactional
     public UserDto updateProfileKey(UUID userId) {
         User user = this.findById(userId);
+        // TODO : Storage Port 연계 수정 필요
         String profileImageKey = "";
         user.updateProfileKey(profileImageKey);
-
-        // TODO : 이미지 경로 반환 로직 적용 후 반환 값 수정
-        return userMapper.toDto(user, null);
+        return this.toUserDto(user);
     }
 
     @Transactional
@@ -133,6 +122,21 @@ public class UserService implements UserReader, UserWriter {
     public void delete(UUID userId) {
         User user = this.findById(userId);
         userRepository.delete(user);
+    }
+
+    private User findById(UUID userId) {
+        return userRepository.findById(userId)
+            .orElseThrow(() -> new MoplException(UserErrorCode.USER_NOT_FOUND));
+    }
+
+    private UserDto toUserDto(User user) {
+        String profileUrlPath = user.getProfileImageKey(); // TODO : Storage Port 연계 수정 필요
+        return userMapper.toDto(user, profileUrlPath);
+    }
+
+    private UserSummary toUserSummary(User user) {
+        String profileUrlPath = user.getProfileImageKey(); // TODO : Storage Port 연계 수정 필요
+        return userMapper.toSummary(user, profileUrlPath);
     }
 
     private boolean isEmailDuplicate(DataIntegrityViolationException exception) {
