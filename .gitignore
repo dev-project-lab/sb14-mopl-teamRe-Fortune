@@ -64,6 +64,9 @@ out/
 
 /logs
 
+# 로컬 이미지 저장소(LocalImageStorage)
+/images/
+
 # scripts/erd/build.mjs가 만드는 ERD (커밋하지 않는다)
 /docs/erd/
 /_site/
