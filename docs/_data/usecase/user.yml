@@ -114,8 +114,6 @@
   api: ["PATCH /api/users/{userId}"]
   tables: [users]
   state: frame
-  question: 프로필 이미지는 무엇으로 저장하는가?
-  known: 이미지 키를 담을 컬럼(users.profile_image_key)은 있습니다. 썸네일과 같은 Port를 쓰려면 Port를 content가 아니라 common에 둬야 합니다.
   notes:
     - 요청은 multipart/form-data이고 request(name)와 image로 나뉩니다. image는 없어도 됩니다.
     - 화면은 이름이 2자 이상일 때만 저장하고, 이미지 파일만 고를 수 있게 합니다. 서버에는 검증이 아직 없습니다.
