@@ -30,7 +30,7 @@ GitHub의 Rulesets에 `protect-develop`과 `protect-main`이 있습니다. 관�
 - **빌드 생략([build.yml](https://github.com/dev-project-lab/sb14-mopl-teamRe-Fortune/blob/develop/.github/workflows/build.yml))**: PR에서 `docs/**`, `*.md`, 이슈와 PR 양식, `.coderabbit.yaml`, `discord-notify.yml`만 바뀌면 빌드를 건너뛰고 바로 통과합니다.
 - **PR 품질 댓글([ci-report.mjs](https://github.com/dev-project-lab/sb14-mopl-teamRe-Fortune/blob/develop/scripts/ci-report.mjs))**: 테스트 결과, Checkstyle 위반, JaCoCo 커버리지를 댓글 하나에 모으고 새 커밋마다 고칩니다. 커버리지(권장 80%)는 참고용이라 낮아도 빌드를 막지 않습니다.
 - **AI 코드 리뷰([.coderabbit.yaml](https://github.com/dev-project-lab/sb14-mopl-teamRe-Fortune/blob/develop/.coderabbit.yaml))**: CodeRabbit이 `develop`으로 가는 PR에 한국어로 의견을 남깁니다. 저장소에 [CodeRabbit GitHub App](https://github.com/apps/coderabbitai)이 설치되어 있어야 합니다.
-- **Discord PR 알림([discord-notify.yml](https://github.com/dev-project-lab/sb14-mopl-teamRe-Fortune/blob/develop/.github/workflows/discord-notify.yml))**: PR을 열 때, 리뷰에서 수정을 요청할 때, 머지할 때 알림을 보냅니다. 승인은 알리지 않습니다. Draft로 연 PR은 `Ready for review`로 바꿀 때 알립니다. 저장소 시크릿 `DISCORD_WEBHOOK_URL`이 없으면 오류 없이 건너뜁니다.
+- **Discord PR 알림([discord-notify.yml](https://github.com/dev-project-lab/sb14-mopl-teamRe-Fortune/blob/develop/.github/workflows/discord-notify.yml))**: PR을 열 때와 리뷰에서 수정을 요청할 때 알림을 보냅니다. 승인과 머지는 알리지 않습니다. Draft로 연 PR은 `Ready for review`로 바꿀 때 알립니다. 저장소 시크릿 `DISCORD_WEBHOOK_URL`이 없으면 오류 없이 건너뜁니다.
 
 ## DB 변경과 ERD
 
