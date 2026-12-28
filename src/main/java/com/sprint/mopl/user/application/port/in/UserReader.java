@@ -1,6 +1,7 @@
 package com.sprint.mopl.user.application.port.in;
 
-import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import com.sprint.mopl.common.dto.UserSummary;
@@ -13,6 +14,6 @@ public interface UserReader {
 
     UserSummary getSummary(UUID userId);
 
-    List<UserSummary> getSummaries(List<UUID> userIds);
+    Map<UUID, UserSummary> getSummaries(Set<UUID> userIds);
 
 }
