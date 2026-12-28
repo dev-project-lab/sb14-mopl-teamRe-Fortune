@@ -3,7 +3,7 @@ package com.sprint.mopl.user.application.port.in;
 import java.util.List;
 import java.util.UUID;
 
-import com.sprint.mopl.user.domain.User;
+import com.sprint.mopl.common.dto.UserSummary;
 
 /**
  * User 조회용 인바운드 포트.
@@ -11,7 +11,8 @@ import com.sprint.mopl.user.domain.User;
  */
 public interface UserReader {
 
-    User findById(UUID userId);
+    UserSummary getSummary(UUID userId);
 
-    List<User> findAll();
+    List<UserSummary> getSummaries(List<UUID> userIds);
+
 }

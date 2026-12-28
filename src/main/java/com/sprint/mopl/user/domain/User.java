@@ -36,7 +36,7 @@ public class User extends BaseEntity {
     private boolean locked;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
+    @Column(length = 20)
     private LoginType authProvider;
 
     @Column(length = 255)
@@ -72,12 +72,8 @@ public class User extends BaseEntity {
         this.passwordHash = passwordHash;
     }
 
-    public void lockAccount() {
-        this.locked = true;
-    }
-
-    public void unlockAccount() {
-        this.locked = false;
+    public void changeLocked(boolean locked) {
+        this.locked = locked;
     }
 
     public void updateProfileKey(String profileImageKey) {
