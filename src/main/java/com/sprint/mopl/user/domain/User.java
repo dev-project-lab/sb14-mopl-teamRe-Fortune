@@ -7,6 +7,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -15,14 +16,20 @@ import com.sprint.mopl.common.entity.BaseEntity;
 
 @Entity
 @Getter
-@Table(name = "users")
+@Table(name = "users", uniqueConstraints = {
+    @UniqueConstraint(
+        name = "uq_users_auth_provider_provider_id",
+        columnNames = {"auth_provider", "provider_id"}
+    )
+})
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class User extends BaseEntity {
+    public static final String EMAIL_UNIQUE_CONSTRAINT = "uq_users_email";
 
     @Column(nullable = false, length = 100)
     private String name;
 
-    @Column(nullable = false, length = 255)
+    @Column(nullable = false, length = 255, unique = true)
     private String email;
 
     @Column(length = 255) // 소셜 로그인 시 비밀번호 X
@@ -36,7 +43,7 @@ public class User extends BaseEntity {
     private boolean locked;
 
     @Enumerated(EnumType.STRING)
-    @Column(length = 20)
+    @Column(nullable = false, length = 20)
     private LoginType authProvider;
 
     @Column(length = 255)

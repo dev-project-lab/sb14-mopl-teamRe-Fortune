@@ -5,6 +5,8 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
 
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -78,9 +80,17 @@ public class UserService implements UserReader, UserWriter {
         }
         String encoded = passwordEncoder.encode(command.password());
         User user = User.create(command.name(), command.email(), encoded);
-        User savedUser = userRepository.save(user);
 
-        return userMapper.toDto(savedUser, null);
+        try {
+            User savedUser = userRepository.saveAndFlush(user);
+            return userMapper.toDto(savedUser, null);
+        } catch (DataIntegrityViolationException e) {
+            if (this.isEmailDuplicate(e)) {
+                log.warn("동시 회원가입 요청으로 인한 이메일 중복 발생");
+                throw new MoplException(UserErrorCode.USER_EMAIL_ALREADY_EXISTS);
+            }
+            throw e;
+        }
     }
 
     @Transactional
@@ -123,5 +133,10 @@ public class UserService implements UserReader, UserWriter {
     public void delete(UUID userId) {
         User user = this.findById(userId);
         userRepository.delete(user);
+    }
+
+    private boolean isEmailDuplicate(DataIntegrityViolationException exception) {
+        return exception.getCause() instanceof ConstraintViolationException cause
+            && User.EMAIL_UNIQUE_CONSTRAINT.equalsIgnoreCase(cause.getConstraintName());
     }
 }
