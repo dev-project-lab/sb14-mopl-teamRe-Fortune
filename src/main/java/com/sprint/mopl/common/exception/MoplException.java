@@ -27,6 +27,6 @@ public class MoplException extends RuntimeException {
         super(errorCode.getMessage(), cause);
         this.timestamp = Instant.now();
         this.errorCode = errorCode;
-        this.details = details == null ? Map.of() : Map.copyOf(details);
+        this.details = details == null ? null : Map.copyOf(details);
     }
 }
