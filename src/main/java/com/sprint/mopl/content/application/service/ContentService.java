@@ -54,7 +54,7 @@ public class ContentService implements ContentReader, ContentWriter {
     @Override
     public Map<UUID, ContentSummary> getSummaries(Set<UUID> contentIds) {
         Map<UUID, List<String>> tags = contentTagRepository.findAllByContentIdInOrderByIdAsc(contentIds).stream()
-            .collect(Collectors.groupingBy(ContentTag::getContentId,
+            .collect(Collectors.groupingBy(tag -> tag.getContent().getId(),
                 Collectors.mapping(ContentTag::getTagName, Collectors.toList())));
 
         return contentRepository.findAllById(contentIds).stream()
