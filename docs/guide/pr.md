@@ -3,7 +3,7 @@ title: PR과 머지
 ---
 # PR 올리고 머지하기
 
-`develop`으로 PR을 열고 본문에 이슈 번호를 적습니다. 검사 3개를 통과하고 2명이 승인하면 머지합니다.
+`develop`으로 PR을 열고 본문에 이슈 번호를 적습니다. 검사 3개를 통과하고 1명이 승인하면 머지합니다.
 {: .lead}
 
 ```text
@@ -71,7 +71,7 @@ push하기 전에 `/pr-ready`를 입력합니다. 검사 명령을 따로 실행
 
 코드 모양은 검사가 봅니다. 사람은 완료 조건, 실패하는 경우, 권한, 테스트를 봅니다. 아래는 검사가 잡지 못하므로 함께 봅니다.
 
-- **승인:** 작성자를 뺀 2명에게 받습니다. GitHub가 막지 않으므로 머지하기 전에 직접 확인합니다.
+- **승인:** 작성자를 뺀 1명에게 받습니다. 승인이 없으면 GitHub가 머지를 막습니다.
 - **이름:** [팀이 정한 이름](names.html#팀이-정한-이름)대로 씁니다. 없으면 예외를 던지는 조회는 `getUser`, 없을 수도 있으면 `findUser`입니다.
 - **계층:** `application`에서 `Request`를 import하지 않고, Facade가 자기 Repository를 부르지 않습니다.
 - **SQL:** UNIQUE, FK, 인덱스, 범위를 정한 CHECK가 Entity와 같은지, 데이터가 있는 DB에서도 실행되는지 봅니다.
@@ -104,12 +104,6 @@ git rebase origin/develop
 3. 끝나면 `git push --force-with-lease`로 올립니다.
 
 도중에 그만두려면 `git rebase --abort`를 실행합니다. GitHub의 `Resolve conflicts` 버튼은 쓰지 않습니다. 머지 커밋이 생겨 `Rebase and merge`가 다시 막힐 수 있습니다.
-
-</details>
-
-<details markdown="1"><summary>승인이 없는데도 머지 버튼이 눌려요</summary>
-
-팀 규칙은 작성자를 뺀 2명의 승인입니다. 지금은 GitHub에서 승인 수를 확인하지 않게 해 두어 버튼이 눌립니다.
 
 </details>
 
