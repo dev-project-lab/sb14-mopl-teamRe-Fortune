@@ -1,5 +1,8 @@
 package com.sprint.mopl.content.domain;
 
+import java.util.UUID;
+
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
@@ -14,7 +17,16 @@ import com.sprint.mopl.common.entity.BaseEntity;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class ContentTag extends BaseEntity {
 
-    public static ContentTag create() {
-        return new ContentTag();
+    @Column(nullable = false)
+    private UUID contentId;
+
+    @Column(nullable = false, length = 50)
+    private String tagName;
+
+    public static ContentTag create(UUID contentId, String tagName) {
+        ContentTag tag = new ContentTag();
+        tag.contentId = contentId;
+        tag.tagName = tagName;
+        return tag;
     }
 }
