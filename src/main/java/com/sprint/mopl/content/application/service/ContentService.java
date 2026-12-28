@@ -17,6 +17,7 @@ import com.sprint.mopl.common.exception.MoplException;
 import com.sprint.mopl.common.storage.ImageStorage;
 import com.sprint.mopl.content.adapter.out.persistence.ContentRepository;
 import com.sprint.mopl.content.adapter.out.persistence.ContentTagRepository;
+import com.sprint.mopl.content.application.dto.ContentDto;
 import com.sprint.mopl.content.application.mapper.ContentMapper;
 import com.sprint.mopl.content.application.port.in.ContentReader;
 import com.sprint.mopl.content.application.port.in.ContentWriter;
@@ -62,9 +63,21 @@ public class ContentService implements ContentReader, ContentWriter {
             .collect(Collectors.toMap(ContentSummary::id, Function.identity()));
     }
 
+    public ContentDto find(UUID contentId) {
+        Content content = contentRepository.findById(contentId)
+            .orElseThrow(() -> new MoplException(ContentErrorCode.CONTENT_NOT_FOUND, Map.of("contentId", contentId)));
+        List<String> tags = contentTagRepository.findAllByContentIdInOrderByIdAsc(List.of(contentId)).stream()
+            .map(ContentTag::getTagName)
+            .toList();
+        return contentMapper.toDto(content, toThumbnailUrl(content), tags);
+    }
+
     private ContentSummary toSummary(Content content, List<String> tags) {
+        return contentMapper.toSummary(content, toThumbnailUrl(content), tags);
+    }
+
+    private String toThumbnailUrl(Content content) {
         String key = content.getThumbnailKey();
-        String thumbnailUrl = key == null ? null : imageStorage.toUrl(key);
-        return contentMapper.toSummary(content, thumbnailUrl, tags);
+        return key == null ? null : imageStorage.toUrl(key);
     }
 }
