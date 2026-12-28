@@ -1,9 +1,28 @@
 package com.sprint.mopl.content.application.service;
 
-import org.springframework.stereotype.Service;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import lombok.RequiredArgsConstructor;
+
+import com.sprint.mopl.common.dto.ContentSummary;
+import com.sprint.mopl.common.exception.MoplException;
+import com.sprint.mopl.common.storage.ImageStorage;
+import com.sprint.mopl.content.adapter.out.persistence.ContentRepository;
+import com.sprint.mopl.content.adapter.out.persistence.ContentTagRepository;
+import com.sprint.mopl.content.application.mapper.ContentMapper;
 import com.sprint.mopl.content.application.port.in.ContentReader;
 import com.sprint.mopl.content.application.port.in.ContentWriter;
+import com.sprint.mopl.content.domain.Content;
+import com.sprint.mopl.content.domain.ContentErrorCode;
+import com.sprint.mopl.content.domain.ContentTag;
 
 /**
  * Content 도메인 서비스.
@@ -14,5 +33,38 @@ import com.sprint.mopl.content.application.port.in.ContentWriter;
  * application/port/in 에 별도 인터페이스를 만들어 이 서비스에서 구현한다.
  */
 @Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class ContentService implements ContentReader, ContentWriter {
+
+    private final ContentRepository contentRepository;
+    private final ContentTagRepository contentTagRepository;
+    private final ContentMapper contentMapper;
+    private final ImageStorage imageStorage;
+
+    @Override
+    public ContentSummary getSummary(UUID contentId) {
+        ContentSummary summary = getSummaries(Set.of(contentId)).get(contentId);
+        if (summary == null) {
+            throw new MoplException(ContentErrorCode.CONTENT_NOT_FOUND, Map.of("contentId", contentId));
+        }
+        return summary;
+    }
+
+    @Override
+    public Map<UUID, ContentSummary> getSummaries(Set<UUID> contentIds) {
+        Map<UUID, List<String>> tags = contentTagRepository.findAllByContentIdInOrderByIdAsc(contentIds).stream()
+            .collect(Collectors.groupingBy(ContentTag::getContentId,
+                Collectors.mapping(ContentTag::getTagName, Collectors.toList())));
+
+        return contentRepository.findAllById(contentIds).stream()
+            .map(content -> toSummary(content, tags.getOrDefault(content.getId(), List.of())))
+            .collect(Collectors.toMap(ContentSummary::id, Function.identity()));
+    }
+
+    private ContentSummary toSummary(Content content, List<String> tags) {
+        String key = content.getThumbnailKey();
+        String thumbnailUrl = key == null ? null : imageStorage.toUrl(key);
+        return contentMapper.toSummary(content, thumbnailUrl, tags);
+    }
 }
