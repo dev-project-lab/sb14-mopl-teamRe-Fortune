@@ -97,9 +97,9 @@ class ContentReaderTest {
     }
 
     private UUID save(String thumbnailKey, String... tags) {
-        UUID id = contentRepository.save(Content.create(ContentType.TV_SERIES, "제목", "설명", thumbnailKey)).getId();
-        contentTagRepository.saveAll(List.of(tags).stream().map(tag -> ContentTag.create(id, tag)).toList());
+        Content content = contentRepository.save(Content.create(ContentType.TV_SERIES, "제목", "설명", thumbnailKey));
+        contentTagRepository.saveAll(List.of(tags).stream().map(tag -> ContentTag.create(content, tag)).toList());
         contentTagRepository.flush();
-        return id;
+        return content.getId();
     }
 }
