@@ -31,7 +31,9 @@ public class UserController implements UserApi {
     public UserDto signup(
         @RequestBody UserCreateRequest request
     ) {
-        log.info("사용자 생성 요청 - email: {}", request.email());
-        return userFacade.signup(request.toCommand());
+        log.info("사용자 생성 요청");
+        UserDto user = userFacade.signup(request.toCommand());
+        log.info("사용자 생성 완료 - userId: {}", user.id());
+        return user;
     }
 }
