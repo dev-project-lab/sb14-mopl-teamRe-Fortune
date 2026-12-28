@@ -7,8 +7,8 @@
   code: [user]
   api: [POST /api/users]
   tables: [users]
-  state: frame
-  notes: [주소가 /api/users라서 auth가 아니라 user 패키지가 맡습니다., "화면은 이름 2자 이상, 비밀번호 8자 이상만 통과시킵니다. 서버의 정규식은 아직 없습니다."]
+  state: done
+  notes: [주소가 /api/users라서 auth가 아니라 user 패키지가 맡습니다., "화면은 이름 2자 이상, 비밀번호 8자 이상만 통과시킵니다. 서버는 비밀번호에 영문자와 숫자도 요구합니다."]
   sections:
     기본 흐름: |-
       1. 회원가입을 클릭한다.
