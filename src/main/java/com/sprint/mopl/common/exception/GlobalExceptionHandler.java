@@ -8,8 +8,6 @@ import org.springframework.context.MessageSourceResolvable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
-import org.springframework.security.authentication.LockedException;
-import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.BindException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MissingRequestHeaderException;
@@ -124,32 +122,6 @@ public class GlobalExceptionHandler {
                 .timestamp(Instant.now())
                 .exceptionName(exception.getClass().getSimpleName())
                 .message("지원하지 않는 HTTP 메서드입니다.")
-                .build());
-    }
-
-    // 로그인 실패: 잠긴 계정 (Security)
-    @ExceptionHandler(LockedException.class)
-    public ResponseEntity<ErrorResponse> handle(LockedException exception) {
-        log.warn("[{}] {}", exception.getClass().getSimpleName(), exception.getMessage());
-        return ResponseEntity
-            .status(HttpStatus.UNAUTHORIZED)
-            .body(ErrorResponse.builder()
-                .timestamp(Instant.now())
-                .exceptionName(exception.getClass().getSimpleName())
-                .message("잠긴 계정입니다. 관리자에게 문의해 주세요.")
-                .build());
-    }
-
-    // 로그인 실패: 이메일/비밀번호 불일치 등 나머지 인증 예외 (Security)
-    @ExceptionHandler(AuthenticationException.class)
-    public ResponseEntity<ErrorResponse> handle(AuthenticationException exception) {
-        log.warn("[{}] {}", exception.getClass().getSimpleName(), exception.getMessage());
-        return ResponseEntity
-            .status(HttpStatus.UNAUTHORIZED)
-            .body(ErrorResponse.builder()
-                .timestamp(Instant.now())
-                .exceptionName(exception.getClass().getSimpleName())
-                .message("이메일 또는 비밀번호가 올바르지 않습니다.")
                 .build());
     }
 
