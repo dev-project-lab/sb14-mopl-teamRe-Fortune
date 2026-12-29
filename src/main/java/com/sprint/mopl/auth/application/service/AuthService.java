@@ -60,6 +60,13 @@ public class AuthService {
         return new TokenPair(accessToken, refreshToken);
     }
 
+    @Transactional
+    public void signOut(String refreshToken) {
+        String refreshTokenHash = this.hash(refreshToken);
+        authSessionRepository.findByRefreshTokenHash(refreshTokenHash)
+            .ifPresent(this::delete);
+    }
+
     public Optional<TokenSubject> authenticate(String accessToken) {
         try {
             Claims claims = jwtTokenProvider.getClaims(accessToken);
@@ -84,6 +91,10 @@ public class AuthService {
             log.debug("[인증] 실패. {}", e.getMessage());
             return Optional.empty();
         }
+    }
+
+    private void delete(AuthSession authSession) {
+        this.authSessionRepository.delete(authSession);
     }
 
     private String hash(String token) {

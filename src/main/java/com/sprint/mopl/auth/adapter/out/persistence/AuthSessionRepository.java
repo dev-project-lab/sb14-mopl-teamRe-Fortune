@@ -13,4 +13,5 @@ public interface AuthSessionRepository extends JpaRepository<AuthSession, UUID> 
 
     Optional<AuthSession> findByUserId(UUID userId);
 
+    Optional<AuthSession> findByRefreshTokenHash(String refreshTokenHash);
 }

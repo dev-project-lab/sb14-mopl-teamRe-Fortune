@@ -26,4 +26,8 @@ public class AuthFacade {
     public Optional<TokenSubject> authenticate(String accessToken) {
         return authService.authenticate(accessToken);
     }
+
+    public void signOut(String refreshToken) {
+        authService.signOut(refreshToken);
+    }
 }
