@@ -1,6 +1,7 @@
 package com.sprint.mopl.auth.adapter.in.web;
 
 import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.PostMapping;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -33,5 +34,8 @@ public interface AuthApi {
         content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "401", description = "이메일 또는 비밀번호 불일치, 잠긴 계정",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-    JwtDto signIn(@Parameter(hidden = true) @Valid LoginRequest request);
+    @PostMapping(value = "/sign-in", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
+    default JwtDto signIn(@Parameter(hidden = true) @Valid LoginRequest request) {
+        throw new IllegalStateException("로그인 필터가 처리해야 하는 요청입니다.");
+    }
 }
