@@ -63,7 +63,7 @@ public class ContentFacade {
         try {
             imageStorage.delete(key);
         } catch (RuntimeException exception) {
-            log.warn("썸네일을 지우지 못했습니다. key={}", key, exception);
+            log.error("썸네일을 지우지 못했습니다. key={}", key, exception);
         }
     }
 
