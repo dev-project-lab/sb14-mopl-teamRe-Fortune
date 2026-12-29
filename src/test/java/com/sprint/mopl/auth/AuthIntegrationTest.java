@@ -168,7 +168,7 @@ class AuthIntegrationTest {
         AuthSession renewed = authSessionRepository.findByUserId(user.id()).orElseThrow();
         assertThat(renewed.getId()).isEqualTo(session.getId());
         assertThat(renewed.getSessionId()).isNotEqualTo(firstSessionId);
-        callWith(first).andExpect(content().string("anonymous"));
+        callWith(first).andExpect(status().isUnauthorized());
         callWith(second).andExpect(content().string(user.id().toString()));
     }
 
@@ -177,11 +177,11 @@ class AuthIntegrationTest {
     void invalidTokensAreNotAuthenticated() throws Exception {
         var response = signIn(email, PASSWORD).andReturn().getResponse();
 
-        callWith(response.getCookie("REFRESH_TOKEN").getValue()).andExpect(content().string("anonymous"));
+        callWith(response.getCookie("REFRESH_TOKEN").getValue()).andExpect(status().isUnauthorized());
         StringBuilder tampered = new StringBuilder(accessTokenOf(response));
         int signatureStart = tampered.lastIndexOf(".") + 1;
         tampered.setCharAt(signatureStart, tampered.charAt(signatureStart) == 'A' ? 'B' : 'A');
-        callWith(tampered.toString()).andExpect(content().string("anonymous"));
+        callWith(tampered.toString()).andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -192,7 +192,7 @@ class AuthIntegrationTest {
         signOut(response.getCookie("REFRESH_TOKEN"));
 
         assertThat(authSessionRepository.findByUserId(user.id())).isEmpty();
-        callWith(accessTokenOf(response)).andExpect(content().string("anonymous"));
+        callWith(accessTokenOf(response)).andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -282,13 +282,18 @@ class AuthIntegrationTest {
             .andExpect(status().isNoContent());
     }
 
+    @Test
+    @DisplayName("토큰 없이 로그인이 필요한 API 를 부르면 401을 응답한다")
+    void requestWithoutTokenIsUnauthorized() throws Exception {
+        mockMvc.perform(get("/test/principal")).andExpect(status().isUnauthorized());
+    }
+
     private String accessTokenOf(MockHttpServletResponse response) throws Exception {
         return JsonPath.read(response.getContentAsString(), "$.accessToken");
     }
 
     private ResultActions callWith(String token) throws Exception {
-        return mockMvc.perform(get("/test/principal").header("Authorization", "Bearer " + token))
-            .andExpect(status().isOk());
+        return mockMvc.perform(get("/test/principal").header("Authorization", "Bearer " + token));
     }
 
     private ResultActions signIn(String username, String password) throws Exception {
@@ -319,7 +324,7 @@ class AuthIntegrationTest {
 
         @GetMapping("/test/principal")
         String principal(@AuthenticationPrincipal TokenSubject subject) {
-            return subject == null ? "anonymous" : subject.userId().toString();
+            return subject.userId().toString();
         }
     }
 }
