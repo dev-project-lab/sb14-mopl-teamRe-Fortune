@@ -15,6 +15,7 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
@@ -124,6 +125,15 @@ public class GlobalExceptionHandler {
                 .exceptionName(exception.getClass().getSimpleName())
                 .message("지원하지 않는 HTTP 메서드입니다.")
                 .build());
+    }
+
+    // 응답을 보내는 중에 사용자가 연결을 끊음 (SSE 를 보던 탭을 닫은 경우 등)
+    // - 서버 오류가 아니고 응답을 받을 사람도 없으므로, 로그만 남기고 아무것도 보내지 않는다.
+    // - null 을 반환하면 Spring 이 응답을 건드리지 않는다. 오류 응답을 반환하면 끊긴 연결에 쓰려다 또 실패한다.
+    @ExceptionHandler(AsyncRequestNotUsableException.class)
+    public ResponseEntity<Void> handle(AsyncRequestNotUsableException exception) {
+        log.debug("[{}] {}", exception.getClass().getSimpleName(), exception.getMessage());
+        return null;
     }
 
     // 알수 없는 예외
