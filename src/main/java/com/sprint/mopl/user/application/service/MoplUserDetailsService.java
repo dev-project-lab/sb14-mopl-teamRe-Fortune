@@ -10,6 +10,9 @@ import lombok.RequiredArgsConstructor;
 
 import com.sprint.mopl.common.exception.MoplException;
 import com.sprint.mopl.user.adapter.out.persistence.UserRepository;
+import com.sprint.mopl.user.application.dto.MoplUserDetails;
+import com.sprint.mopl.user.application.dto.UserDto;
+import com.sprint.mopl.user.application.mapper.UserMapper;
 import com.sprint.mopl.user.domain.User;
 import com.sprint.mopl.user.domain.UserErrorCode;
 
@@ -19,17 +22,15 @@ import com.sprint.mopl.user.domain.UserErrorCode;
 public class MoplUserDetailsService implements UserDetailsService {
 
     private final UserRepository userRepository;
+    private final UserMapper userMapper;
 
     @Override
-    public UserDetails loadUserByUsername(@NonNull String username) {
+    public @NonNull UserDetails loadUserByUsername(@NonNull String username) {
         User user = userRepository.findByEmail(username)
             .orElseThrow(() -> new MoplException(UserErrorCode.USER_NOT_FOUND));
 
-        return org.springframework.security.core.userdetails.User
-            .withUsername(user.getEmail())
-            .password(user.getPasswordHash())
-            .roles(user.getRole().name())
-            .accountLocked(user.isLocked())
-            .build();
+        UserDto userDto = userMapper.toDto(user, user.getProfileImageKey()); // TODO: Storage Port 연계
+
+        return new MoplUserDetails(userDto, user.getPasswordHash());
     }
 }
