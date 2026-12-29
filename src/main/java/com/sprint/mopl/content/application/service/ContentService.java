@@ -17,6 +17,7 @@ import com.sprint.mopl.common.exception.MoplException;
 import com.sprint.mopl.common.storage.ImageStorage;
 import com.sprint.mopl.content.adapter.out.persistence.ContentRepository;
 import com.sprint.mopl.content.adapter.out.persistence.ContentTagRepository;
+import com.sprint.mopl.content.application.dto.ContentCreateCommand;
 import com.sprint.mopl.content.application.dto.ContentDto;
 import com.sprint.mopl.content.application.mapper.ContentMapper;
 import com.sprint.mopl.content.application.port.in.ContentReader;
@@ -70,6 +71,18 @@ public class ContentService implements ContentReader, ContentWriter {
             .map(ContentTag::getTagName)
             .toList();
         return contentMapper.toDto(content, toThumbnailUrl(content), tags);
+    }
+
+    @Transactional
+    public ContentDto create(ContentCreateCommand command, String thumbnailKey) {
+        Content content = Content.create(command.type(), command.title(), command.description(), thumbnailKey);
+        Content saved = contentRepository.save(content);
+        List<String> tags = command.tags().stream().distinct().toList();
+        List<ContentTag> contentTags = tags.stream()
+            .map(tagName -> ContentTag.create(saved, tagName))
+            .toList();
+        contentTagRepository.saveAll(contentTags);
+        return contentMapper.toDto(saved, toThumbnailUrl(saved), tags);
     }
 
     private ContentSummary toSummary(Content content, List<String> tags) {
