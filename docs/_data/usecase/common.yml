@@ -110,7 +110,7 @@ externals:
   realtime:
     name: 실시간 푸시 채널
     sub: WebSocket · SSE
-    repo: SSE는 sse 패키지에 빈 틀이 있습니다. WebSocket은 코드도 라이브러리도 아직 없습니다.
+    repo: SSE는 연결을 보관하고 보내는 코드가 있고, 연결하는 주소(GET /api/sse)는 아직 없습니다. WebSocket은 코드도 라이브러리도 아직 없습니다.
 
 # exists: 인터페이스가 저장소에 있는지. 없는 것은 점선으로 그린다
 # port/out에 인터페이스를 만들면 exists를 true로 바꾸고 files에 경로를 적는다. 빠지면 scripts/usecase-check.mjs가 알려 준다
@@ -146,11 +146,12 @@ ports:
     where: auth/application/port/out/
     now: 인터페이스와 구현체가 없고, auth에는 port 폴더도 아직 없습니다. 이름도 정하지 않았습니다.
   emitter:
-    name: SSE 연결 보관
+    name: SseEmitterStore
     short: SSE
-    exists: false
+    exists: true
     part: p4
     home: notification
     role: 접속한 사람의 SSE 연결(Emitter)을 보관합니다.
+    files: [sse/application/port/out/SseEmitterStore.java, sse/adapter/out/InMemorySseEmitterStore.java]
     where: sse/application/port/out/
-    now: docs/architecture.md에 미구현으로 적혀 있습니다. 폴더만 있고 이름도 정하지 않았습니다.
+    now: InMemorySseEmitterStore가 서버 메모리에 보관합니다. SseService가 씁니다.
