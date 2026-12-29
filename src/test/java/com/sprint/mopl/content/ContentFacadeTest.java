@@ -8,6 +8,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import java.util.List;
+import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -21,6 +22,7 @@ import com.sprint.mopl.common.dto.ContentType;
 import com.sprint.mopl.common.storage.ImageCategory;
 import com.sprint.mopl.common.storage.ImageStorage;
 import com.sprint.mopl.content.application.dto.ContentCreateCommand;
+import com.sprint.mopl.content.application.dto.ContentUpdateCommand;
 import com.sprint.mopl.content.application.service.ContentFacade;
 import com.sprint.mopl.content.application.service.ContentService;
 
@@ -73,5 +75,18 @@ class ContentFacadeTest {
         assertThatThrownBy(() -> contentFacade.create(command, null)).isSameAs(saveFailure);
 
         verify(imageStorage, never()).delete(any());
+    }
+
+    @Test
+    @DisplayName("콘텐츠 수정에 실패하면 새로 올린 썸네일을 지우고 원래 예외를 던진다")
+    void updateDeletesNewThumbnailWhenUpdateFails() {
+        UUID contentId = UUID.randomUUID();
+        ContentUpdateCommand updateCommand = new ContentUpdateCommand("제목", "설명", List.of());
+        given(imageStorage.generateKey(ImageCategory.CONTENT, "image/png")).willReturn(KEY);
+        given(contentService.update(contentId, updateCommand, KEY)).willThrow(saveFailure);
+
+        assertThatThrownBy(() -> contentFacade.update(contentId, updateCommand, thumbnail)).isSameAs(saveFailure);
+
+        verify(imageStorage).delete(KEY);
     }
 }
