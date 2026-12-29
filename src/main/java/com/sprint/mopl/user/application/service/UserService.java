@@ -69,14 +69,6 @@ public class UserService implements UserReader, UserWriter {
         return this.toUserDto(user);
     }
 
-    @Override
-    public UserDto getUserByEmail(String email) {
-        User user = userRepository.findByEmail(email)
-            .orElseThrow(() -> new MoplException(UserErrorCode.USER_NOT_FOUND));
-
-        return this.toUserDto(user);
-    }
-
     @Transactional
     public UserDto create(UserCreateCommand command) {
         if (userRepository.existsByEmail(command.email())) {

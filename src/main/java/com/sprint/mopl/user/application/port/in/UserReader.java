@@ -18,5 +18,4 @@ public interface UserReader {
 
     UserDto getUserById(UUID userId);
 
-    UserDto getUserByEmail(String email);
 }
