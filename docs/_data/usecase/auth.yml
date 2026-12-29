@@ -32,7 +32,7 @@
   api: ["POST /api/auth/sign-in | form 형식, 이메일은 username 필드"]
   tables: [users, auth_sessions, history_sessions]
   state: frame
-  notes: [auth에는 Entity와 Repository가 아직 없습니다. 테이블은 있습니다., JWT 라이브러리는 아직 build.gradle에 없습니다.]
+  notes: [auth에는 Entity와 Repository가 아직 없습니다. 테이블은 있습니다.]
   sections:
     기본 흐름: |-
       1. 이메일과 비밀번호를 검증한다.
