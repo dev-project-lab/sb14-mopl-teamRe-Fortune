@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 import jakarta.validation.ConstraintViolationException;
@@ -137,6 +138,19 @@ public class GlobalExceptionHandler {
                 .timestamp(Instant.now())
                 .exceptionName(CommonErrorCode.INTERNAL_SERVER_ERROR.name())
                 .message(CommonErrorCode.INTERNAL_SERVER_ERROR.getMessage())
+                .build());
+    }
+
+    // 업로드 크기 초과 - application.yaml 의 spring.servlet.multipart 제한
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ErrorResponse> handle(MaxUploadSizeExceededException exception) {
+        log.warn("[{}] {}", exception.getClass().getSimpleName(), exception.getMessage());
+        return ResponseEntity
+            .status(HttpStatus.CONTENT_TOO_LARGE)
+            .body(ErrorResponse.builder()
+                .timestamp(Instant.now())
+                .exceptionName(exception.getClass().getSimpleName())
+                .message("파일 크기는 10MB 이하여야 합니다.")
                 .build());
     }
 
