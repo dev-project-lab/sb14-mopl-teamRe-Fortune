@@ -44,8 +44,6 @@ public class LoginSuccessHandler implements AuthenticationSuccessHandler {
 
         JwtDto body = new JwtDto(principal.userDto(), accessToken);
 
-        response.setHeader("authorization", accessToken);
-
         ResponseCookie cookie = refreshTokenCookie.create(refreshToken);
 
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
