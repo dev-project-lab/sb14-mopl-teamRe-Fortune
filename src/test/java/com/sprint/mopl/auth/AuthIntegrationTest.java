@@ -16,9 +16,13 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 import com.jayway.jsonpath.JsonPath;
 
@@ -27,7 +31,10 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import jakarta.servlet.http.Cookie;
 
+import com.sprint.mopl.auth.adapter.out.persistence.AuthSessionRepository;
 import com.sprint.mopl.auth.application.jwt.JwtProperties;
+import com.sprint.mopl.auth.domain.AuthSession;
+import com.sprint.mopl.common.dto.TokenSubject;
 import com.sprint.mopl.config.PostgresTestConfig;
 import com.sprint.mopl.user.application.dto.UserCreateCommand;
 import com.sprint.mopl.user.application.dto.UserDto;
@@ -37,7 +44,7 @@ import com.sprint.mopl.user.application.service.UserService;
 @SpringBootTest
 @Transactional
 @AutoConfigureMockMvc
-@Import(PostgresTestConfig.class)
+@Import({PostgresTestConfig.class, AuthIntegrationTest.PrincipalController.class})
 class AuthIntegrationTest {
 
     private static final String PASSWORD = "password1";
@@ -55,6 +62,9 @@ class AuthIntegrationTest {
 
     @Autowired
     private JwtProperties jwtProperties;
+
+    @Autowired
+    private AuthSessionRepository authSessionRepository;
 
     private UserDto user;
 
@@ -132,6 +142,85 @@ class AuthIntegrationTest {
         assertThat(cookie.getPath()).isEqualTo("/api/auth");
     }
 
+    @Test
+    @DisplayName("로그인하면 토큰의 세션 ID 와 리프레시 토큰 해시를 저장한다")
+    void signInStoresSession() throws Exception {
+        var response = signIn(email, PASSWORD).andReturn().getResponse();
+        String refreshToken = response.getCookie("REFRESH_TOKEN").getValue();
+
+        AuthSession session = authSessionRepository.findByUserId(user.id()).orElseThrow();
+        assertThat(session.getSessionId()).isEqualTo(parse(refreshToken).get("sessionId", String.class));
+        assertThat(session.getSessionId())
+            .isEqualTo(parse(accessTokenOf(response)).get("sessionId", String.class));
+        assertThat(session.getRefreshTokenHash()).hasSize(64).isNotEqualTo(refreshToken);
+        assertThat(session.getExpiresAt()).isEqualTo(parse(refreshToken).getExpiration().toInstant());
+    }
+
+    @Test
+    @DisplayName("다시 로그인하면 세션 행은 하나로 유지되고 이전 액세스 토큰은 인증되지 않는다")
+    void secondSignInReplacesSession() throws Exception {
+        String first = accessTokenOf(signIn(email, PASSWORD).andReturn().getResponse());
+        AuthSession session = authSessionRepository.findByUserId(user.id()).orElseThrow();
+        String firstSessionId = session.getSessionId();
+
+        String second = accessTokenOf(signIn(email, PASSWORD).andReturn().getResponse());
+
+        AuthSession renewed = authSessionRepository.findByUserId(user.id()).orElseThrow();
+        assertThat(renewed.getId()).isEqualTo(session.getId());
+        assertThat(renewed.getSessionId()).isNotEqualTo(firstSessionId);
+        callWith(first).andExpect(content().string("anonymous"));
+        callWith(second).andExpect(content().string(user.id().toString()));
+    }
+
+    @Test
+    @DisplayName("리프레시 토큰이나 변조한 토큰으로는 인증되지 않는다")
+    void invalidTokensAreNotAuthenticated() throws Exception {
+        var response = signIn(email, PASSWORD).andReturn().getResponse();
+
+        callWith(response.getCookie("REFRESH_TOKEN").getValue()).andExpect(content().string("anonymous"));
+        StringBuilder tampered = new StringBuilder(accessTokenOf(response));
+        int signatureStart = tampered.lastIndexOf(".") + 1;
+        tampered.setCharAt(signatureStart, tampered.charAt(signatureStart) == 'A' ? 'B' : 'A');
+        callWith(tampered.toString()).andExpect(content().string("anonymous"));
+    }
+
+    @Test
+    @DisplayName("로그아웃하면 세션을 삭제하고 그 액세스 토큰은 더 이상 인증되지 않는다")
+    void signOutDeletesSession() throws Exception {
+        var response = signIn(email, PASSWORD).andReturn().getResponse();
+
+        signOut(response.getCookie("REFRESH_TOKEN"));
+
+        assertThat(authSessionRepository.findByUserId(user.id())).isEmpty();
+        callWith(accessTokenOf(response)).andExpect(content().string("anonymous"));
+    }
+
+    @Test
+    @DisplayName("이전 기기에서 로그아웃해도 새로 로그인한 세션은 유지된다")
+    void signOutFromReplacedDeviceKeepsNewSession() throws Exception {
+        var first = signIn(email, PASSWORD).andReturn().getResponse();
+        var second = signIn(email, PASSWORD).andReturn().getResponse();
+
+        signOut(first.getCookie("REFRESH_TOKEN"));
+
+        assertThat(authSessionRepository.findByUserId(user.id())).isPresent();
+        callWith(accessTokenOf(second)).andExpect(content().string(user.id().toString()));
+    }
+
+    private void signOut(Cookie refreshToken) throws Exception {
+        mockMvc.perform(post("/api/auth/sign-out").cookie(refreshToken))
+            .andExpect(status().isNoContent());
+    }
+
+    private String accessTokenOf(MockHttpServletResponse response) throws Exception {
+        return JsonPath.read(response.getContentAsString(), "$.accessToken");
+    }
+
+    private ResultActions callWith(String token) throws Exception {
+        return mockMvc.perform(get("/test/principal").header("Authorization", "Bearer " + token))
+            .andExpect(status().isOk());
+    }
+
     private ResultActions signIn(String username, String password) throws Exception {
         return mockMvc.perform(post("/api/auth/sign-in")
             .contentType(MediaType.APPLICATION_FORM_URLENCODED)
@@ -152,5 +241,15 @@ class AuthIntegrationTest {
         assertThat(claims.get("userId", String.class)).isEqualTo(user.id().toString());
         assertThat(claims.get("tokenType", String.class)).isEqualTo(tokenType);
         assertThat(claims.getExpiration().getTime() - claims.getIssuedAt().getTime()).isEqualTo(expirationMs);
+    }
+
+    // 필터가 SecurityContext 에 담은 신원을 확인하는 테스트 전용 API
+    @RestController
+    static class PrincipalController {
+
+        @GetMapping("/test/principal")
+        String principal(@AuthenticationPrincipal TokenSubject subject) {
+            return subject == null ? "anonymous" : subject.userId().toString();
+        }
     }
 }

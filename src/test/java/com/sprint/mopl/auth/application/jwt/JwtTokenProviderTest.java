@@ -9,6 +9,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import io.jsonwebtoken.security.SignatureException;
@@ -20,7 +21,8 @@ class JwtTokenProviderTest {
 
     private static final String SECRET = "test-secret-key-that-is-at-least-32-bytes";
 
-    private final TokenSubject subject = new TokenSubject("user@example.com", "USER", UUID.randomUUID());
+    private final TokenSubject subject = new TokenSubject(
+        "user@example.com", "USER", UUID.randomUUID(), UUID.randomUUID().toString());
     private final JwtTokenProvider provider = new JwtTokenProvider(new JwtProperties(SECRET, 60_000, 120_000));
 
     @Test
@@ -32,6 +34,7 @@ class JwtTokenProviderTest {
         assertThat(claims.get("role", String.class)).isEqualTo("USER");
         assertThat(claims.get("userId", String.class)).isEqualTo(subject.userId().toString());
         assertThat(claims.get("tokenType", String.class)).isEqualTo("ACCESS_TOKEN");
+        assertThat(claims.get("sessionId", String.class)).isEqualTo(subject.sessionId());
         assertThat(claims.getExpiration().getTime() - claims.getIssuedAt().getTime()).isEqualTo(60_000);
     }
 
@@ -54,12 +57,28 @@ class JwtTokenProviderTest {
     }
 
     @Test
-    @DisplayName("비밀키가 32바이트보다 짧으면 토큰을 만들 수 없다")
+    @DisplayName("비밀키가 32바이트보다 짧으면 생성 시점에 실패한다")
     void shortSecretFails() {
-        JwtTokenProvider weak = new JwtTokenProvider(new JwtProperties("short", 60_000, 120_000));
-
         assertThatExceptionOfType(WeakKeyException.class)
-            .isThrownBy(() -> weak.generateAccessToken(subject));
+            .isThrownBy(() -> new JwtTokenProvider(new JwtProperties("short", 60_000, 120_000)));
+    }
+
+    @Test
+    @DisplayName("getClaims 는 자신이 발급한 토큰의 claim 을 돌려준다")
+    void getClaimsReturnsPayload() {
+        Claims claims = provider.getClaims(provider.generateAccessToken(subject));
+
+        assertThat(claims.getSubject()).isEqualTo(subject.email());
+    }
+
+    @Test
+    @DisplayName("만료된 토큰은 getClaims 에서 예외가 발생한다")
+    void expiredTokenFails() {
+        JwtTokenProvider expired = new JwtTokenProvider(new JwtProperties(SECRET, -60_000, 120_000));
+        String token = expired.generateAccessToken(subject);
+
+        assertThatExceptionOfType(ExpiredJwtException.class)
+            .isThrownBy(() -> provider.getClaims(token));
     }
 
     private Claims parse(String token, String secret) {
