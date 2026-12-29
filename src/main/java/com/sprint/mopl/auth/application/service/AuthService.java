@@ -10,6 +10,7 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
@@ -17,11 +18,14 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import com.sprint.mopl.auth.adapter.out.persistence.AuthSessionRepository;
+import com.sprint.mopl.auth.application.dto.ReissuedTokens;
 import com.sprint.mopl.auth.application.dto.TokenPair;
 import com.sprint.mopl.auth.application.jwt.JwtTokenProvider;
+import com.sprint.mopl.auth.domain.AuthErrorCode;
 import com.sprint.mopl.auth.domain.AuthSession;
 import com.sprint.mopl.auth.domain.TokenType;
 import com.sprint.mopl.common.dto.TokenSubject;
+import com.sprint.mopl.common.exception.MoplException;
 
 /**
  * 인증 서비스.
@@ -91,6 +95,48 @@ public class AuthService {
             log.debug("[인증] 실패. {}", e.getMessage());
             return Optional.empty();
         }
+    }
+
+    @Transactional
+    public ReissuedTokens reissueAccessToken(String refreshToken) {
+
+        if (!StringUtils.hasText(refreshToken)) {
+            throw new MoplException(AuthErrorCode.REFRESH_TOKEN_MISSING);
+        }
+
+        Instant now = Instant.now();
+
+        AuthSession authSession = authSessionRepository.findByRefreshTokenHash(this.hash(refreshToken))
+            .filter(session -> session.getExpiresAt().isAfter(now))
+            .orElseThrow(() -> new MoplException(AuthErrorCode.INVALID_REFRESH_TOKEN));
+
+        try {
+            Claims claims = jwtTokenProvider.getClaims(refreshToken);
+            UUID userId = UUID.fromString(claims.get("userId", String.class));
+
+            TokenSubject tokenSubject = new TokenSubject(
+                claims.getSubject(),
+                claims.get("role", String.class),
+                userId,
+                authSession.getSessionId()
+            );
+
+            String newAccessToken = jwtTokenProvider.generateAccessToken(tokenSubject);
+            String newRefreshToken = jwtTokenProvider.generateRefreshToken(tokenSubject);
+
+            Instant expiresAt = jwtTokenProvider.getClaims(newRefreshToken)
+                .getExpiration()
+                .toInstant();
+
+            authSession.renewSession(authSession.getSessionId(), this.hash(newRefreshToken), expiresAt);
+
+            TokenPair tokenPair = new TokenPair(newAccessToken, newRefreshToken);
+
+            return new ReissuedTokens(userId, tokenPair);
+        } catch (JwtException | IllegalArgumentException e) {
+            throw new MoplException(AuthErrorCode.TOKEN_REISSUE_FAILED);
+        }
+
     }
 
     private void delete(AuthSession authSession) {
