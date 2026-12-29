@@ -31,6 +31,7 @@ public class SseService {
         SseEmitter emitter = new SseEmitter(NO_TIMEOUT);
         emitter.onCompletion(() -> emitterStore.remove(userId, emitter)); // 오류로 끝나도 불린다
         emitterStore.add(userId, emitter);
+        send(userId, emitter, SseEmitter.event().comment("connected")); // 200 은 처음 보낼 때 나간다. 없으면 다음 신호까지 화면이 기다린다
         return emitter;
     }
 
