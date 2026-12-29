@@ -8,9 +8,9 @@ import javax.crypto.SecretKey;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.stereotype.Component;
 
+import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import com.sprint.mopl.auth.application.dto.TokenSubject;
@@ -18,10 +18,16 @@ import com.sprint.mopl.auth.domain.TokenType;
 
 @Slf4j
 @Component
-@RequiredArgsConstructor
 @EnableConfigurationProperties(JwtProperties.class)
 public class JwtTokenProvider {
     private final JwtProperties jwtProperties;
+
+    private final SecretKey secretKey;
+
+    public JwtTokenProvider(JwtProperties jwtProperties) {
+        this.jwtProperties = jwtProperties;
+        this.secretKey = Keys.hmacShaKeyFor(jwtProperties.secret().getBytes(StandardCharsets.UTF_8));
+    }
 
     public String generateAccessToken(TokenSubject tokenSubject) {
         log.info("[CreateToken] - Start to Create AccessToken]");
@@ -37,6 +43,16 @@ public class JwtTokenProvider {
         return token;
     }
 
+    // JWT 서명 검증 및 Claims 추출
+    public Claims getClaims(String token) {
+        log.info("[validateToken] 토큰 유효 체크 시작");
+        return Jwts.parser()
+            .verifyWith(secretKey)
+            .build()
+            .parseSignedClaims(token)
+            .getPayload();
+    }
+
     // jwt 토큰 생성
     private String generateToken(TokenSubject tokenSubject, long expirationMs, String tokenType) {
         Date now = new Date();
@@ -47,13 +63,7 @@ public class JwtTokenProvider {
             .claim("tokenType", tokenType)
             .issuedAt(now)
             .expiration(new Date(now.getTime() + expirationMs))
-            .signWith(this.getSigningKey())
+            .signWith(secretKey)
             .compact();
     }
-
-    // secretKey 생성 메서드
-    private SecretKey getSigningKey() {
-        return Keys.hmacShaKeyFor(jwtProperties.secret().getBytes(StandardCharsets.UTF_8));
-    }
-
 }
