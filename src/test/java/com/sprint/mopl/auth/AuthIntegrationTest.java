@@ -207,6 +207,76 @@ class AuthIntegrationTest {
         callWith(accessTokenOf(second)).andExpect(content().string(user.id().toString()));
     }
 
+    @Test
+    @DisplayName("리프레시 토큰 쿠키로 재발급하면 새 토큰을 주고 세션의 해시를 바꾼다")
+    void refreshIssuesNewTokens() throws Exception {
+        Cookie old = signIn(email, PASSWORD).andReturn().getResponse().getCookie("REFRESH_TOKEN");
+        AuthSession session = authSessionRepository.findByUserId(user.id()).orElseThrow();
+        String sessionId = session.getSessionId();
+        String oldHash = session.getRefreshTokenHash();
+
+        var response = refresh(old)
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.userDto.id").value(user.id().toString()))
+            .andReturn()
+            .getResponse();
+
+        Cookie renewed = response.getCookie("REFRESH_TOKEN");
+        assertThat(renewed.getValue()).isNotEqualTo(old.getValue());
+        assertThat(renewed.isHttpOnly()).isTrue();
+        assertThat(renewed.getPath()).isEqualTo("/api/auth");
+        AuthSession after = authSessionRepository.findByUserId(user.id()).orElseThrow();
+        assertThat(after.getSessionId()).isEqualTo(sessionId);
+        assertThat(after.getRefreshTokenHash()).isNotEqualTo(oldHash);
+        callWith(accessTokenOf(response)).andExpect(content().string(user.id().toString()));
+    }
+
+    @Test
+    @DisplayName("한 번 사용한 리프레시 토큰으로는 다시 재발급할 수 없고 새 토큰으로는 할 수 있다")
+    void usedRefreshTokenIsRejected() throws Exception {
+        Cookie old = signIn(email, PASSWORD).andReturn().getResponse().getCookie("REFRESH_TOKEN");
+        Cookie renewed = refresh(old).andReturn().getResponse().getCookie("REFRESH_TOKEN");
+
+        refresh(old)
+            .andExpect(status().isUnauthorized())
+            .andExpect(jsonPath("$.exceptionName").value("INVALID_REFRESH_TOKEN"));
+        refresh(renewed).andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("다른 곳에서 다시 로그인하면 이전 리프레시 토큰은 거절하고 새 세션은 유지한다")
+    void replacedRefreshTokenIsRejected() throws Exception {
+        Cookie first = signIn(email, PASSWORD).andReturn().getResponse().getCookie("REFRESH_TOKEN");
+        Cookie second = signIn(email, PASSWORD).andReturn().getResponse().getCookie("REFRESH_TOKEN");
+
+        refresh(first)
+            .andExpect(status().isUnauthorized())
+            .andExpect(cookie().maxAge("REFRESH_TOKEN", 0));
+        refresh(second).andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("로그아웃한 리프레시 토큰으로는 재발급할 수 없다")
+    void signedOutRefreshTokenIsRejected() throws Exception {
+        Cookie cookie = signIn(email, PASSWORD).andReturn().getResponse().getCookie("REFRESH_TOKEN");
+        signOut(cookie);
+
+        refresh(cookie).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("리프레시 토큰 쿠키가 없으면 400을 응답한다")
+    void refreshWithoutCookie() throws Exception {
+        mockMvc.perform(post("/api/auth/refresh"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.exceptionName").value("REFRESH_TOKEN_MISSING"))
+            .andExpect(cookie().maxAge("REFRESH_TOKEN", 0));
+    }
+
+    private ResultActions refresh(Cookie refreshToken) throws Exception {
+        return mockMvc.perform(post("/api/auth/refresh").cookie(refreshToken));
+    }
+
     private void signOut(Cookie refreshToken) throws Exception {
         mockMvc.perform(post("/api/auth/sign-out").cookie(refreshToken))
             .andExpect(status().isNoContent());
