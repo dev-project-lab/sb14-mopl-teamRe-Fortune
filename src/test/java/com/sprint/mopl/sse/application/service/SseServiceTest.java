@@ -8,12 +8,19 @@ import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 import java.io.IOException;
+import java.time.Duration;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.mock.web.MockAsyncContext;
+import org.springframework.scheduling.config.IntervalTask;
+import org.springframework.scheduling.config.ScheduledTask;
+import org.springframework.scheduling.config.ScheduledTaskHolder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -23,6 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter.SseEventBuilder;
 
+import com.sprint.mopl.common.config.SchedulingConfig;
 import com.sprint.mopl.sse.adapter.out.InMemorySseEmitterStore;
 import com.sprint.mopl.sse.application.port.out.SseEmitterStore;
 
@@ -104,6 +112,50 @@ class SseServiceTest {
         sseService.send(JIYOUNG, "notifications", Map.of("title", "new follower"));
 
         assertThat(store.findAll(JIYOUNG)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("신호는 모든 회원의 모든 연결에 가고, 화면이 이벤트로 받지 않는다")
+    void sendHeartbeatToAll() throws Exception {
+        MvcResult jiyoungTab1 = open(JIYOUNG);
+        MvcResult jiyoungTab2 = open(JIYOUNG);
+        MvcResult minsu = open(MINSU);
+
+        sseService.sendHeartbeat();
+
+        for (MvcResult tab : List.of(jiyoungTab1, jiyoungTab2, minsu)) {
+            assertThat(received(tab)).startsWith(":").doesNotContain("event:", "data:"); // : 로 시작하면 주석이다
+        }
+    }
+
+    @Test
+    @DisplayName("신호를 보내다 실패한 연결은 지우고 나머지에는 계속 보낸다")
+    void removeDisconnectedOnHeartbeat() throws Exception {
+        SseEmitter disconnected = mock(SseEmitter.class);
+        SseEmitter alive = mock(SseEmitter.class);
+        willThrow(new IOException("Broken pipe")).given(disconnected).send(any(SseEventBuilder.class));
+        store.add(JIYOUNG, disconnected);
+        store.add(JIYOUNG, alive);
+
+        sseService.sendHeartbeat();
+
+        verify(alive).send(any(SseEventBuilder.class));
+        assertThat(store.findAll(JIYOUNG)).containsExactly(alive);
+    }
+
+    @Test
+    @DisplayName("신호는 화면이 다시 연결하는 45초보다 짧은 간격으로 저절로 나간다")
+    void heartbeatIsScheduled() {
+        try (var context = new AnnotationConfigApplicationContext(
+            SchedulingConfig.class, InMemorySseEmitterStore.class, SseService.class)) {
+
+            Set<ScheduledTask> tasks = context.getBean(ScheduledTaskHolder.class).getScheduledTasks();
+
+            assertThat(tasks).singleElement().satisfies(task -> {
+                assertThat(task.toString()).contains("SseService.sendHeartbeat");
+                assertThat(((IntervalTask) task.getTask()).getIntervalDuration()).isLessThan(Duration.ofSeconds(45));
+            });
+        }
     }
 
     private MvcResult open(UUID userId) throws Exception {
