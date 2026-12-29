@@ -10,6 +10,7 @@ import com.sprint.mopl.auth.application.dto.JwtDto;
 import com.sprint.mopl.auth.application.dto.ReissueResult;
 import com.sprint.mopl.auth.application.dto.ReissuedTokens;
 import com.sprint.mopl.auth.application.dto.TokenPair;
+import com.sprint.mopl.auth.application.mapper.AuthMapper;
 import com.sprint.mopl.common.dto.TokenSubject;
 import com.sprint.mopl.user.application.dto.UserDto;
 import com.sprint.mopl.user.application.port.in.UserReader;
@@ -24,6 +25,7 @@ public class AuthFacade {
 
     private final AuthService authService;
     private final UserReader userReader;
+    private final AuthMapper authMapper;
 
     public TokenPair signIn(TokenSubject tokenSubject) {
         return authService.signIn(tokenSubject);
@@ -40,7 +42,7 @@ public class AuthFacade {
     public ReissueResult reissueToken(String refreshToken) {
         ReissuedTokens reissuedTokens = authService.reissueAccessToken(refreshToken);
         UserDto userDto = userReader.getUserById(reissuedTokens.userId());
-        JwtDto jwtDto = new JwtDto(userDto, reissuedTokens.tokenPair().accessToken());
+        JwtDto jwtDto = authMapper.toDto(userDto, reissuedTokens.tokenPair().accessToken());
 
         return new ReissueResult(jwtDto, reissuedTokens.tokenPair().refreshToken());
     }
