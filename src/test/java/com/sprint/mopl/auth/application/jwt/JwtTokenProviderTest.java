@@ -81,6 +81,16 @@ class JwtTokenProviderTest {
             .isThrownBy(() -> provider.getClaims(token));
     }
 
+    @Test
+    @DisplayName("같은 정보로 바로 다시 발급해도 토큰마다 고유한 ID 가 있어 서로 다르다")
+    void tokensAreUnique() {
+        String first = provider.generateRefreshToken(subject);
+        String second = provider.generateRefreshToken(subject);
+
+        assertThat(first).isNotEqualTo(second);
+        assertThat(provider.getClaims(first).getId()).isNotEqualTo(provider.getClaims(second).getId());
+    }
+
     private Claims parse(String token, String secret) {
         return Jwts.parser()
             .verifyWith(Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8)))
