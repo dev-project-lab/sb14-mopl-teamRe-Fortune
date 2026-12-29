@@ -13,8 +13,8 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import lombok.extern.slf4j.Slf4j;
 
-import com.sprint.mopl.auth.application.dto.TokenSubject;
 import com.sprint.mopl.auth.domain.TokenType;
+import com.sprint.mopl.common.dto.TokenSubject;
 
 @Slf4j
 @Component

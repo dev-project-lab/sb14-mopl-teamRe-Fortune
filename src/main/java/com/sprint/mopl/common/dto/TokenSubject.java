@@ -1,4 +1,4 @@
-package com.sprint.mopl.auth.application.dto;
+package com.sprint.mopl.common.dto;
 
 import java.util.UUID;
 
