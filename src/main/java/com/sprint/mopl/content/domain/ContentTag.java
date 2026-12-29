@@ -1,6 +1,10 @@
 package com.sprint.mopl.content.domain;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -14,7 +18,17 @@ import com.sprint.mopl.common.entity.BaseEntity;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class ContentTag extends BaseEntity {
 
-    public static ContentTag create() {
-        return new ContentTag();
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "content_id", nullable = false)
+    private Content content;
+
+    @Column(nullable = false, length = 50)
+    private String tagName;
+
+    public static ContentTag create(Content content, String tagName) {
+        ContentTag tag = new ContentTag();
+        tag.content = content;
+        tag.tagName = tagName;
+        return tag;
     }
 }

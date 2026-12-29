@@ -127,14 +127,15 @@ ports:
     where: common/event/
     now: SpringDomainEventPublisher가 구현합니다. 아직 부르는 코드는 없습니다.
   image:
-    name: 이미지 저장
+    name: ImageStorage
     short: 이미지
-    exists: false
+    exists: true
     part: p2
     home: content
-    role: 썸네일을 올리고, 저장한 키를 주소로 바꿉니다.
-    where: content/application/port/out/
-    now: 폴더만 있고 인터페이스와 구현체가 없습니다. 이름도, 프로필 이미지까지 맡길지도 정하지 않았습니다.
+    role: 썸네일과 프로필 이미지의 키를 만들고, 올리고, 지우고, 키를 주소로 바꿉니다.
+    files: [common/storage/ImageStorage.java, common/storage/LocalImageStorage.java]
+    where: common/storage/
+    now: LocalImageStorage가 폴더에 저장합니다. S3 구현은 아직 없습니다. 지금은 콘텐츠 요약 조회만 키를 주소로 바꿀 때 부릅니다.
   mail:
     name: 메일 발송
     short: 메일
