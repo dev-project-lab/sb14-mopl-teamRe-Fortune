@@ -1,5 +1,7 @@
 package com.sprint.mopl.notification.application.service;
 
+import java.util.UUID;
+
 import org.springframework.stereotype.Component;
 
 import lombok.RequiredArgsConstructor;
@@ -13,4 +15,8 @@ import lombok.RequiredArgsConstructor;
 public class NotificationFacade {
 
     private final NotificationService notificationService;
+
+    public void delete(UUID notificationId, UUID userId) {
+        notificationService.delete(notificationId, userId);
+    }
 }
