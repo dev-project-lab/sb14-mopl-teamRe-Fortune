@@ -20,6 +20,9 @@ jobs:
       DB_USERNAME: mopl
       DB_PASSWORD: ci-dummy-password
       DB_NAME: mopl
+      JWT_SECRET: replace-with-at-least-32-byte-secret-key
+      JWT_ACCESS_EXPIRATION_MS: 1800000
+      JWT_REFRESH_EXPIRATION_MS: 1209600000
     steps:
       - uses: actions/checkout@v6
         with:
@@ -148,7 +151,7 @@ jobs:
           echo "::error::빌드 또는 스모크 테스트가 실패했습니다. (build=${{ steps.gradle_build.outcome }}, smoke=${{ steps.smoke_test.outcome }})"
           exit 1
 
-  deploy:                              # main에 머지하면 AWS에 배포한다. AWS를 꺼 두면 건너뛴다(scripts/aws.sh)
+  deploy: # main에 머지하면 AWS에 배포한다. AWS를 꺼 두면 건너뛴다(scripts/aws.sh)
     needs: build
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.AWS_DEPLOY_ROLE_ARN != ''
     runs-on: ubuntu-latest
