@@ -2,6 +2,7 @@ package com.sprint.mopl.auth.application.jwt;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
+import java.util.UUID;
 
 import javax.crypto.SecretKey;
 
@@ -58,6 +59,7 @@ public class JwtTokenProvider {
         Date now = new Date();
         return Jwts.builder()
             .subject(tokenSubject.email())
+            .id(UUID.randomUUID().toString())
             .claim("role", tokenSubject.role())
             .claim("userId", tokenSubject.userId())
             .claim("tokenType", tokenType)
