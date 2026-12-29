@@ -123,9 +123,9 @@ sse
 │   ├── in
 │   │   ├── web      # SseApi, SseController
 │   │   └── event    # SseEventListener
-│   └── out          # Emitter 저장소 구현체 (미구현)
+│   └── out          # InMemorySseEmitterStore
 └── application
-    ├── port/out     # Emitter 저장소 인터페이스 (미구현)
+    ├── port/out     # SseEmitterStore
     └── service      # SseService
 ```
 
