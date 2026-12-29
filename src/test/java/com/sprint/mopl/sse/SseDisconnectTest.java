@@ -109,8 +109,7 @@ class SseDisconnectTest {
         try (Socket tab = new Socket("localhost", port)) {
             tab.getOutputStream().write(("GET /test/sse HTTP/1.1\r\nHost: localhost\r\n\r\n")
                 .getBytes(StandardCharsets.US_ASCII));
-            await().until(() -> !store.findAll(USER_ID).isEmpty());
-            sseService.sendHeartbeat();
+            tab.setSoTimeout(5000); // 연결하자마자 200 이 와야 한다. 30초 신호를 기다리지 않는다
             String status = new BufferedReader(new InputStreamReader(tab.getInputStream(), StandardCharsets.UTF_8))
                 .readLine();
             assertThat(status).contains("200");
