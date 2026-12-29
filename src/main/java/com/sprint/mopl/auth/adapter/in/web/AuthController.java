@@ -1,11 +1,19 @@
 package com.sprint.mopl.auth.adapter.in.web;
 
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.CookieValue;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import com.sprint.mopl.auth.application.dto.JwtDto;
+import com.sprint.mopl.auth.application.dto.ReissueResult;
 import com.sprint.mopl.auth.application.service.AuthFacade;
 
 /**
@@ -18,5 +26,19 @@ import com.sprint.mopl.auth.application.service.AuthFacade;
 public class AuthController implements AuthApi {
 
     private final AuthFacade authFacade;
+    private final RefreshTokenCookieManager refreshTokenCookie;
 
+    @Override
+    @ResponseStatus(HttpStatus.OK)
+    @PostMapping("/refresh")
+    public JwtDto reissueToken(
+        @CookieValue(name = "REFRESH_TOKEN", required = false) String refreshToken,
+        HttpServletResponse response
+    ) {
+        ReissueResult result = authFacade.reissueToken(refreshToken);
+        response.addHeader(HttpHeaders.SET_COOKIE,
+            refreshTokenCookie.create(result.refreshToken()).toString());
+
+        return result.jwtDto();
+    }
 }
