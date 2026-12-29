@@ -24,7 +24,6 @@ import com.sprint.mopl.user.application.dto.UserCreateCommand;
 import com.sprint.mopl.user.application.dto.UserDto;
 import com.sprint.mopl.user.application.mapper.UserMapper;
 import com.sprint.mopl.user.application.port.in.UserReader;
-import com.sprint.mopl.user.application.port.in.UserSummaryReader;
 import com.sprint.mopl.user.application.port.in.UserWriter;
 import com.sprint.mopl.user.domain.User;
 import com.sprint.mopl.user.domain.UserErrorCode;
@@ -42,7 +41,7 @@ import com.sprint.mopl.user.domain.UserRole;
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
-public class UserService implements UserSummaryReader, UserReader, UserWriter {
+public class UserService implements UserReader, UserWriter {
 
     private static final long TEMP_PASSWORD_EXPIRATION_MINUTES = 10;
     private final PasswordEncoder passwordEncoder;
