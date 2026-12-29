@@ -84,7 +84,7 @@ public class ContentService implements ContentReader, ContentWriter {
 
     @Transactional
     public ContentDto update(UUID contentId, ContentUpdateCommand command, String thumbnailKey) {
-        Content content = contentRepository.findById(contentId)
+        Content content = contentRepository.findByIdForUpdate(contentId)
             .orElseThrow(() -> new MoplException(ContentErrorCode.CONTENT_NOT_FOUND, Map.of("contentId", contentId)));
         content.update(command.title(), command.description());
         if (thumbnailKey != null) {
