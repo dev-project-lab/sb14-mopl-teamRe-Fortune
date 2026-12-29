@@ -32,9 +32,10 @@ public class SecurityConfig {
         "/oauth2/**", "/login/oauth2/**"
     };
 
-    // GET 요청 허용 (CSRF 토큰 발급)
+    // GET 요청 허용 (CSRF 토큰 발급, 업로드 이미지)
     private static final String[] PUBLIC_GET_URLS = {
-        "/api/auth/csrf-token"
+        "/api/auth/csrf-token",
+        "/images/**" // <img> 태그는 Authorization 헤더를 보내지 않는다
     };
 
     // POST 요청 허용 (회원가입, 로그인, 토큰 재발급, 비밀번호 재설정)
