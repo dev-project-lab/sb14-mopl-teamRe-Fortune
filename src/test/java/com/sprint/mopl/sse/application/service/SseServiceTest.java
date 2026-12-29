@@ -53,6 +53,15 @@ class SseServiceTest {
     }
 
     @Test
+    @DisplayName("연결하면 이벤트를 기다리지 않고 바로 200과 신호를 받는다")
+    void sendOnConnect() throws Exception {
+        MvcResult tab = open(JIYOUNG);
+
+        assertThat(tab.getResponse().isCommitted()).isTrue(); // 200 이 이미 나갔다
+        assertThat(received(tab)).isEqualTo(":connected\n\n");
+    }
+
+    @Test
     @DisplayName("한 회원이 탭 두 개로 연결하면 두 곳 모두 이벤트를 받는다")
     void sendToAllTabs() throws Exception {
         MvcResult tab1 = open(JIYOUNG);
@@ -124,7 +133,7 @@ class SseServiceTest {
         sseService.sendHeartbeat();
 
         for (MvcResult tab : List.of(jiyoungTab1, jiyoungTab2, minsu)) {
-            assertThat(received(tab)).startsWith(":").doesNotContain("event:", "data:"); // : 로 시작하면 주석이다
+            assertThat(received(tab)).contains(":heartbeat").doesNotContain("event:", "data:"); // : 로 시작하면 주석이다
         }
     }
 
