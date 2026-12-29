@@ -19,8 +19,8 @@ import tools.jackson.databind.ObjectMapper;
 
 import com.sprint.mopl.auth.adapter.in.web.RefreshTokenCookieManager;
 import com.sprint.mopl.auth.application.dto.JwtDto;
-import com.sprint.mopl.auth.application.dto.TokenSubject;
 import com.sprint.mopl.auth.application.jwt.JwtTokenProvider;
+import com.sprint.mopl.common.dto.TokenSubject;
 import com.sprint.mopl.user.application.dto.MoplUserDetails;
 
 @Slf4j

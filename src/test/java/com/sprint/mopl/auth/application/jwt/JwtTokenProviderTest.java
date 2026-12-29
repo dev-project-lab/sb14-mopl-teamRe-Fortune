@@ -1,7 +1,6 @@
 package com.sprint.mopl.auth.application.jwt;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+import static org.assertj.core.api.Assertions.*;
 
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
@@ -15,7 +14,7 @@ import io.jsonwebtoken.security.Keys;
 import io.jsonwebtoken.security.SignatureException;
 import io.jsonwebtoken.security.WeakKeyException;
 
-import com.sprint.mopl.auth.application.dto.TokenSubject;
+import com.sprint.mopl.common.dto.TokenSubject;
 
 class JwtTokenProviderTest {
 
