@@ -91,6 +91,9 @@ dependencies {
     // WebSocket
     // 소셜 로그인 (Google, Kakao)
     // JWT
+    implementation 'io.jsonwebtoken:jjwt-api:0.13.0'
+    runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.13.0'
+    runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.13.0'
     // 임시 비밀번호 메일
     // 캐시
 
