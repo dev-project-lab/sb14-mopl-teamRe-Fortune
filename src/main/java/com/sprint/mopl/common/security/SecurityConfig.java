@@ -70,9 +70,7 @@ public class SecurityConfig {
                 .requestMatchers(PUBLIC_URLS).permitAll()
                 .requestMatchers(HttpMethod.GET, PUBLIC_GET_URLS).permitAll()
                 .requestMatchers(HttpMethod.POST, PUBLIC_POST_URLS).permitAll()
-                .requestMatchers("/api/auth/test").authenticated() // TODO: 임시
-                // TODO: 타 도메인 개발을 위해 임시로 모든 요청 허용. 개발 완료 후 authenticated()로 변경 예정.
-                .anyRequest().permitAll()
+                .anyRequest().authenticated()
             )
             .sessionManagement(session -> session
                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
