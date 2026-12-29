@@ -22,9 +22,9 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-import com.sprint.mopl.auth.application.dto.TokenSubject;
 import com.sprint.mopl.auth.application.jwt.JwtTokenProvider;
 import com.sprint.mopl.auth.domain.TokenType;
+import com.sprint.mopl.common.dto.TokenSubject;
 
 @Slf4j
 @Component
