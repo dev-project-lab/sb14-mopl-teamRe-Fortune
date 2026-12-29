@@ -3,18 +3,17 @@ package com.sprint.mopl.user.application.service;
 import org.jspecify.annotations.NonNull;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import lombok.RequiredArgsConstructor;
 
-import com.sprint.mopl.common.exception.MoplException;
 import com.sprint.mopl.user.adapter.out.persistence.UserRepository;
 import com.sprint.mopl.user.application.dto.MoplUserDetails;
 import com.sprint.mopl.user.application.dto.UserDto;
 import com.sprint.mopl.user.application.mapper.UserMapper;
 import com.sprint.mopl.user.domain.User;
-import com.sprint.mopl.user.domain.UserErrorCode;
 
 @Service
 @RequiredArgsConstructor
@@ -27,7 +26,7 @@ public class MoplUserDetailsService implements UserDetailsService {
     @Override
     public @NonNull UserDetails loadUserByUsername(@NonNull String username) {
         User user = userRepository.findByEmail(username)
-            .orElseThrow(() -> new MoplException(UserErrorCode.USER_NOT_FOUND));
+            .orElseThrow(() -> new UsernameNotFoundException("사용자를 찾을 수 없습니다."));
 
         UserDto userDto = userMapper.toDto(user, user.getProfileImageKey()); // TODO: Storage Port 연계
 
