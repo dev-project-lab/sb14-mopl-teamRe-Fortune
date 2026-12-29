@@ -2,7 +2,6 @@ package com.sprint.mopl.auth.adapter.in.security;
 
 import java.io.IOException;
 import java.util.List;
-import java.util.UUID;
 
 import org.jspecify.annotations.NonNull;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -13,8 +12,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -22,16 +19,14 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-import com.sprint.mopl.auth.application.jwt.JwtTokenProvider;
-import com.sprint.mopl.auth.domain.TokenType;
-import com.sprint.mopl.common.dto.TokenSubject;
+import com.sprint.mopl.auth.application.service.AuthFacade;
 
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
-    private final JwtTokenProvider jwtTokenProvider;
+    private final AuthFacade authFacade;
 
     @Override
     protected void doFilterInternal(
@@ -42,29 +37,19 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String token = this.getJwtFromRequest(request);
 
         if (token != null) {
-            try {
-                Claims claims = jwtTokenProvider.getClaims(token);
 
-                if (TokenType.ACCESS_TOKEN.name().equals(claims.get("tokenType", String.class))) {
-                    // 신원 정보 생성
-                    TokenSubject principal = new TokenSubject(
-                        claims.getSubject(),
-                        claims.get("role", String.class),
-                        UUID.fromString(claims.get("userId", String.class))
-                    );
-                    // 인증 토큰 생성
+            authFacade.authenticate(token)
+                .ifPresent(principal -> {
                     Authentication authentication = new UsernamePasswordAuthenticationToken(
                         principal, null,
                         List.of(new SimpleGrantedAuthority("ROLE_" + principal.role()))
                     );
-                    // 저장
+
+                    log.info("[인증] 성공. userId: {}", principal.userId());
                     SecurityContextHolder.getContext().setAuthentication(authentication);
-                    log.debug("[인증] 성공. userId: {}", principal.userId());
-                }
-            } catch (JwtException | IllegalArgumentException exception) {
-                log.warn("[인증] 실패. token = {} / message : {}", token, exception.getMessage());
-            }
+                });
         }
+
         filterChain.doFilter(request, response);
     }
 

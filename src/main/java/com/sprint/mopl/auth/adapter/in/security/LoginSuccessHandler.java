@@ -1,6 +1,7 @@
 package com.sprint.mopl.auth.adapter.in.security;
 
 import java.io.IOException;
+import java.util.UUID;
 
 import org.jspecify.annotations.NonNull;
 import org.springframework.http.HttpHeaders;
@@ -19,7 +20,8 @@ import tools.jackson.databind.ObjectMapper;
 
 import com.sprint.mopl.auth.adapter.in.web.RefreshTokenCookieManager;
 import com.sprint.mopl.auth.application.dto.JwtDto;
-import com.sprint.mopl.auth.application.jwt.JwtTokenProvider;
+import com.sprint.mopl.auth.application.dto.TokenPair;
+import com.sprint.mopl.auth.application.service.AuthFacade;
 import com.sprint.mopl.common.dto.TokenSubject;
 import com.sprint.mopl.user.application.dto.MoplUserDetails;
 
@@ -28,23 +30,27 @@ import com.sprint.mopl.user.application.dto.MoplUserDetails;
 @RequiredArgsConstructor
 public class LoginSuccessHandler implements AuthenticationSuccessHandler {
 
-    private final JwtTokenProvider jwtTokenProvider;
     private final RefreshTokenCookieManager refreshTokenCookie;
+    private final AuthFacade authFacade;
     private final ObjectMapper objectMapper;
 
     @Override
     public void onAuthenticationSuccess(@NonNull HttpServletRequest request, HttpServletResponse response, Authentication authentication)
         throws IOException, ServletException {
         MoplUserDetails principal = (MoplUserDetails)authentication.getPrincipal();
-        log.info("[Login] - Success. UserId: {}", principal.userDto().id());
 
-        TokenSubject tokenSubject = new TokenSubject(principal.userDto().email(), principal.userDto().role(), principal.userDto().id());
-        String accessToken = jwtTokenProvider.generateAccessToken(tokenSubject);
-        String refreshToken = jwtTokenProvider.generateRefreshToken(tokenSubject);
+        // 세션ID 발급
+        UUID sessionId = UUID.randomUUID();
+        TokenSubject tokenSubject = new TokenSubject(principal.userDto().email(), principal.userDto().role(), principal.userDto().id(), sessionId.toString());
 
-        JwtDto body = new JwtDto(principal.userDto(), accessToken);
+        // 로그인
+        TokenPair tokenPair = authFacade.signIn(tokenSubject);
 
-        ResponseCookie cookie = refreshTokenCookie.create(refreshToken);
+        JwtDto body = new JwtDto(principal.userDto(), tokenPair.accessToken());
+
+        ResponseCookie cookie = refreshTokenCookie.create(tokenPair.refreshToken());
+
+        log.info("[Login - 성공] UserId: {}", principal.userDto().id());
 
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding("UTF-8");

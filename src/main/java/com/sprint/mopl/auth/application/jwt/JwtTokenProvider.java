@@ -45,7 +45,7 @@ public class JwtTokenProvider {
 
     // JWT 서명 검증 및 Claims 추출
     public Claims getClaims(String token) {
-        log.info("[validateToken] 토큰 유효 체크 시작");
+        log.info("[JWT 검증] 토큰 서명 검증 및 Claims 추출 시작");
         return Jwts.parser()
             .verifyWith(secretKey)
             .build()
@@ -61,6 +61,7 @@ public class JwtTokenProvider {
             .claim("role", tokenSubject.role())
             .claim("userId", tokenSubject.userId())
             .claim("tokenType", tokenType)
+            .claim("sessionId", tokenSubject.sessionId())
             .issuedAt(now)
             .expiration(new Date(now.getTime() + expirationMs))
             .signWith(secretKey)
