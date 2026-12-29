@@ -15,6 +15,7 @@ import lombok.extern.slf4j.Slf4j;
 import com.sprint.mopl.auth.application.dto.JwtDto;
 import com.sprint.mopl.auth.application.dto.ReissueResult;
 import com.sprint.mopl.auth.application.service.AuthFacade;
+import com.sprint.mopl.common.exception.MoplException;
 
 /**
  * 인증 API 컨트롤러. AuthFacade 에만 의존한다.
@@ -35,10 +36,14 @@ public class AuthController implements AuthApi {
         @CookieValue(name = "REFRESH_TOKEN", required = false) String refreshToken,
         HttpServletResponse response
     ) {
-        ReissueResult result = authFacade.reissueToken(refreshToken);
-        response.addHeader(HttpHeaders.SET_COOKIE,
-            refreshTokenCookie.create(result.refreshToken()).toString());
-
-        return result.jwtDto();
+        try {
+            ReissueResult result = authFacade.reissueToken(refreshToken);
+            response.addHeader(HttpHeaders.SET_COOKIE,
+                refreshTokenCookie.create(result.refreshToken()).toString());
+            return result.jwtDto();
+        } catch (MoplException exception) {
+            response.addHeader(HttpHeaders.SET_COOKIE, refreshTokenCookie.expire().toString());
+            throw exception;
+        }
     }
 }
