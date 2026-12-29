@@ -129,6 +129,7 @@ public class GlobalExceptionHandler {
 
     // 응답을 보내는 중에 사용자가 연결을 끊음 (SSE 를 보던 탭을 닫은 경우 등)
     // - 서버 오류가 아니고 응답을 받을 사람도 없으므로, 로그만 남기고 아무것도 보내지 않는다.
+    // - null 을 반환하면 Spring 이 응답을 건드리지 않는다. 오류 응답을 반환하면 끊긴 연결에 쓰려다 또 실패한다.
     @ExceptionHandler(AsyncRequestNotUsableException.class)
     public ResponseEntity<Void> handle(AsyncRequestNotUsableException exception) {
         log.debug("[{}] {}", exception.getClass().getSimpleName(), exception.getMessage());
