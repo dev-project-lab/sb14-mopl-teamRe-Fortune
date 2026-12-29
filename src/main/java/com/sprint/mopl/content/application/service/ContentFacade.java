@@ -14,6 +14,7 @@ import com.sprint.mopl.common.storage.ImageCategory;
 import com.sprint.mopl.common.storage.ImageStorage;
 import com.sprint.mopl.content.application.dto.ContentCreateCommand;
 import com.sprint.mopl.content.application.dto.ContentDto;
+import com.sprint.mopl.content.application.dto.ContentUpdateCommand;
 
 /**
  * Content 유스케이스의 진입점.
@@ -36,6 +37,16 @@ public class ContentFacade {
         String key = uploadThumbnail(thumbnail);
         try {
             return contentService.create(command, key);
+        } catch (RuntimeException exception) {
+            deleteQuietly(key);
+            throw exception;
+        }
+    }
+
+    public ContentDto update(UUID contentId, ContentUpdateCommand command, MultipartFile thumbnail) {
+        String key = uploadThumbnail(thumbnail);
+        try {
+            return contentService.update(contentId, command, key);
         } catch (RuntimeException exception) {
             deleteQuietly(key);
             throw exception;

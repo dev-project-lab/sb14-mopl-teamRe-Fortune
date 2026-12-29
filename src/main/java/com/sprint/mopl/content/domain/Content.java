@@ -50,4 +50,13 @@ public class Content extends BaseEntity {
         content.thumbnailKey = thumbnailKey;
         return content;
     }
+
+    public void update(String title, String description) {
+        this.title = title;
+        this.description = description;
+    }
+
+    public void updateThumbnailKey(String thumbnailKey) {
+        this.thumbnailKey = thumbnailKey;
+    }
 }
