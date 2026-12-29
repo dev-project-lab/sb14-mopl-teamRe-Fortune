@@ -38,4 +38,9 @@ public class InMemorySseEmitterStore implements SseEmitterStore {
     public List<SseEmitter> findAll(UUID userId) {
         return emitters.getOrDefault(userId, List.of());
     }
+
+    @Override
+    public Map<UUID, List<SseEmitter>> findAll() {
+        return Map.copyOf(emitters);
+    }
 }

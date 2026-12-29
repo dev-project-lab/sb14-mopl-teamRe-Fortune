@@ -1,6 +1,7 @@
 package com.sprint.mopl.sse.application.port.out;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
@@ -15,4 +16,6 @@ public interface SseEmitterStore {
     void remove(UUID userId, SseEmitter emitter);
 
     List<SseEmitter> findAll(UUID userId); // 연결이 없으면 빈 목록
+
+    Map<UUID, List<SseEmitter>> findAll(); // 접속한 모든 회원의 연결
 }

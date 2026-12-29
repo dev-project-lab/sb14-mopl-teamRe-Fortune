@@ -2,8 +2,10 @@ package com.sprint.mopl.sse.application.service;
 
 import java.io.IOException;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 
 import org.springframework.http.MediaType;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter.SseEventBuilder;
@@ -39,6 +41,16 @@ public class SseService {
         for (SseEmitter emitter : emitterStore.findAll(userId)) {
             send(userId, emitter, SseEmitter.event().name(eventName).data(data, MediaType.APPLICATION_JSON));
         }
+    }
+
+    /**
+     * 연결이 살아 있다고 알린다. 화면은 45초 동안 아무것도 받지 못하면 다시 연결한다.
+     * 말없이 끊긴 연결도 이때 보내다 실패해서 지워진다.
+     */
+    @Scheduled(fixedRate = 30, timeUnit = TimeUnit.SECONDS)
+    public void sendHeartbeat() {
+        emitterStore.findAll().forEach((userId, emitters) ->
+            emitters.forEach(emitter -> send(userId, emitter, SseEmitter.event().comment("heartbeat"))));
     }
 
     // 끊긴 연결은 보내 봐야 알 수 있다. 하나가 실패해도 나머지 연결에는 계속 보낸다
