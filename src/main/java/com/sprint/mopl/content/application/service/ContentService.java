@@ -19,6 +19,7 @@ import com.sprint.mopl.content.adapter.out.persistence.ContentRepository;
 import com.sprint.mopl.content.adapter.out.persistence.ContentTagRepository;
 import com.sprint.mopl.content.application.dto.ContentCreateCommand;
 import com.sprint.mopl.content.application.dto.ContentDto;
+import com.sprint.mopl.content.application.dto.ContentUpdateCommand;
 import com.sprint.mopl.content.application.mapper.ContentMapper;
 import com.sprint.mopl.content.application.port.in.ContentReader;
 import com.sprint.mopl.content.application.port.in.ContentWriter;
@@ -77,12 +78,31 @@ public class ContentService implements ContentReader, ContentWriter {
     public ContentDto create(ContentCreateCommand command, String thumbnailKey) {
         Content content = Content.create(command.type(), command.title(), command.description(), thumbnailKey);
         Content saved = contentRepository.save(content);
-        List<String> tags = command.tags().stream().distinct().toList();
+        List<String> tags = saveTags(saved, command.tags());
+        return contentMapper.toDto(saved, toThumbnailUrl(saved), tags);
+    }
+
+    @Transactional
+    public ContentDto update(UUID contentId, ContentUpdateCommand command, String thumbnailKey) {
+        Content content = contentRepository.findById(contentId)
+            .orElseThrow(() -> new MoplException(ContentErrorCode.CONTENT_NOT_FOUND, Map.of("contentId", contentId)));
+        content.update(command.title(), command.description());
+        if (thumbnailKey != null) {
+            content.updateThumbnailKey(thumbnailKey);
+        }
+        contentTagRepository.deleteAllInBatch(
+            contentTagRepository.findAllByContentIdInOrderByIdAsc(List.of(contentId)));
+        List<String> tags = saveTags(content, command.tags());
+        return contentMapper.toDto(content, toThumbnailUrl(content), tags);
+    }
+
+    private List<String> saveTags(Content content, List<String> tagNames) {
+        List<String> tags = tagNames.stream().distinct().toList();
         List<ContentTag> contentTags = tags.stream()
-            .map(tagName -> ContentTag.create(saved, tagName))
+            .map(tagName -> ContentTag.create(content, tagName))
             .toList();
         contentTagRepository.saveAll(contentTags);
-        return contentMapper.toDto(saved, toThumbnailUrl(saved), tags);
+        return tags;
     }
 
     private ContentSummary toSummary(Content content, List<String> tags) {
