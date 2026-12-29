@@ -30,8 +30,6 @@ public interface AuthApi {
             schema = @Schema(implementation = LoginRequest.class))))
     @SecurityRequirements // 로그인 없이 호출
     @ApiResponse(responseCode = "200", description = "로그인 성공")
-    @ApiResponse(responseCode = "400", description = "이메일 또는 비밀번호 누락",
-        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "401", description = "이메일 또는 비밀번호 불일치, 잠긴 계정",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @PostMapping(value = "/sign-in", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
