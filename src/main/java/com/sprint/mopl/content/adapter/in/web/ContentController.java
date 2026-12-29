@@ -2,13 +2,20 @@ package com.sprint.mopl.content.adapter.in.web;
 
 import java.util.UUID;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import lombok.RequiredArgsConstructor;
 
+import com.sprint.mopl.content.adapter.in.web.dto.ContentCreateRequest;
 import com.sprint.mopl.content.application.dto.ContentDto;
 import com.sprint.mopl.content.application.service.ContentFacade;
 
@@ -26,5 +33,15 @@ public class ContentController implements ContentApi {
     @GetMapping("/{contentId}")
     public ContentDto find(@PathVariable UUID contentId) {
         return contentFacade.find(contentId);
+    }
+
+    @Override
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    public ContentDto create(
+        @RequestPart ContentCreateRequest request,
+        @RequestPart(required = false) MultipartFile thumbnail
+    ) {
+        return contentFacade.create(request.toCommand(), thumbnail);
     }
 }
