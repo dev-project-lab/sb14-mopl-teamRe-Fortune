@@ -3,6 +3,7 @@ package com.sprint.mopl.auth.adapter.in.web;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.CookieValue;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -46,4 +47,11 @@ public class AuthController implements AuthApi {
             throw exception;
         }
     }
+
+    @GetMapping("/csrf-token")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void getCsrfToken() {
+        // 토큰 쿠키(XSRF-TOKEN)는 CsrfFilter가 내려준다
+    }
+
 }
