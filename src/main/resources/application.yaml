@@ -27,6 +27,8 @@ springdoc:
   swagger-ui:
     tags-sorter: alpha         # 컨트롤러/태그 목록을 알파벳(문자열) 오름차순으로 정렬
     operations-sorter: method  # 각 태그 안에서 API 목록을 HTTP 메서드 기준으로 정렬
+    csrf:
+      enabled: true            # XSRF-TOKEN 쿠키 값을 X-XSRF-TOKEN 헤더에 자동으로 넣는다
 
 mopl:
   jwt:
