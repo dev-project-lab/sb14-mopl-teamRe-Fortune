@@ -19,6 +19,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import com.sprint.mopl.common.dto.UserSummary;
 import com.sprint.mopl.common.exception.MoplException;
+import com.sprint.mopl.common.storage.ImageStorage;
 import com.sprint.mopl.user.adapter.out.persistence.UserRepository;
 import com.sprint.mopl.user.application.dto.UserCreateCommand;
 import com.sprint.mopl.user.application.dto.UserDto;
@@ -47,6 +48,7 @@ public class UserService implements UserReader, UserWriter {
     private final PasswordEncoder passwordEncoder;
     private final UserRepository userRepository;
     private final UserMapper userMapper;
+    private final ImageStorage imageStorage;
 
     @Override
     public UserSummary getSummary(UUID userId) {
@@ -136,17 +138,21 @@ public class UserService implements UserReader, UserWriter {
     }
 
     private UserDto toUserDto(User user) {
-        String profileUrlPath = user.getProfileImageKey(); // TODO : Storage Port 연계 수정 필요
+        String profileUrlPath = this.toProfileUrl(user.getProfileImageKey());
         return userMapper.toDto(user, profileUrlPath);
     }
 
     private UserSummary toUserSummary(User user) {
-        String profileUrlPath = user.getProfileImageKey(); // TODO : Storage Port 연계 수정 필요
+        String profileUrlPath = this.toProfileUrl(user.getProfileImageKey());
         return userMapper.toSummary(user, profileUrlPath);
     }
 
     private boolean isEmailDuplicate(DataIntegrityViolationException exception) {
         return exception.getCause() instanceof ConstraintViolationException cause
             && User.EMAIL_UNIQUE_CONSTRAINT.equalsIgnoreCase(cause.getConstraintName());
+    }
+
+    private String toProfileUrl(String key) {
+        return key == null ? null : imageStorage.toUrl(key);
     }
 }
