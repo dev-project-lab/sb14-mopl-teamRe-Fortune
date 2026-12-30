@@ -13,6 +13,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 import com.sprint.mopl.common.entity.BaseEntity;
+import com.sprint.mopl.common.exception.MoplException;
 
 @Entity
 @Getter
@@ -68,14 +69,17 @@ public class User extends BaseEntity {
     }
 
     public static User create(String name, String email, String passwordHash) {
+        validateName(name);
         return new User(name, email, passwordHash, UserRole.USER, LoginType.LOCAL);
     }
 
     public static User create(String name, String email, String passwordHash, UserRole role) {
+        validateName(name);
         return new User(name, email, passwordHash, role, LoginType.LOCAL);
     }
 
     public static User create(String name, String email, String passwordHash, LoginType loginType) {
+        validateName(name);
         return new User(name, email, passwordHash, UserRole.USER, loginType);
     }
 
@@ -92,7 +96,16 @@ public class User extends BaseEntity {
     }
 
     public void updateProfileKey(String profileImageKey) {
-        this.profileImageKey = profileImageKey;
+        if (profileImageKey != null) {
+            this.profileImageKey = profileImageKey;
+        }
+    }
+
+    public void updateName(String name) {
+        if (name != null && !name.isBlank()) {
+            validateName(name);
+            this.name = name;
+        }
     }
 
     public void linkSocialAccount(LoginType authProvider, String providerId) {
@@ -110,5 +123,11 @@ public class User extends BaseEntity {
     public void clearTempPassword() {
         this.tempPasswordHash = null;
         this.tempPasswordExpiresAt = null;
+    }
+
+    private static void validateName(String name) {
+        if (name == null || name.isBlank() || name.length() < 2 || name.length() > 100) {
+            throw new MoplException(UserErrorCode.USER_INVALID_NAME);
+        }
     }
 }
