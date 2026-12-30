@@ -46,6 +46,17 @@ public class SecurityConfig {
         "/api/auth/reset-password"
     };
 
+    // 관리자만 GET 요청 허용 (회원 목록 조회)
+    private static final String[] ADMIN_GET_URLS = {
+        "/api/users"
+    };
+
+    // 관리자만 PATCH 요청 허용 (회원 권한 변경, 계정 잠금)
+    private static final String[] ADMIN_PATCH_URLS = {
+        "/api/users/*/role",
+        "/api/users/*/locked",
+    };
+
     private final AuthenticationSuccessHandler loginSuccessHandler;
     private final AuthenticationFailureHandler loginFailureHandler;
     private final OncePerRequestFilter jwtAuthenticationFilter;
@@ -71,6 +82,10 @@ public class SecurityConfig {
                 .requestMatchers(PUBLIC_URLS).permitAll()
                 .requestMatchers(HttpMethod.GET, PUBLIC_GET_URLS).permitAll()
                 .requestMatchers(HttpMethod.POST, PUBLIC_POST_URLS).permitAll()
+                .requestMatchers(HttpMethod.GET, ADMIN_GET_URLS).hasRole("ADMIN")
+                .requestMatchers(HttpMethod.PATCH, ADMIN_PATCH_URLS).hasRole("ADMIN")
+                .requestMatchers(HttpMethod.GET, "/api/contents/**").authenticated() // 조회는 로그인한 유저 모두
+                .requestMatchers("/api/contents/**").hasRole("ADMIN")                // 생성, 수정, 삭제는 관리자만
                 .anyRequest().authenticated()
             )
             .sessionManagement(session -> session
