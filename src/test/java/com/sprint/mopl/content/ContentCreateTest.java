@@ -32,7 +32,7 @@ import com.sprint.mopl.content.domain.ContentTag;
 @AutoConfigureMockMvc
 @Import(PostgresTestConfig.class)
 @Transactional
-@WithMockUser
+@WithMockUser(roles = "ADMIN")
 class ContentCreateTest {
 
     private static final byte[] IMAGE = {1, 2, 3};

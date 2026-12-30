@@ -54,7 +54,7 @@ class UploadSizeLimitTest {
         });
 
         given(authFacade.authenticate("test-token")).willReturn(Optional.of(
-            new TokenSubject("user@example.com", "USER", UUID.randomUUID(), "session")));
+            new TokenSubject("admin@example.com", "ADMIN", UUID.randomUUID(), "session")));
 
         RestClient.create("http://localhost:" + port).post()
             .uri("/api/contents")
