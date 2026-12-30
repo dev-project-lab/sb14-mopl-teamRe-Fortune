@@ -31,7 +31,7 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import jakarta.servlet.http.Cookie;
 
-import com.sprint.mopl.auth.adapter.out.persistence.AuthSessionRepository;
+import com.sprint.mopl.auth.adapter.out.persistence.AuthSessionJpaRepository;
 import com.sprint.mopl.auth.application.jwt.JwtProperties;
 import com.sprint.mopl.auth.domain.AuthSession;
 import com.sprint.mopl.common.dto.TokenSubject;
@@ -64,7 +64,7 @@ class AuthIntegrationTest {
     private JwtProperties jwtProperties;
 
     @Autowired
-    private AuthSessionRepository authSessionRepository;
+    private AuthSessionJpaRepository authSessionRepository;
 
     private UserDto user;
 
