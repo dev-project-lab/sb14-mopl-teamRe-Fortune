@@ -17,10 +17,10 @@ import io.jsonwebtoken.JwtException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-import com.sprint.mopl.auth.adapter.out.persistence.AuthSessionRepository;
 import com.sprint.mopl.auth.application.dto.ReissuedTokens;
 import com.sprint.mopl.auth.application.dto.TokenPair;
 import com.sprint.mopl.auth.application.jwt.JwtTokenProvider;
+import com.sprint.mopl.auth.application.port.out.AuthSessionRepository;
 import com.sprint.mopl.auth.domain.AuthErrorCode;
 import com.sprint.mopl.auth.domain.AuthSession;
 import com.sprint.mopl.auth.domain.TokenType;
@@ -47,19 +47,12 @@ public class AuthService {
             .toInstant();
         String refreshTokenHash = this.hash(refreshToken);
 
-        authSessionRepository.findByUserId(tokenSubject.userId())
-            .ifPresentOrElse(session -> {
-                    log.info("[Login] - 기존 세션 갱신. UserId: {}", session.getUserId());
-                    session.renewSession(tokenSubject.sessionId(), refreshTokenHash, expiresAt);
-                },
-                () -> {
-                    log.info("[Login] - 신규 세션 생성. UserId: {}", tokenSubject.userId());
-                    authSessionRepository.save(AuthSession.create(
-                        tokenSubject.userId(), tokenSubject.sessionId(),
-                        refreshTokenHash, expiresAt
-                    ));
-                }
-            );
+        authSessionRepository.upsert(
+            tokenSubject.userId(), tokenSubject.sessionId(),
+            refreshTokenHash, expiresAt
+        );
+
+        log.info("[Login] - 세션 저장. UserId: {}", tokenSubject.userId());
 
         return new TokenPair(accessToken, refreshToken);
     }
@@ -67,8 +60,7 @@ public class AuthService {
     @Transactional
     public void signOut(String refreshToken) {
         String refreshTokenHash = this.hash(refreshToken);
-        authSessionRepository.findByRefreshTokenHash(refreshTokenHash)
-            .ifPresent(this::delete);
+        authSessionRepository.deleteByRefreshTokenHash(refreshTokenHash);
     }
 
     public Optional<TokenSubject> authenticate(String accessToken) {
@@ -124,11 +116,16 @@ public class AuthService {
             String newAccessToken = jwtTokenProvider.generateAccessToken(tokenSubject);
             String newRefreshToken = jwtTokenProvider.generateRefreshToken(tokenSubject);
 
+            String oldHash = this.hash(refreshToken);
+            String newHash = this.hash(newRefreshToken);
+
             Instant expiresAt = jwtTokenProvider.getClaims(newRefreshToken)
                 .getExpiration()
                 .toInstant();
 
-            authSession.renewSession(authSession.getSessionId(), this.hash(newRefreshToken), expiresAt);
+            if (!authSessionRepository.rotateRefreshToken(userId, oldHash, newHash, expiresAt)) {
+                throw new MoplException(AuthErrorCode.INVALID_REFRESH_TOKEN);
+            }
 
             TokenPair tokenPair = new TokenPair(newAccessToken, newRefreshToken);
 
@@ -136,11 +133,6 @@ public class AuthService {
         } catch (JwtException | IllegalArgumentException e) {
             throw new MoplException(AuthErrorCode.TOKEN_REISSUE_FAILED);
         }
-
-    }
-
-    private void delete(AuthSession authSession) {
-        this.authSessionRepository.delete(authSession);
     }
 
     private String hash(String token) {

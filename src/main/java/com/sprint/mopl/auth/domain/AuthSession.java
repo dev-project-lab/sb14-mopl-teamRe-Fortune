@@ -48,10 +48,4 @@ public class AuthSession extends BaseEntity {
     ) {
         return new AuthSession(userId, sessionId, refreshTokenHash, expiresAt);
     }
-
-    public void renewSession(String sessionId, String refreshTokenHash, Instant expiresAt) {
-        this.sessionId = sessionId;
-        this.refreshTokenHash = refreshTokenHash;
-        this.expiresAt = expiresAt;
-    }
 }
