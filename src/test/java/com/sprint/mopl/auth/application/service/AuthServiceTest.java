@@ -22,11 +22,11 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.sprint.mopl.auth.adapter.out.persistence.AuthSessionRepository;
 import com.sprint.mopl.auth.application.dto.ReissuedTokens;
 import com.sprint.mopl.auth.application.dto.TokenPair;
 import com.sprint.mopl.auth.application.jwt.JwtProperties;
 import com.sprint.mopl.auth.application.jwt.JwtTokenProvider;
+import com.sprint.mopl.auth.application.port.out.AuthSessionRepository;
 import com.sprint.mopl.auth.domain.AuthErrorCode;
 import com.sprint.mopl.auth.domain.AuthSession;
 import com.sprint.mopl.common.dto.TokenSubject;
@@ -49,34 +49,15 @@ class AuthServiceTest {
     }
 
     @Test
-    @DisplayName("세션이 없으면 리프레시 토큰 해시와 만료 일시를 새 세션에 저장한다")
-    void signInCreatesSession() {
-        given(repository.findByUserId(subject.userId())).willReturn(Optional.empty());
-
+    @DisplayName("로그인하면 세션 ID 와 리프레시 토큰 해시, 만료 일시를 upsert 한다")
+    void signInUpsertsSession() {
         TokenPair tokens = authService().signIn(subject);
 
-        ArgumentCaptor<AuthSession> captor = ArgumentCaptor.forClass(AuthSession.class);
-        then(repository).should().save(captor.capture());
-        AuthSession saved = captor.getValue();
-        assertThat(saved.getUserId()).isEqualTo(subject.userId());
-        assertThat(saved.getSessionId()).isEqualTo(subject.sessionId());
-        assertThat(saved.getRefreshTokenHash()).isEqualTo(sha256(tokens.refreshToken()));
-        assertThat(saved.getExpiresAt())
-            .isEqualTo(provider.getClaims(tokens.refreshToken()).getExpiration().toInstant());
-    }
-
-    @Test
-    @DisplayName("세션이 있으면 새로 저장하지 않고 기존 세션을 갱신한다")
-    void signInRenewsSession() {
-        AuthSession session = AuthSession.create(subject.userId(), "old-session", "old-hash", Instant.EPOCH);
-        given(repository.findByUserId(subject.userId())).willReturn(Optional.of(session));
-
-        TokenPair tokens = authService().signIn(subject);
-
-        assertThat(session.getSessionId()).isEqualTo(subject.sessionId());
-        assertThat(session.getRefreshTokenHash()).isEqualTo(sha256(tokens.refreshToken()));
-        assertThat(session.getExpiresAt()).isAfter(Instant.now());
-        then(repository).should(never()).save(any());
+        then(repository).should().upsert(
+            subject.userId(),
+            subject.sessionId(),
+            sha256(tokens.refreshToken()),
+            provider.getClaims(tokens.refreshToken()).getExpiration().toInstant());
     }
 
     @Test
@@ -116,23 +97,9 @@ class AuthServiceTest {
     @Test
     @DisplayName("로그아웃하면 리프레시 토큰 해시가 일치하는 세션을 삭제한다")
     void signOutDeletesSession() {
-        AuthSession session = AuthSession.create(
-            subject.userId(), subject.sessionId(), sha256("refresh-token"), Instant.now());
-        given(repository.findByRefreshTokenHash(sha256("refresh-token"))).willReturn(Optional.of(session));
-
         authService().signOut("refresh-token");
 
-        then(repository).should().delete(session);
-    }
-
-    @Test
-    @DisplayName("일치하는 세션이 없으면 아무것도 삭제하지 않고 끝난다")
-    void signOutWithoutSession() {
-        given(repository.findByRefreshTokenHash(sha256("unknown-token"))).willReturn(Optional.empty());
-
-        authService().signOut("unknown-token");
-
-        then(repository).should(never()).delete(any(AuthSession.class));
+        then(repository).should().deleteByRefreshTokenHash(sha256("refresh-token"));
     }
 
     @Test
@@ -141,6 +108,8 @@ class AuthServiceTest {
         String refreshToken = provider.generateRefreshToken(subject);
         AuthSession session = sessionOf(refreshToken, Instant.now().plusSeconds(60));
         given(repository.findByRefreshTokenHash(sha256(refreshToken))).willReturn(Optional.of(session));
+        given(repository.rotateRefreshToken(eq(subject.userId()), eq(sha256(refreshToken)), anyString(), any()))
+            .willReturn(true);
 
         ReissuedTokens reissued = authService().reissueAccessToken(refreshToken);
 
@@ -150,10 +119,22 @@ class AuthServiceTest {
             .isEqualTo("ACCESS_TOKEN");
         assertThat(provider.getClaims(tokens.accessToken()).get("sessionId", String.class))
             .isEqualTo(subject.sessionId());
-        assertThat(session.getSessionId()).isEqualTo(subject.sessionId());
-        assertThat(session.getRefreshTokenHash()).isEqualTo(sha256(tokens.refreshToken()));
-        assertThat(session.getExpiresAt())
-            .isEqualTo(provider.getClaims(tokens.refreshToken()).getExpiration().toInstant());
+        then(repository).should().rotateRefreshToken(
+            subject.userId(),
+            sha256(refreshToken),
+            sha256(tokens.refreshToken()),
+            provider.getClaims(tokens.refreshToken()).getExpiration().toInstant());
+    }
+
+    @Test
+    @DisplayName("그 사이 세션이 바뀌어 교체하지 못하면 재발급에 실패한다")
+    void reissueLosesRace() {
+        String refreshToken = provider.generateRefreshToken(subject);
+        given(repository.findByRefreshTokenHash(sha256(refreshToken)))
+            .willReturn(Optional.of(sessionOf(refreshToken, Instant.now().plusSeconds(60))));
+        given(repository.rotateRefreshToken(any(), anyString(), anyString(), any())).willReturn(false);
+
+        assertReissueFails(refreshToken, AuthErrorCode.INVALID_REFRESH_TOKEN);
     }
 
     @ParameterizedTest
