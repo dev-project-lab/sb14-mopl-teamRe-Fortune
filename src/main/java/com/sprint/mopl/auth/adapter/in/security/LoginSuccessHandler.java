@@ -1,6 +1,7 @@
 package com.sprint.mopl.auth.adapter.in.security;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
 import org.jspecify.annotations.NonNull;
@@ -55,7 +56,7 @@ public class LoginSuccessHandler implements AuthenticationSuccessHandler {
         log.info("[Login - 성공] UserId: {}", principal.userDto().id());
 
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-        response.setCharacterEncoding("UTF-8");
+        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
         response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
         objectMapper.writeValue(response.getWriter(), body);
     }
