@@ -156,6 +156,8 @@ throw new MoplException(UserErrorCode.USER_NOT_FOUND, Map.of("userId", userId));
 원칙대로라면 Repository 인터페이스는 `application/port/out`에 둬야 하지만, 작업 편의성을 위해 구현체와 함께 `adapter/out/persistence`에 두고 `Service`가 직접 사용합니다.
 JPA는 Spring Data가 구현체를 만들어 주고, QueryDSL은 다른 구현체로 바꿀 일이 없기 때문입니다.
 
+예외: 인증 세션은 Redis로 바꿀 예정이라 `application/port/out`에 `AuthSessionRepository`를 두고, `adapter/out/persistence`의 `JpaAuthSessionAdapter`가 구현합니다.
+
 ### 사용하지 않는 파일 정리
 
 모든 도메인을 같은 틀로 일괄 생성했기 때문에 필요 없는 파일이 있을 수 있습니다. **기능 구현을 마치면 사용하지 않는 패키지와 파일은 삭제합니다.**
