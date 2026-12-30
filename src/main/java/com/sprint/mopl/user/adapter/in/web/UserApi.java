@@ -1,5 +1,7 @@
 package com.sprint.mopl.user.adapter.in.web;
 
+import java.util.UUID;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -25,4 +27,12 @@ public interface UserApi {
     @ApiResponse(responseCode = "409", description = "이미 사용 중인 이메일",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     UserDto signup(@Valid UserCreateRequest request);
+
+    @Operation(summary = "프로필 단건 조회", description = "회원 ID로 프로필을 조회합니다.")
+    @ApiResponse(responseCode = "200", description = "프로필 조회 성공")
+    @ApiResponse(responseCode = "401", description = "로그인하지 않았거나 유효하지 않은 토큰",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "404", description = "없는 회원",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    UserDto getProfile(UUID userId);
 }

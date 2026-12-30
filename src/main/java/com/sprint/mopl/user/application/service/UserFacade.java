@@ -1,5 +1,7 @@
 package com.sprint.mopl.user.application.service;
 
+import java.util.UUID;
+
 import org.springframework.stereotype.Component;
 
 import lombok.RequiredArgsConstructor;
@@ -19,5 +21,9 @@ public class UserFacade {
 
     public UserDto signup(UserCreateCommand command) {
         return userService.create(command);
+    }
+
+    public UserDto getUser(UUID userId) {
+        return userService.getUserById(userId);
     }
 }
