@@ -1,6 +1,7 @@
 package com.sprint.mopl.content;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -53,7 +54,8 @@ class ContentCreateTest {
 
         mockMvc.perform(multipart("/api/contents")
                 .file(request("인터스텔라"))
-                .file(thumbnail(MediaType.IMAGE_PNG_VALUE)))
+                .file(thumbnail(MediaType.IMAGE_PNG_VALUE))
+                .with(csrf()))
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.id").isNotEmpty())
             .andExpect(jsonPath("$.type").value("movie"))
@@ -71,7 +73,8 @@ class ContentCreateTest {
     @Test
     @DisplayName("썸네일이 없어도 콘텐츠를 만들 수 있다")
     void createWithoutThumbnail() throws Exception {
-        mockMvc.perform(multipart("/api/contents").file(request("썸네일 없음")))
+        mockMvc.perform(multipart("/api/contents").file(request("썸네일 없음"))
+                .with(csrf()))
             .andExpect(status().isCreated());
 
         assertThat(findByTitle("썸네일 없음").getThumbnailKey()).isNull();
@@ -82,7 +85,8 @@ class ContentCreateTest {
     void createFailsWhenTitleIsBlank() throws Exception {
         long before = contentRepository.count();
 
-        mockMvc.perform(multipart("/api/contents").file(request(" ")))
+        mockMvc.perform(multipart("/api/contents").file(request(" "))
+                .with(csrf()))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.details.title").value("제목은 필수입니다."));
 
@@ -96,7 +100,8 @@ class ContentCreateTest {
 
         mockMvc.perform(multipart("/api/contents")
                 .file(request("인터스텔라"))
-                .file(thumbnail(MediaType.TEXT_PLAIN_VALUE)))
+                .file(thumbnail(MediaType.TEXT_PLAIN_VALUE))
+                .with(csrf()))
             .andExpect(status().isBadRequest());
 
         assertThat(contentRepository.count()).isEqualTo(before);
