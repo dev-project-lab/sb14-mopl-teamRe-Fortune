@@ -33,3 +33,6 @@ mopl:
     secret: ${JWT_SECRET}
     access_expiration_ms: ${JWT_ACCESS_EXPIRATION_MS}
     refresh_expiration_ms: ${JWT_REFRESH_EXPIRATION_MS}
+  admin:
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}
