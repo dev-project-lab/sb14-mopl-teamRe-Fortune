@@ -14,7 +14,7 @@ import com.sprint.mopl.auth.domain.AuthSession;
 
 @Repository
 @RequiredArgsConstructor
-public class AuthSessionJpaRepositoryImp implements AuthSessionRepository {
+public class JpaAuthSessionAdapter implements AuthSessionRepository {
     private final AuthSessionJpaRepository repository;
 
     @Override
