@@ -22,14 +22,13 @@ public record UserCreateRequest(
 
     @Schema(description = "비밀번호")
     @NotBlank(message = "비밀번호는 필수 입니다.")
-    @Size(min = 8, message = "비밀번호는 8자 이상이여야 합니다.")
+    @Size(min = 8, max = 64, message = "비밀번호는 8자 이상 64자 이하여야 합니다.")
     @Pattern(
-        regexp = "^(?=.*[a-zA-Z])(?=.*\\d).+$",
-        message = "비밀번호는 영문자와 숫자를 각각 1개 이상 포함해야 합니다."
+        regexp = "^(?=.*[a-zA-Z])(?=.*\\d)[\\x21-\\x7E]+$",
+        message = "비밀번호는 영문자와 숫자를 각각 1개 이상 포함해야 하며, 한글과 공백은 사용할 수 없습니다."
     )
     String password
 ) {
-
     public UserCreateCommand toCommand() {
         return new UserCreateCommand(this.name, this.email, this.password);
     }

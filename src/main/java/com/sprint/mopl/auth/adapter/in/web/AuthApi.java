@@ -52,7 +52,6 @@ public interface AuthApi {
     );
 
     @Operation(summary = "로그아웃", description = "SecurityFilterChain에서 처리합니다. [REFRESH_TOKEN 쿠키를 만료시킵니다.]")
-    @SecurityRequirements
     @ApiResponse(responseCode = "204", description = "로그아웃 성공")
     @PostMapping("/sign-out")
     default void signOut() {
