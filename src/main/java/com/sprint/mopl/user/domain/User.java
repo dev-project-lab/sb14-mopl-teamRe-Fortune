@@ -71,6 +71,14 @@ public class User extends BaseEntity {
         return new User(name, email, passwordHash, UserRole.USER, LoginType.LOCAL);
     }
 
+    public static User create(String name, String email, String passwordHash, UserRole role) {
+        return new User(name, email, passwordHash, role, LoginType.LOCAL);
+    }
+
+    public static User create(String name, String email, String passwordHash, LoginType loginType) {
+        return new User(name, email, passwordHash, UserRole.USER, loginType);
+    }
+
     public void changeRole(UserRole role) {
         this.role = role;
     }
