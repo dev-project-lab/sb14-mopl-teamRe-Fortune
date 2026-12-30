@@ -38,7 +38,7 @@ import com.sprint.mopl.content.domain.ContentTag;
 @AutoConfigureMockMvc
 @Import(PostgresTestConfig.class)
 @Transactional
-@WithMockUser
+@WithMockUser(roles = "ADMIN")
 class ContentUpdateTest {
 
     private static final String OLD_KEY = "contents/old.png";

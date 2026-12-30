@@ -11,10 +11,13 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -286,6 +289,34 @@ class AuthIntegrationTest {
     @DisplayName("토큰 없이 로그인이 필요한 API 를 부르면 401을 응답한다")
     void requestWithoutTokenIsUnauthorized() throws Exception {
         mockMvc.perform(get("/test/principal")).andExpect(status().isUnauthorized());
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "GET, /api/users",
+        "PATCH, /api/users/00000000-0000-0000-0000-000000000000/role",
+        "PATCH, /api/users/00000000-0000-0000-0000-000000000000/locked",
+        "POST, /api/contents",
+        "PATCH, /api/contents/00000000-0000-0000-0000-000000000000",
+        "DELETE, /api/contents/00000000-0000-0000-0000-000000000000"
+    })
+    @DisplayName("일반 회원이 관리자 API 를 부르면 403을 응답한다")
+    void userCannotCallAdminApi(String method, String path) throws Exception {
+        String token = accessTokenOf(signIn(email, PASSWORD).andReturn().getResponse());
+
+        mockMvc.perform(request(HttpMethod.valueOf(method), path).header("Authorization", "Bearer " + token))
+            .andExpect(status().isForbidden())
+            .andExpect(jsonPath("$.exceptionName").value("AuthorizationDeniedException"))
+            .andExpect(jsonPath("$.message").value("접근 권한이 없습니다."));
+    }
+
+    @Test
+    @DisplayName("일반 회원도 콘텐츠는 조회할 수 있다")
+    void userCanReadContent() throws Exception {
+        String token = accessTokenOf(signIn(email, PASSWORD).andReturn().getResponse());
+
+        mockMvc.perform(get("/api/contents/{id}", UUID.randomUUID()).header("Authorization", "Bearer " + token))
+            .andExpect(status().isNotFound());
     }
 
     private String accessTokenOf(MockHttpServletResponse response) throws Exception {
