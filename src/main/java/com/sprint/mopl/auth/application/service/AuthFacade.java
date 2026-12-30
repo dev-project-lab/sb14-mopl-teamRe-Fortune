@@ -3,6 +3,7 @@ package com.sprint.mopl.auth.application.service;
 import java.util.Optional;
 
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import lombok.RequiredArgsConstructor;
 
@@ -39,6 +40,7 @@ public class AuthFacade {
         authService.signOut(refreshToken);
     }
 
+    @Transactional
     public ReissueResult reissueToken(String refreshToken) {
         ReissuedTokens reissuedTokens = authService.reissueAccessToken(refreshToken);
         UserDto userDto = userReader.getUserById(reissuedTokens.userId());
