@@ -22,6 +22,12 @@ docker compose up -d --wait
 
 `.env`에는 로컬 DB 계정이 들어 있습니다. 없으면 DB가 켜지지 않습니다. 값은 고치지 않아도 되고, Git에는 올라가지 않습니다.
 
+앱을 켜면 `ADMIN_EMAIL`, `ADMIN_PASSWORD`로 첫 관리자(`ADMIN`) 계정을 만듭니다. 같은 이메일의 계정이 이미 있으면 만들지 않습니다.
+
+- 두 값이 없거나, 이메일 형식이 아니거나, 비밀번호가 8자보다 짧으면 앱과 통합 테스트가 켜지지 않습니다.
+- 전에 만든 `.env`가 있으면 `.env.example`의 두 줄을 옮겨 적습니다.
+- 계정을 만든 뒤에 `ADMIN_PASSWORD`를 바꿔도 기존 계정의 비밀번호는 바뀌지 않습니다.
+
 다른 터미널에서 `curl -fsS http://localhost:8080/actuator/health`를 실행해 `"status":"UP"`을 확인합니다. 앱은 Ctrl+C로 종료하고 DB와 Redis는 `
 docker compose down`으로 중지합니다. PostgreSQL 데이터는 볼륨에 남습니다.
 
