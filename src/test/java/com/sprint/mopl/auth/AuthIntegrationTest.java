@@ -1,6 +1,7 @@
 package com.sprint.mopl.auth;
 
 import static org.assertj.core.api.Assertions.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -134,7 +135,7 @@ class AuthIntegrationTest {
     @Test
     @DisplayName("로그아웃하면 쿠키가 없어도 204를 응답하고 리프레시 토큰 쿠키를 만료시킨다")
     void signOutExpiresCookie() throws Exception {
-        Cookie cookie = mockMvc.perform(post("/api/auth/sign-out"))
+        Cookie cookie = mockMvc.perform(post("/api/auth/sign-out").with(csrf()))
             .andExpect(status().isNoContent())
             .andReturn()
             .getResponse()
@@ -270,18 +271,18 @@ class AuthIntegrationTest {
     @Test
     @DisplayName("리프레시 토큰 쿠키가 없으면 400을 응답한다")
     void refreshWithoutCookie() throws Exception {
-        mockMvc.perform(post("/api/auth/refresh"))
+        mockMvc.perform(post("/api/auth/refresh").with(csrf()))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.exceptionName").value("REFRESH_TOKEN_MISSING"))
             .andExpect(cookie().maxAge("REFRESH_TOKEN", 0));
     }
 
     private ResultActions refresh(Cookie refreshToken) throws Exception {
-        return mockMvc.perform(post("/api/auth/refresh").cookie(refreshToken));
+        return mockMvc.perform(post("/api/auth/refresh").cookie(refreshToken).with(csrf()));
     }
 
     private void signOut(Cookie refreshToken) throws Exception {
-        mockMvc.perform(post("/api/auth/sign-out").cookie(refreshToken))
+        mockMvc.perform(post("/api/auth/sign-out").cookie(refreshToken).with(csrf()))
             .andExpect(status().isNoContent());
     }
 
@@ -304,7 +305,9 @@ class AuthIntegrationTest {
     void userCannotCallAdminApi(String method, String path) throws Exception {
         String token = accessTokenOf(signIn(email, PASSWORD).andReturn().getResponse());
 
-        mockMvc.perform(request(HttpMethod.valueOf(method), path).header("Authorization", "Bearer " + token))
+        mockMvc.perform(request(HttpMethod.valueOf(method), path)
+                .header("Authorization", "Bearer " + token)
+                .with(csrf()))
             .andExpect(status().isForbidden())
             .andExpect(jsonPath("$.exceptionName").value("AuthorizationDeniedException"))
             .andExpect(jsonPath("$.message").value("접근 권한이 없습니다."));
@@ -331,7 +334,8 @@ class AuthIntegrationTest {
         return mockMvc.perform(post("/api/auth/sign-in")
             .contentType(MediaType.APPLICATION_FORM_URLENCODED)
             .param("username", username)
-            .param("password", password));
+            .param("password", password)
+            .with(csrf()));
     }
 
     private Claims parse(String token) {
