@@ -19,6 +19,7 @@ import jakarta.validation.Valid;
 import com.sprint.mopl.common.dto.TokenSubject;
 import com.sprint.mopl.common.exception.ErrorResponse;
 import com.sprint.mopl.user.adapter.in.web.dto.UserCreateRequest;
+import com.sprint.mopl.user.adapter.in.web.dto.UserLockedUpdateRequest;
 import com.sprint.mopl.user.adapter.in.web.dto.UserRoleUpdateRequest;
 import com.sprint.mopl.user.adapter.in.web.dto.UserUpdateRequest;
 import com.sprint.mopl.user.application.dto.UserDto;
@@ -69,4 +70,17 @@ public interface UserApi {
         content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     void updateUserRole(@Parameter(hidden = true) TokenSubject principal, UUID userId,
         @Valid UserRoleUpdateRequest request);
+
+    @Operation(summary = "[어드민] 계정 잠금 상태 변경", description = "관리자가 회원 계정을 잠그거나 잠금을 해제합니다.")
+    @ApiResponse(responseCode = "204", description = "잠금 상태 변경 성공")
+    @ApiResponse(responseCode = "400", description = "잠금 상태가 없거나 true, false 로 읽을 수 없는 값",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "401", description = "로그인하지 않았거나 유효하지 않은 토큰",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "403", description = "관리자가 아닌 회원의 요청",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "404", description = "없는 회원",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    void updateUserLocked(@Parameter(hidden = true) TokenSubject principal, UUID userId,
+        @Valid UserLockedUpdateRequest request);
 }

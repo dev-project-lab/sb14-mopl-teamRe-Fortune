@@ -22,6 +22,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import com.sprint.mopl.common.dto.TokenSubject;
 import com.sprint.mopl.user.adapter.in.web.dto.UserCreateRequest;
+import com.sprint.mopl.user.adapter.in.web.dto.UserLockedUpdateRequest;
 import com.sprint.mopl.user.adapter.in.web.dto.UserRoleUpdateRequest;
 import com.sprint.mopl.user.adapter.in.web.dto.UserUpdateRequest;
 import com.sprint.mopl.user.application.dto.UserDto;
@@ -77,5 +78,17 @@ public class UserController implements UserApi {
         @RequestBody @Valid UserRoleUpdateRequest request
     ) {
         userFacade.updateUserRole(request.toCommand(principal.userId(), userId));
+    }
+
+    @PatchMapping("/{userId}/locked")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void updateUserLocked(
+        @AuthenticationPrincipal TokenSubject principal,
+        @PathVariable UUID userId,
+        @RequestBody @Valid UserLockedUpdateRequest request
+    ) {
+
+        userFacade.updateUserLocked(request.toCommand(principal.userId(), userId));
+
     }
 }

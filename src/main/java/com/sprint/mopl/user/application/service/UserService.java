@@ -24,6 +24,7 @@ import com.sprint.mopl.common.storage.ImageStorage;
 import com.sprint.mopl.user.adapter.out.persistence.UserRepository;
 import com.sprint.mopl.user.application.dto.UserCreateCommand;
 import com.sprint.mopl.user.application.dto.UserDto;
+import com.sprint.mopl.user.application.dto.UserLockedUpdateCommand;
 import com.sprint.mopl.user.application.dto.UserRoleUpdateCommand;
 import com.sprint.mopl.user.application.dto.UserUpdateCommand;
 import com.sprint.mopl.user.application.mapper.UserMapper;
@@ -31,6 +32,7 @@ import com.sprint.mopl.user.application.port.in.UserReader;
 import com.sprint.mopl.user.application.port.in.UserWriter;
 import com.sprint.mopl.user.domain.User;
 import com.sprint.mopl.user.domain.UserErrorCode;
+import com.sprint.mopl.user.domain.UserLockedChangedEvent;
 import com.sprint.mopl.user.domain.UserRoleChangedEvent;
 
 /**
@@ -106,9 +108,13 @@ public class UserService implements UserReader, UserWriter {
     }
 
     @Transactional
-    public void updateLockStatus(UUID userId, boolean locked) {
-        User user = this.findById(userId);
-        user.changeLocked(locked);
+    public void changeUserLocked(UserLockedUpdateCommand command) {
+        User user = this.findById(command.userId());
+        if (user.isLocked() != command.newLocked()) {
+            user.changeLocked(command.newLocked());
+            domainEventPublisher.publish(UserLockedChangedEvent.of(user.getId()));
+        }
+
     }
 
     @Transactional
