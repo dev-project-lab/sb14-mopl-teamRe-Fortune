@@ -83,8 +83,8 @@ public class User extends BaseEntity {
         return new User(name, email, passwordHash, UserRole.USER, loginType);
     }
 
-    public void changeRole(UserRole role) {
-        this.role = role;
+    public void changeRole(String newRole) {
+        this.role = UserRole.from(newRole);
     }
 
     public void changePassword(String passwordHash) {
