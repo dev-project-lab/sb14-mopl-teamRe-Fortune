@@ -16,11 +16,13 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import com.sprint.mopl.common.dto.TokenSubject;
 import com.sprint.mopl.user.adapter.in.web.dto.UserCreateRequest;
+import com.sprint.mopl.user.adapter.in.web.dto.UserRoleUpdateRequest;
 import com.sprint.mopl.user.adapter.in.web.dto.UserUpdateRequest;
 import com.sprint.mopl.user.application.dto.UserDto;
 import com.sprint.mopl.user.application.service.UserFacade;
@@ -65,5 +67,15 @@ public class UserController implements UserApi {
         @RequestPart(required = false, name = "image") MultipartFile profile
     ) {
         return userFacade.updateProfile(request.toCommand(principal.userId(), userId), profile);
+    }
+
+    @PatchMapping("/{userId}/role")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void updateUserRole(
+        @AuthenticationPrincipal TokenSubject principal,
+        @PathVariable UUID userId,
+        @RequestBody @Valid UserRoleUpdateRequest request
+    ) {
+        userFacade.updateUserRole(request.toCommand(principal.userId(), userId));
     }
 }

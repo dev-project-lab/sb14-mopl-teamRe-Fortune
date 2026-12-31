@@ -8,17 +8,20 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import com.sprint.mopl.common.storage.ImageCategory;
 import com.sprint.mopl.common.storage.ImageStorage;
 import com.sprint.mopl.user.application.dto.UserCreateCommand;
 import com.sprint.mopl.user.application.dto.UserDto;
+import com.sprint.mopl.user.application.dto.UserRoleUpdateCommand;
 import com.sprint.mopl.user.application.dto.UserUpdateCommand;
 
 /**
  * User 유스케이스의 진입점.
  * UserService 를 호출해 흐름을 조합한다.
  */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class UserFacade {
@@ -59,5 +62,14 @@ public class UserFacade {
         }
 
         return profileKey;
+    }
+
+    public void updateUserRole(UserRoleUpdateCommand command) {
+        this.userService.changeUserRole(command);
+        log.info(
+            "사용자 권한 변경 완료 - 대상 사용자 ID: {}, 변경자 ID: {}",
+            command.userId(),
+            command.principalId()
+        );
     }
 }
