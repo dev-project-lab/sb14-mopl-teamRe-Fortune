@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
@@ -133,6 +134,12 @@ public class AuthService {
         } catch (JwtException | IllegalArgumentException e) {
             throw new MoplException(AuthErrorCode.TOKEN_REISSUE_FAILED);
         }
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void signOutAll(UUID userId) {
+        log.info("[로그인 정보 삭제] - userId: {}", userId);
+        authSessionRepository.deleteByUserId(userId);
     }
 
     private String hash(String token) {

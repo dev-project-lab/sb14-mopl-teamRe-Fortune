@@ -18,6 +18,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import com.sprint.mopl.common.dto.UserSummary;
+import com.sprint.mopl.common.event.DomainEventPublisher;
 import com.sprint.mopl.common.exception.MoplException;
 import com.sprint.mopl.common.storage.ImageStorage;
 import com.sprint.mopl.user.adapter.out.persistence.UserRepository;
@@ -30,6 +31,7 @@ import com.sprint.mopl.user.application.port.in.UserReader;
 import com.sprint.mopl.user.application.port.in.UserWriter;
 import com.sprint.mopl.user.domain.User;
 import com.sprint.mopl.user.domain.UserErrorCode;
+import com.sprint.mopl.user.domain.UserRoleChangedEvent;
 
 /**
  * User 도메인 서비스.
@@ -50,6 +52,7 @@ public class UserService implements UserReader, UserWriter {
     private final UserRepository userRepository;
     private final UserMapper userMapper;
     private final ImageStorage imageStorage;
+    private final DomainEventPublisher domainEventPublisher;
 
     @Override
     public UserSummary getSummary(UUID userId) {
@@ -95,7 +98,11 @@ public class UserService implements UserReader, UserWriter {
     @Transactional
     public void changeUserRole(UserRoleUpdateCommand command) {
         User user = this.findById(command.userId());
-        user.changeRole(command.newRole());
+
+        if (!user.getRole().name().equals(command.newRole())) {
+            user.changeRole(command.newRole());
+            domainEventPublisher.publish(UserRoleChangedEvent.of(user.getId(), user.getRole()));
+        }
     }
 
     @Transactional

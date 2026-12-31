@@ -43,4 +43,6 @@ public interface AuthSessionJpaRepository extends JpaRepository<AuthSession, UUI
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("delete from AuthSession s where s.refreshTokenHash = :hash")
     void deleteByRefreshTokenHash(String hash);
+
+    void deleteByUserId(UUID userId);
 }

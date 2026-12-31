@@ -53,4 +53,10 @@ public class JpaAuthSessionAdapter implements AuthSessionRepository {
     public void deleteByRefreshTokenHash(String hash) {
         this.repository.deleteByRefreshTokenHash(hash);
     }
+
+    @Override
+    public void deleteByUserId(UUID userId) {
+        this.repository.deleteByUserId(userId);
+
+    }
 }

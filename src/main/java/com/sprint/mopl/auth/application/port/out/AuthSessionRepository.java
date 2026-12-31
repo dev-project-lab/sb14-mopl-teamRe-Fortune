@@ -20,4 +20,6 @@ public interface AuthSessionRepository {
     boolean rotateRefreshToken(UUID userId, String oldHash, String newHash, Instant expiresAt);
 
     void deleteByRefreshTokenHash(String hash);
+
+    void deleteByUserId(UUID userId);
 }
