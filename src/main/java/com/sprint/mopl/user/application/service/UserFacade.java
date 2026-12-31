@@ -14,6 +14,7 @@ import com.sprint.mopl.common.storage.ImageCategory;
 import com.sprint.mopl.common.storage.ImageStorage;
 import com.sprint.mopl.user.application.dto.UserCreateCommand;
 import com.sprint.mopl.user.application.dto.UserDto;
+import com.sprint.mopl.user.application.dto.UserLockedUpdateCommand;
 import com.sprint.mopl.user.application.dto.UserRoleUpdateCommand;
 import com.sprint.mopl.user.application.dto.UserUpdateCommand;
 
@@ -67,7 +68,16 @@ public class UserFacade {
     public void updateUserRole(UserRoleUpdateCommand command) {
         this.userService.changeUserRole(command);
         log.info(
-            "사용자 권한 변경 완료 - 대상 사용자 ID: {}, 변경자 ID: {}",
+            "사용자 권한 변경 완료 - 대상 사용자 ID: {}, 관리자 ID: {}",
+            command.userId(),
+            command.principalId()
+        );
+    }
+
+    public void updateUserLocked(UserLockedUpdateCommand command) {
+        this.userService.changeUserLocked(command);
+        log.info(
+            "사용자 계정 잠금 상태 변경 완료 - 대상 사용자 ID: {}, 관리자 ID: {}",
             command.userId(),
             command.principalId()
         );
