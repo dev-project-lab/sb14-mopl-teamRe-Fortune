@@ -42,6 +42,7 @@ import com.sprint.mopl.common.dto.TokenSubject;
 import com.sprint.mopl.config.PostgresTestConfig;
 import com.sprint.mopl.user.application.dto.UserCreateCommand;
 import com.sprint.mopl.user.application.dto.UserDto;
+import com.sprint.mopl.user.application.dto.UserLockedUpdateCommand;
 import com.sprint.mopl.user.application.service.UserFacade;
 import com.sprint.mopl.user.application.service.UserService;
 
@@ -125,7 +126,7 @@ class AuthIntegrationTest {
     @Test
     @DisplayName("잠긴 회원이 로그인하면 401을 응답한다")
     void lockedUserFails() throws Exception {
-        userService.updateLockStatus(user.id(), true);
+        userService.changeUserLocked(new UserLockedUpdateCommand(UUID.randomUUID(), user.id(), true));
 
         signIn(email, PASSWORD)
             .andExpect(status().isUnauthorized())
