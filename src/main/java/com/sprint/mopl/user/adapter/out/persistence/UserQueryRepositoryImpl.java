@@ -63,8 +63,8 @@ public class UserQueryRepositoryImpl implements UserQueryRepository {
         if (keyword == null || keyword.isBlank()) {
             return null;
         }
-        return this.qUser.name.containsIgnoreCase(keyword)
-            .or(this.qUser.email.containsIgnoreCase(keyword));
+
+        return this.qUser.email.containsIgnoreCase(keyword);
     }
 
     // 조건2. 권한 일치
