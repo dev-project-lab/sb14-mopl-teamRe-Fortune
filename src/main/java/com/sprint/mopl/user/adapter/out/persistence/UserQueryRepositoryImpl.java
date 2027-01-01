@@ -122,7 +122,7 @@ public class UserQueryRepositoryImpl implements UserQueryRepository {
 
         return new OrderSpecifier<?>[] {
             new OrderSpecifier<>(order, target),
-            new OrderSpecifier<>(order, qUser.createdAt)
+            new OrderSpecifier<>(order, qUser.id)
         };
     }
 
