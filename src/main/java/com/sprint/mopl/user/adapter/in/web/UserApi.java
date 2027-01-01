@@ -2,6 +2,7 @@ package com.sprint.mopl.user.adapter.in.web;
 
 import java.util.UUID;
 
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.MediaType;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -18,9 +19,11 @@ import jakarta.validation.Valid;
 
 import com.sprint.mopl.common.dto.TokenSubject;
 import com.sprint.mopl.common.exception.ErrorResponse;
+import com.sprint.mopl.common.pagination.CursorResponse;
 import com.sprint.mopl.user.adapter.in.web.dto.UserCreateRequest;
 import com.sprint.mopl.user.adapter.in.web.dto.UserLockedUpdateRequest;
 import com.sprint.mopl.user.adapter.in.web.dto.UserRoleUpdateRequest;
+import com.sprint.mopl.user.adapter.in.web.dto.UserSearchRequest;
 import com.sprint.mopl.user.adapter.in.web.dto.UserUpdateRequest;
 import com.sprint.mopl.user.application.dto.UserDto;
 
@@ -38,7 +41,18 @@ public interface UserApi {
         content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     UserDto signup(@Valid UserCreateRequest request);
 
-    @Operation(summary = "프로필 단건 조회", description = "회원 ID로 프로필을 조회합니다.")
+    @Operation(summary = "[어드민] 사용자 목록 조회", description = "관리자가 회원 목록을 커서 페이지네이션으로 조회합니다.")
+    @ApiResponse(responseCode = "200", description = "목록 조회 성공")
+    @ApiResponse(responseCode = "400", description = "필수 조건 누락이나 잘못된 조회 조건",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "401", description = "로그인하지 않았거나 유효하지 않은 토큰",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "403", description = "관리자가 아닌 회원의 요청",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    CursorResponse<UserDto> getUsers(@Parameter(hidden = true) TokenSubject principal,
+        @ParameterObject @Valid UserSearchRequest request);
+
+    @Operation(summary = "사용자 상세 조회", description = "회원 ID로 프로필을 조회합니다.")
     @ApiResponse(responseCode = "200", description = "프로필 조회 성공")
     @ApiResponse(responseCode = "401", description = "로그인하지 않았거나 유효하지 않은 토큰",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class)))

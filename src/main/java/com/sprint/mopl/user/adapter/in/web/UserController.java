@@ -6,6 +6,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -21,9 +22,11 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import com.sprint.mopl.common.dto.TokenSubject;
+import com.sprint.mopl.common.pagination.CursorResponse;
 import com.sprint.mopl.user.adapter.in.web.dto.UserCreateRequest;
 import com.sprint.mopl.user.adapter.in.web.dto.UserLockedUpdateRequest;
 import com.sprint.mopl.user.adapter.in.web.dto.UserRoleUpdateRequest;
+import com.sprint.mopl.user.adapter.in.web.dto.UserSearchRequest;
 import com.sprint.mopl.user.adapter.in.web.dto.UserUpdateRequest;
 import com.sprint.mopl.user.application.dto.UserDto;
 import com.sprint.mopl.user.application.service.UserFacade;
@@ -49,6 +52,16 @@ public class UserController implements UserApi {
         UserDto user = userFacade.signup(request.toCommand());
         log.info("사용자 생성 완료 - userId: {}", user.id());
         return user;
+    }
+
+    @Override
+    @GetMapping
+    @ResponseStatus(HttpStatus.OK)
+    public CursorResponse<UserDto> getUsers(
+        @AuthenticationPrincipal TokenSubject principal,
+        @ModelAttribute @Valid UserSearchRequest request
+    ) {
+        return userFacade.getUsers(request.toCommand(principal.userId()));
     }
 
     @GetMapping("/{userId}")
@@ -87,8 +100,6 @@ public class UserController implements UserApi {
         @PathVariable UUID userId,
         @RequestBody @Valid UserLockedUpdateRequest request
     ) {
-
         userFacade.updateUserLocked(request.toCommand(principal.userId(), userId));
-
     }
 }

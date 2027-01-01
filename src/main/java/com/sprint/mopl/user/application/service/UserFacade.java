@@ -10,12 +10,14 @@ import org.springframework.web.multipart.MultipartFile;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import com.sprint.mopl.common.pagination.CursorResponse;
 import com.sprint.mopl.common.storage.ImageCategory;
 import com.sprint.mopl.common.storage.ImageStorage;
 import com.sprint.mopl.user.application.dto.UserCreateCommand;
 import com.sprint.mopl.user.application.dto.UserDto;
 import com.sprint.mopl.user.application.dto.UserLockedUpdateCommand;
 import com.sprint.mopl.user.application.dto.UserRoleUpdateCommand;
+import com.sprint.mopl.user.application.dto.UserSearchCommand;
 import com.sprint.mopl.user.application.dto.UserUpdateCommand;
 
 /**
@@ -36,6 +38,10 @@ public class UserFacade {
 
     public UserDto getUser(UUID userId) {
         return userService.getUserById(userId);
+    }
+
+    public CursorResponse<UserDto> getUsers(UserSearchCommand command) {
+        return userService.findUsers(command);
     }
 
     public UserDto updateProfile(UserUpdateCommand command, MultipartFile profile) {

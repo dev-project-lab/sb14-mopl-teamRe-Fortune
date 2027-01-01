@@ -2,6 +2,7 @@ package com.sprint.mopl.user.application.service;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -20,12 +21,14 @@ import lombok.extern.slf4j.Slf4j;
 import com.sprint.mopl.common.dto.UserSummary;
 import com.sprint.mopl.common.event.DomainEventPublisher;
 import com.sprint.mopl.common.exception.MoplException;
+import com.sprint.mopl.common.pagination.CursorResponse;
 import com.sprint.mopl.common.storage.ImageStorage;
 import com.sprint.mopl.user.adapter.out.persistence.UserRepository;
 import com.sprint.mopl.user.application.dto.UserCreateCommand;
 import com.sprint.mopl.user.application.dto.UserDto;
 import com.sprint.mopl.user.application.dto.UserLockedUpdateCommand;
 import com.sprint.mopl.user.application.dto.UserRoleUpdateCommand;
+import com.sprint.mopl.user.application.dto.UserSearchCommand;
 import com.sprint.mopl.user.application.dto.UserUpdateCommand;
 import com.sprint.mopl.user.application.mapper.UserMapper;
 import com.sprint.mopl.user.application.port.in.UserReader;
@@ -33,7 +36,9 @@ import com.sprint.mopl.user.application.port.in.UserWriter;
 import com.sprint.mopl.user.domain.User;
 import com.sprint.mopl.user.domain.UserErrorCode;
 import com.sprint.mopl.user.domain.UserLockedChangedEvent;
+import com.sprint.mopl.user.domain.UserRole;
 import com.sprint.mopl.user.domain.UserRoleChangedEvent;
+import com.sprint.mopl.user.domain.UserSortBy;
 
 /**
  * User 도메인 서비스.
@@ -75,6 +80,27 @@ public class UserService implements UserReader, UserWriter {
     public UserDto getUserById(UUID userId) {
         User user = this.findById(userId);
         return this.toUserDto(user);
+    }
+
+    public CursorResponse<UserDto> findUsers(UserSearchCommand command) {
+        UserSortBy sortBy = UserSortBy.from(command.sortBy());
+        UserRole role = command.role() == null ? null : UserRole.from(command.role());
+
+        List<User> searchUsers = this.userRepository.searchUsers(
+            command.keyword(), command.lastSortValue(), command.lastId(),
+            command.isLocked(), role,
+            command.limit(), command.sortDirection(), sortBy
+        );
+
+        Long totalCount = this.userRepository.countByCondition(
+            command.keyword(), command.lastSortValue(), command.lastId(),
+            command.isLocked(), role
+        );
+
+        return CursorResponse.of(
+            searchUsers, command.limit(),
+            totalCount, sortBy, command.sortDirection(), User::getId
+        ).map(this::toUserDto);
     }
 
     @Transactional
