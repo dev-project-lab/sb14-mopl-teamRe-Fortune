@@ -1,7 +1,9 @@
 package com.sprint.mopl.user.adapter.out.persistence;
 
 import java.time.Instant;
+import java.time.format.DateTimeParseException;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import com.querydsl.core.types.Order;
@@ -12,9 +14,11 @@ import com.querydsl.jpa.impl.JPAQueryFactory;
 
 import lombok.RequiredArgsConstructor;
 
+import com.sprint.mopl.common.exception.MoplException;
 import com.sprint.mopl.common.pagination.SortDirection;
 import com.sprint.mopl.user.domain.QUser;
 import com.sprint.mopl.user.domain.User;
+import com.sprint.mopl.user.domain.UserErrorCode;
 import com.sprint.mopl.user.domain.UserRole;
 import com.sprint.mopl.user.domain.UserSortBy;
 
@@ -101,13 +105,13 @@ public class UserQueryRepositoryImpl implements UserQueryRepository {
                     : qUser.role.gt(role).or(qUser.role.eq(role).and(qUser.id.gt(lastId)));
             }
             case LOCKED -> {
-                boolean locked = Boolean.parseBoolean(lastSortValue);
+                boolean locked = this.parseLocked(lastSortValue);
                 yield isDesc
                     ? qUser.locked.lt(locked).or(qUser.locked.eq(locked).and(qUser.id.lt(lastId)))
                     : qUser.locked.gt(locked).or(qUser.locked.eq(locked).and(qUser.id.gt(lastId)));
             }
             case CREATED_AT -> {
-                Instant createdAt = Instant.parse(lastSortValue);
+                Instant createdAt = this.parseCreatedAt(lastSortValue);
                 yield isDesc
                     ? qUser.createdAt.lt(createdAt).or(qUser.createdAt.eq(createdAt).and(qUser.id.lt(lastId)))
                     : qUser.createdAt.gt(createdAt).or(qUser.createdAt.eq(createdAt).and(qUser.id.gt(lastId)));
@@ -140,6 +144,24 @@ public class UserQueryRepositoryImpl implements UserQueryRepository {
     // 정렬 방향에 따른 오름차순/내림차순 결정
     private Order getOrder(SortDirection direction) {
         return direction == SortDirection.DESCENDING ? Order.DESC : Order.ASC;
+    }
 
+    // Instant 커서 값 변환 및 예외 처리
+    private Instant parseCreatedAt(String cursor) {
+        try {
+            return Instant.parse(cursor);
+        } catch (DateTimeParseException exception) {
+            throw new MoplException(UserErrorCode.USER_INVALID_CURSOR,
+                Map.of("cursor", cursor, "sortBy", "createdAt"), exception);
+        }
+    }
+
+    // boolean 커서 값 변환 및 예외 처리
+    private boolean parseLocked(String cursor) {
+        if (!cursor.equals("true") && !cursor.equals("false")) {
+            throw new MoplException(UserErrorCode.USER_INVALID_CURSOR,
+                Map.of("cursor", cursor, "sortBy", "isLocked"));
+        }
+        return Boolean.parseBoolean(cursor);
     }
 }
