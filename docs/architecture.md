@@ -8,11 +8,12 @@
 com.sprint.mopl
 ├── common                  # 모든 도메인이 함께 쓰는 코드
 │   ├── config              # JPA, QueryDSL, Swagger, MapStruct, MVC 설정
-│   ├── dto                 # 공통 응답 (CursorResponse, UserSummary 등)
+│   ├── dto                 # 공통 응답 (UserSummary 등)
 │   ├── entity              # BaseEntity (UUID id, createdAt, updatedAt)
 │   ├── event               # DomainEvent, DomainEventPublisher, SpringDomainEventPublisher
 │   ├── exception           # ErrorCode, MoplException, GlobalExceptionHandler
 │   ├── logging
+│   ├── pagination          # 커서 페이지 (CursorResponse, CursorSort, SortDirection)
 │   └── security
 ├── sse                     # SSE 전송 (도메인이 아님, 아래 SSE 항목 참고)
 └── {domain}                # auth, content, conversation, follow, notification,
