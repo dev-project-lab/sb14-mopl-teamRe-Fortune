@@ -8,6 +8,9 @@ import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
 class CursorResponseTest {
 
     private record Item(UUID id, String name) {
@@ -42,8 +45,8 @@ class CursorResponseTest {
 
         assertThat(response.data()).containsExactly(first, second);
         assertThat(response.hasNext()).isTrue();
-        assertThat(response.nextCursor()).isEqualTo("b");
-        assertThat(response.nextIdAfter()).isEqualTo(second.id());
+        assertThat(response.lastSortValue()).isEqualTo("b");
+        assertThat(response.lastId()).isEqualTo(second.id());
         assertThat(response.totalCount()).isEqualTo(10);
         assertThat(response.sortBy()).isEqualTo("name");
         assertThat(response.sortDirection()).isEqualTo(SortDirection.ASCENDING);
@@ -56,8 +59,8 @@ class CursorResponseTest {
 
         assertThat(response.data()).containsExactly(first, second);
         assertThat(response.hasNext()).isFalse();
-        assertThat(response.nextCursor()).isNull();
-        assertThat(response.nextIdAfter()).isNull();
+        assertThat(response.lastSortValue()).isNull();
+        assertThat(response.lastId()).isNull();
     }
 
     @Test
@@ -67,8 +70,8 @@ class CursorResponseTest {
 
         assertThat(response.data()).isEmpty();
         assertThat(response.hasNext()).isFalse();
-        assertThat(response.nextCursor()).isNull();
-        assertThat(response.nextIdAfter()).isNull();
+        assertThat(response.lastSortValue()).isNull();
+        assertThat(response.lastId()).isNull();
     }
 
     @Test
@@ -83,5 +86,18 @@ class CursorResponseTest {
             .ignoringFields("data")
             .isEqualTo(source);
         assertThat(source.data()).containsExactly(first, second);
+    }
+
+    @Test
+    @DisplayName("JSON 으로 바꾸면 커서 필드 이름은 nextCursor, nextIdAfter 다")
+    void serializedFieldNames() {
+        CursorResponse<Item> response = of(List.of(first, second, third));
+
+        JsonNode json = JsonMapper.shared().valueToTree(response);
+
+        assertThat(json.propertyNames()).containsExactlyInAnyOrder(
+            "data", "nextCursor", "nextIdAfter", "hasNext", "totalCount", "sortBy", "sortDirection");
+        assertThat(json.path("nextCursor").asString()).isEqualTo("b");
+        assertThat(json.path("nextIdAfter").asString()).isEqualTo(second.id().toString());
     }
 }

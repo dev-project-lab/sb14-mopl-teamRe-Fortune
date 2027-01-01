@@ -4,6 +4,8 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.Function;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 /**
  * 커서 페이지네이션 응답.
  *
@@ -42,8 +44,11 @@ import java.util.function.Function;
  */
 public record CursorResponse<T>(
     List<T> data,
-    String nextCursor,
-    UUID nextIdAfter,
+    @JsonProperty("nextCursor")
+    String lastSortValue,
+
+    @JsonProperty("nextIdAfter")
+    UUID lastId,
     boolean hasNext,
     long totalCount,
     String sortBy,
@@ -76,8 +81,8 @@ public record CursorResponse<T>(
     public <R> CursorResponse<R> map(Function<T, R> mapper) {
         return new CursorResponse<>(
             data.stream().map(mapper).toList(),
-            nextCursor,
-            nextIdAfter,
+            lastSortValue,
+            lastId,
             hasNext,
             totalCount,
             sortBy,
