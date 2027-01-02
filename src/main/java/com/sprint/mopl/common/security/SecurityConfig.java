@@ -16,6 +16,8 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
 import org.springframework.security.web.authentication.logout.LogoutHandler;
 import org.springframework.security.web.authentication.session.NullAuthenticatedSessionStrategy;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import lombok.RequiredArgsConstructor;
@@ -65,12 +67,14 @@ public class SecurityConfig {
     private final AuthenticationEntryPoint jwtAuthenticationEntryPoint;
     private final AccessDeniedHandler jwtAccessDeniedHandler;
     private final LogoutHandler logoutHandler;
+    private final CsrfTokenRepository csrfTokenRepository;
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) {
         http
             .csrf(csrf -> csrf
                 .spa()
+                .csrfTokenRepository(csrfTokenRepository)
                 .sessionAuthenticationStrategy(new NullAuthenticatedSessionStrategy()))
             .formLogin(form -> form
                 .loginProcessingUrl("/api/auth/sign-in")
@@ -104,4 +108,8 @@ public class SecurityConfig {
         return http.build();
     }
 
+    @Bean
+    public static CsrfTokenRepository csrfTokenRepository() {
+        return CookieCsrfTokenRepository.withHttpOnlyFalse();
+    }
 }
