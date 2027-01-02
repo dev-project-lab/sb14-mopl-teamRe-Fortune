@@ -58,9 +58,10 @@ public class SseService {
     private void send(UUID userId, SseEmitter emitter, SseEventBuilder event) {
         try {
             emitter.send(event);
-        } catch (IOException | IllegalStateException exception) { // 쓰다가 끊김 | 이미 끝난 연결
-            log.debug("[SSE] 끊긴 연결을 지웁니다. userId={}", userId, exception);
+        } catch (IOException | IllegalStateException exception) { // 쓰다가 끊김 | 이미 끝난 연결, JSON 으로 바꾸지 못함
+            log.debug("[SSE] 보내지 못한 연결을 지웁니다. userId={}", userId, exception);
             emitterStore.remove(userId, emitter);
+            emitter.complete(); // 아직 살아 있는 연결이면 닫아서 화면이 바로 다시 연결하게 한다
         }
     }
 }
