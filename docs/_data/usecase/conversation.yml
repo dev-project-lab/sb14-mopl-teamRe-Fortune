@@ -26,7 +26,7 @@
   code: [conversation]
   api: [POST /api/conversations]
   tables: [conversations, user_conversations, users]
-  state: frame
+  state: done
   notes: [같은 두 사람의 방은 DB가 하나만 허용합니다(uq_conversations_pair_key)., lastestMessage는 API 명세의 철자 그대로입니다. 고치면 화면이 읽지 못합니다.]
   diffs:
     - said: "예외 3a: 메시지 500자 초과는 400"
@@ -139,7 +139,7 @@
   code: [conversation]
   api: [GET /api/conversations/with | userId]
   tables: [conversations, user_conversations, direct_messages, users]
-  state: frame
+  state: done
   sections:
     기본 흐름: |-
       1. 사용자가 상대방의 프로필에서 메시지 보내기를 클릭한다.
