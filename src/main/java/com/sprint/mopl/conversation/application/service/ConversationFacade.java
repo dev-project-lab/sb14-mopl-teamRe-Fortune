@@ -26,6 +26,7 @@ public class ConversationFacade {
     private final ConversationService conversationService;
     private final UserReader userReader;
 
+    // 트랜잭션 안에서 부르지 않는다. 동시에 만들어 중복이 나면 기존 대화방을 다시 조회할 수 없다
     public ConversationDto create(ConversationCreateCommand command) {
         UserSummary with = userReader.getSummary(command.withUserId()); // 없는 회원이면 여기서 404
         return toDto(createOrFind(command), with, command.userId());
