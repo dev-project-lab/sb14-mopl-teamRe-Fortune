@@ -136,6 +136,16 @@ ports:
     files: [common/storage/ImageStorage.java, common/storage/LocalImageStorage.java]
     where: common/storage/
     now: LocalImageStorage가 폴더에 저장합니다. S3 구현은 아직 없습니다. 지금은 콘텐츠 요약 조회만 키를 주소로 바꿀 때 부릅니다.
+  session:
+    name: AuthSessionRepository
+    short: 세션
+    exists: true
+    part: p1
+    home: auth
+    role: 로그인 세션을 저장하고, 확인하고, 교체하고, 지웁니다.
+    files: [auth/application/port/out/AuthSessionRepository.java]
+    where: auth/application/port/out/
+    now: JpaAuthSessionAdapter가 PostgreSQL에 저장합니다. 이후 Redis로 바꿀 예정입니다.
   mail:
     name: 메일 발송
     short: 메일
@@ -144,7 +154,7 @@ ports:
     home: auth
     role: 임시 비밀번호를 메일로 보냅니다.
     where: auth/application/port/out/
-    now: 인터페이스와 구현체가 없고, auth에는 port 폴더도 아직 없습니다. 이름도 정하지 않았습니다.
+    now: 인터페이스와 구현체가 없습니다. 이름도 정하지 않았습니다.
   emitter:
     name: SseEmitterStore
     short: SSE
