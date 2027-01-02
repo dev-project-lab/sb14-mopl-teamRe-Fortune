@@ -97,7 +97,10 @@ class SseSecurityDisconnectTest {
 
     private String signIn(String email) throws Exception {
         String form = "username=" + URLEncoder.encode(email, StandardCharsets.UTF_8) + "&password=" + PASSWORD;
+        String csrfToken = UUID.randomUUID().toString(); // 쿠키와 헤더의 값이 같으면 CSRF 검사를 통과한다
         HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/auth/sign-in"))
+            .header("Cookie", "XSRF-TOKEN=" + csrfToken)
+            .header("X-XSRF-TOKEN", csrfToken)
             .header("Content-Type", "application/x-www-form-urlencoded")
             .POST(HttpRequest.BodyPublishers.ofString(form))
             .build();
