@@ -166,29 +166,38 @@
 - id: ADMIN-SEED
   noId: true
   title: 관리자 계정 자동 생성
-  shortLines: [관리자 계정 자동 생성, (제목만 있음)]
+  shortLines: [관리자 계정 자동 생성]
   actors: [system]
-  titleOnly: true
-  code: []
+  code: [user/adapter/in/init/AdminInitializer.java]
   tables: [users]
-  state: none
-  question: 관리자 계정 자동 생성과 CSRF의 적용 조건, 담당자, 완료 기준은 무엇인가?
-  known: 관리자는 users.role이 ADMIN인 회원입니다. 첫 관리자를 만드는 코드와 SQL은 없습니다.
+  state: done
   sections:
-    비고: 제목만 정해져 있다. 상세 흐름, 담당자, 완료 기준은 구현 전에 합의해야 한다.
+    기본 흐름: |-
+      1. 앱을 켠다.
+      2. 설정한 관리자 이메일의 계정이 없으면 ADMIN 권한의 계정을 만든다.
+    비즈니스 로직: |-
+      1. 환경 변수 ADMIN_EMAIL, ADMIN_PASSWORD를 읽는다.
+      2. 같은 이메일의 계정이 있는지 확인한다.
+      3. 없으면 비밀번호를 해시로 바꿔 ADMIN 계정을 저장한다.
+    예외·대안 흐름: |-
+      1a. 값이 없거나, 이메일 형식이 아니거나, 비밀번호가 8자 미만인 경우: 앱이 켜지지 않는다.
+      2a. 같은 이메일의 계정이 있는 경우: 만들지 않고 권한도 바꾸지 않는다.
 
 - id: CSRF
   noId: true
   title: CSRF
-  shortLines: [CSRF, (제목만 있음)]
+  shortLines: [CSRF]
   actors: [system]
-  titleOnly: true
   code: [common/security/SecurityConfig.java]
   api: [GET /api/auth/csrf-token]
   tables: []
-  state: none
-  question: 관리자 계정 자동 생성과 CSRF의 적용 조건, 담당자, 완료 기준은 무엇인가?
-  known: 토큰을 받는 주소가 API 명세에 있습니다. 화면은 XSRF-TOKEN 쿠키 값을 GET이 아닌 요청의 X-XSRF-TOKEN 헤더에 넣습니다. 서버는 지금 CSRF 검사를 꺼 두었습니다.
-  notes: [SecurityConfig에서 CSRF 검사를 껐습니다(csrf(AbstractHttpConfigurer::disable)).]
+  state: done
   sections:
-    비고: 제목만 정해져 있다. 적용 조건, 담당자, 완료 기준은 구현 전에 합의해야 한다.
+    기본 흐름: |-
+      1. 화면이 CSRF 토큰을 요청한다.
+      2. 서버가 204와 XSRF-TOKEN 쿠키를 응답한다.
+      3. 화면은 GET이 아닌 요청의 X-XSRF-TOKEN 헤더에 쿠키 값을 넣는다.
+    비즈니스 로직: |-
+      1. GET이 아닌 요청은 헤더 값과 쿠키 값을 비교한다.
+      2. 같으면 요청을 처리한다.
+    예외·대안 흐름: "1a. 헤더가 없거나 값이 다른 경우: 403을 응답한다."

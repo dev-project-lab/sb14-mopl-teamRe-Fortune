@@ -10,6 +10,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseCookie;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.stereotype.Component;
 
 import jakarta.servlet.ServletException;
@@ -33,12 +34,13 @@ import com.sprint.mopl.user.application.dto.MoplUserDetails;
 public class LoginSuccessHandler implements AuthenticationSuccessHandler {
 
     private final RefreshTokenCookieManager refreshTokenCookie;
+    private final CsrfTokenRepository csrfTokenRepository;
     private final AuthMapper authMapper;
     private final AuthFacade authFacade;
     private final ObjectMapper objectMapper;
 
     @Override
-    public void onAuthenticationSuccess(@NonNull HttpServletRequest request, HttpServletResponse response, Authentication authentication)
+    public void onAuthenticationSuccess(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response, Authentication authentication)
         throws IOException, ServletException {
         MoplUserDetails principal = (MoplUserDetails)authentication.getPrincipal();
 
@@ -52,6 +54,7 @@ public class LoginSuccessHandler implements AuthenticationSuccessHandler {
         JwtDto body = authMapper.toDto(principal.userDto(), tokenPair.accessToken());
 
         ResponseCookie cookie = refreshTokenCookie.create(tokenPair.refreshToken());
+        csrfTokenRepository.saveToken(csrfTokenRepository.generateToken(request), request, response);
 
         log.info("[Login - 성공] UserId: {}", principal.userDto().id());
 
