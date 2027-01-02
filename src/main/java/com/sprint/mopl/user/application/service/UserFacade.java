@@ -39,7 +39,9 @@ public class UserFacade {
         try {
             return userService.updateProfile(command, profileKey);
         } catch (RuntimeException exception) {
-            this.imageStorage.delete(profileKey);
+            if (profileKey != null) {
+                this.imageStorage.delete(profileKey);
+            }
             throw exception;
         }
 
