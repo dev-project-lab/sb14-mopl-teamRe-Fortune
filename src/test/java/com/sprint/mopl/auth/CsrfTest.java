@@ -122,6 +122,39 @@ class CsrfTest {
         assertThat(signOut.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
     }
 
+    @Test
+    @DisplayName("XSRF-TOKEN 은 로그인하면 바뀌고, 로그인한 뒤의 요청에서는 바뀌지 않는다")
+    void rotatesTokenOnlyOnSignIn() {
+        send(HttpMethod.GET, "/api/auth/csrf-token", null, null, null);
+        send(HttpMethod.POST, "/api/users", cookies.get("XSRF-TOKEN"), MediaType.APPLICATION_JSON,
+            Map.of("name", "회원", "email", email, "password", PASSWORD));
+        String tokenBeforeSignIn = cookies.get("XSRF-TOKEN");
+
+        MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+        form.add("username", email);
+        form.add("password", PASSWORD);
+        ResponseEntity<String> signIn = send(HttpMethod.POST, "/api/auth/sign-in", tokenBeforeSignIn,
+            MediaType.APPLICATION_FORM_URLENCODED, form);
+
+        assertThat(signIn.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(cookies.get("XSRF-TOKEN")).isNotBlank().isNotEqualTo(tokenBeforeSignIn);
+
+        String accessToken = JsonPath.read(signIn.getBody(), "$.accessToken");
+        ResponseEntity<Void> get = client()
+            .get()
+            .uri("/api/contents/{id}", UUID.randomUUID())
+            .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+            .header(HttpHeaders.COOKIE, "XSRF-TOKEN=" + cookies.get("XSRF-TOKEN"))
+            .exchange((request, response) -> ResponseEntity.status(response.getStatusCode())
+                .headers(response.getHeaders())
+                .build());
+
+        // 404는 인증을 통과했다는 뜻이다
+        assertThat(get.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(get.getHeaders().getOrEmpty(HttpHeaders.SET_COOKIE))
+            .noneMatch(cookie -> cookie.startsWith("XSRF-TOKEN="));
+    }
+
     private RestClient client() {
         return RestClient.create("http://localhost:" + port);
     }
