@@ -1,10 +1,11 @@
-package com.sprint.mopl.auth.application.dto;
+package com.sprint.mopl.common.dto;
 
 import java.util.UUID;
 
 public record TokenSubject(
     String email,
     String role,
-    UUID userId
+    UUID userId,
+    String sessionId
 ) {
 }

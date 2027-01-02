@@ -21,6 +21,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,6 +38,7 @@ import com.sprint.mopl.content.domain.ContentTag;
 @AutoConfigureMockMvc
 @Import(PostgresTestConfig.class)
 @Transactional
+@WithMockUser(roles = "ADMIN")
 class ContentUpdateTest {
 
     private static final String OLD_KEY = "contents/old.png";

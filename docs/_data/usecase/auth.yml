@@ -32,7 +32,6 @@
   api: ["POST /api/auth/sign-in | form 형식, 이메일은 username 필드"]
   tables: [users, auth_sessions, history_sessions]
   state: frame
-  notes: [auth에는 Entity와 Repository가 아직 없습니다. 테이블은 있습니다.]
   sections:
     기본 흐름: |-
       1. 이메일과 비밀번호를 검증한다.
@@ -87,7 +86,7 @@
   code: [auth]
   api: [POST /api/auth/sign-out]
   tables: [auth_sessions]
-  state: frame
+  state: done
   sections:
     기본 흐름: |-
       1. 회원이 로그아웃을 요청한다.
@@ -147,8 +146,7 @@
   code: [auth, common/security/SecurityConfig.java]
   api: ["POST /api/auth/refresh | 토큰 재발급, REFRESH_TOKEN 쿠키"]
   tables: [users, auth_sessions, history_sessions]
-  state: none
-  notes: [SecurityConfig가 지금은 모든 요청을 통과시킵니다. 세션과 JWT를 검증하는 코드가 아직 없습니다.]
+  state: frame
   sections:
     기본 흐름: |-
       1. 세션 ID 검증한다.

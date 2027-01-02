@@ -153,9 +153,6 @@ missing:
   - uc: UC-A03-2
     text: 소셜 로그인 코드와 라이브러리가 없습니다. API 명세에도 주소가 없고, 화면만 /oauth2/authorization/google과 kakao를 부릅니다.
     src: [build.gradle, 소셜 로그인 자리만 주석]
-  - uc: UC-A06
-    text: 세션과 JWT를 검증하는 코드가 없습니다. 지금은 모든 요청을 통과시킵니다.
-    src: [src/main/java/com/sprint/mopl/common/security/SecurityConfig.java, anyRequest().permitAll()]
   - uc: ADMIN-SEED
     text: 첫 관리자 계정을 만드는 코드와 SQL이 없습니다.
     src: [src/main/resources/db/migration/V20261223_0900__init.sql, users.role]
