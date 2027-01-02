@@ -1,5 +1,7 @@
 package com.sprint.mopl.conversation.adapter.in.web;
 
+import java.util.UUID;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -25,4 +27,13 @@ public interface ConversationApi {
     @ApiResponse(responseCode = "404", description = "없는 회원",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     ConversationDto create(@Parameter(hidden = true) TokenSubject subject, @Valid ConversationCreateRequest request);
+
+    @Operation(summary = "특정 사용자와의 대화방 조회", description = "상대 회원의 ID로 나와의 대화방을 찾습니다.")
+    @ApiResponse(responseCode = "200", description = "대화방 조회 성공")
+    @ApiResponse(responseCode = "404", description = "없는 회원, 또는 그 회원과의 대화방이 없음",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    ConversationDto findWith(
+        @Parameter(hidden = true) TokenSubject subject,
+        @Parameter(description = "상대 회원의 ID") UUID withUserId
+    );
 }
