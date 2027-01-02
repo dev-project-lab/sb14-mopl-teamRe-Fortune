@@ -59,6 +59,8 @@ class UploadSizeLimitTest {
         RestClient.create("http://localhost:" + port).post()
             .uri("/api/contents")
             .header(HttpHeaders.AUTHORIZATION, "Bearer test-token")
+            .header(HttpHeaders.COOKIE, "XSRF-TOKEN=test-csrf")
+            .header("X-XSRF-TOKEN", "test-csrf")
             .contentType(MediaType.MULTIPART_FORM_DATA)
             .body(parts)
             .exchange((request, response) -> {

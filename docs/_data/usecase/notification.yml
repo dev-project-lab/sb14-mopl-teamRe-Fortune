@@ -25,7 +25,7 @@
   code: [notification]
   api: ["DELETE /api/notifications/{notificationId}"]
   tables: [notifications]
-  state: frame
+  state: done
   notes: [읽음 상태를 저장하는 컬럼은 없습니다. 읽으면 행을 지웁니다.]
   sections:
     기본 흐름: |-

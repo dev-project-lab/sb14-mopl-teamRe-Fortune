@@ -1,6 +1,7 @@
 package com.sprint.mopl.content;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -72,7 +73,8 @@ class ContentUpdateTest {
     @DisplayName("썸네일 없이 수정하면 제목, 설명, 태그만 바뀌고 기존 썸네일은 유지된다")
     void updateWithoutThumbnail() throws Exception {
         mockMvc.perform(multipart(HttpMethod.PATCH, "/api/contents/{contentId}", contentId)
-                .file(request("새 제목")))
+                .file(request("새 제목"))
+                .with(csrf()))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.title").value("새 제목"))
             .andExpect(jsonPath("$.thumbnailUrl").value("/images/" + OLD_KEY))
@@ -91,7 +93,8 @@ class ContentUpdateTest {
     void updateWithThumbnail() throws Exception {
         mockMvc.perform(multipart(HttpMethod.PATCH, "/api/contents/{contentId}", contentId)
                 .file(request("새 제목"))
-                .file(new MockMultipartFile("thumbnail", "new.png", MediaType.IMAGE_PNG_VALUE, IMAGE)))
+                .file(new MockMultipartFile("thumbnail", "new.png", MediaType.IMAGE_PNG_VALUE, IMAGE))
+                .with(csrf()))
             .andExpect(status().isOk());
 
         flushAndClear();
@@ -104,7 +107,8 @@ class ContentUpdateTest {
     @DisplayName("수정할 제목이 비어 있으면 바꾸지 않고 400을 응답한다")
     void updateFailsWhenTitleIsBlank() throws Exception {
         mockMvc.perform(multipart(HttpMethod.PATCH, "/api/contents/{contentId}", contentId)
-                .file(request(" ")))
+                .file(request(" "))
+                .with(csrf()))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.details.title").value("제목은 필수입니다."));
 
@@ -117,7 +121,8 @@ class ContentUpdateTest {
     @DisplayName("없는 콘텐츠를 수정하면 404를 응답한다")
     void updateNotFound() throws Exception {
         mockMvc.perform(multipart(HttpMethod.PATCH, "/api/contents/{contentId}", UUID.randomUUID())
-                .file(request("새 제목")))
+                .file(request("새 제목"))
+                .with(csrf()))
             .andExpect(status().isNotFound());
     }
 

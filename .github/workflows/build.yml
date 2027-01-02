@@ -23,6 +23,8 @@ jobs:
       JWT_SECRET: replace-with-at-least-32-byte-secret-key
       JWT_ACCESS_EXPIRATION_MS: 1800000
       JWT_REFRESH_EXPIRATION_MS: 1209600000
+      ADMIN_EMAIL: admin@example.com
+      ADMIN_PASSWORD: example1234
     steps:
       - uses: actions/checkout@v6
         with:

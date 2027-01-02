@@ -22,6 +22,12 @@ docker compose up -d --wait
 
 `.env`에는 로컬 DB 계정이 들어 있습니다. 없으면 DB가 켜지지 않습니다. 값은 고치지 않아도 되고, Git에는 올라가지 않습니다.
 
+앱을 켜면 `ADMIN_EMAIL`, `ADMIN_PASSWORD`로 첫 관리자(`ADMIN`) 계정을 만듭니다. 같은 이메일의 계정이 이미 있으면 만들지 않습니다.
+
+- 두 값이 없거나, 이메일 형식이 아니거나, 비밀번호가 8자보다 짧으면 앱과 통합 테스트가 켜지지 않습니다.
+- 전에 만든 `.env`가 있으면 `.env.example`의 두 줄을 옮겨 적습니다.
+- 계정을 만든 뒤에 `ADMIN_PASSWORD`를 바꿔도 기존 계정의 비밀번호는 바뀌지 않습니다.
+
 다른 터미널에서 `curl -fsS http://localhost:8080/actuator/health`를 실행해 `"status":"UP"`을 확인합니다. 앱은 Ctrl+C로 종료하고 DB와 Redis는 `
 docker compose down`으로 중지합니다. PostgreSQL 데이터는 볼륨에 남습니다.
 
@@ -35,6 +41,24 @@ docker compose down`으로 중지합니다. PostgreSQL 데이터는 볼륨에 �
 컨테이너를 따로 띄우므로 로컬 DB와 완전히 분리됩니다. `docker compose up`은 필요 없고 Docker만 켜져 있으면 됩니다. 컨테이너는 테스트가 끝나면 삭제됩니다.
 
 외부 키(JWT, 소셜 로그인, 메일 등)나 포트 변경이 필요하면 `.env`를 고칩니다. 앱 기동 시 자동으로 읽힙니다. IDE에서 테스트를 직접 실행하면 `test` 프로필을 지정하세요. DB가 필요한 테스트는 `@Import(PostgresTestConfig.class)`를 붙여야 격리된 컨테이너에 연결됩니다.
+
+## API를 직접 부를 때 (CSRF)
+
+GET이 아닌 요청(POST, PATCH, DELETE)은 `XSRF-TOKEN` 쿠키 값을 `X-XSRF-TOKEN` 헤더에 넣어야 합니다. 없거나 다르면 403입니다.
+
+- **화면, Swagger:** 자동으로 넣습니다.
+- **curl, Postman:** 먼저 `GET /api/auth/csrf-token`으로 쿠키를 받고, 그 값을 헤더와 쿠키에 함께 보냅니다.
+
+```sh
+curl -s -c cookies.txt http://localhost:8080/api/auth/csrf-token
+TOKEN=$(awk '$6=="XSRF-TOKEN"{print $7}' cookies.txt)
+curl -b cookies.txt -c cookies.txt -H "X-XSRF-TOKEN: $TOKEN" \
+  -d 'username=이메일' -d 'password=비밀번호' http://localhost:8080/api/auth/sign-in
+# 로그인하면 토큰이 바뀌므로 다시 읽습니다
+TOKEN=$(awk '$6=="XSRF-TOKEN"{print $7}' cookies.txt)
+```
+
+- **테스트:** MockMvc 요청에 `.with(csrf())`를 붙입니다(`SecurityMockMvcRequestPostProcessors.csrf`).
 
 ## 팀 작업
 
