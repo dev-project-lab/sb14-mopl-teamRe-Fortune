@@ -2,6 +2,7 @@ package com.sprint.mopl.conversation;
 
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -82,7 +83,7 @@ class ConversationApiTest {
         create(me, me.userId())
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.exceptionName").value("SELF_CONVERSATION_NOT_ALLOWED"));
-        mockMvc.perform(post("/api/conversations").with(login(me))
+        mockMvc.perform(post("/api/conversations").with(login(me)).with(csrf())
                 .contentType(MediaType.APPLICATION_JSON).content("{}"))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.details.withUserId").value("대화 상대는 필수입니다."));
@@ -136,7 +137,7 @@ class ConversationApiTest {
     }
 
     private ResultActions create(UserSummary user, UUID withUserId) throws Exception {
-        return mockMvc.perform(post("/api/conversations").with(login(user))
+        return mockMvc.perform(post("/api/conversations").with(login(user)).with(csrf())
             .contentType(MediaType.APPLICATION_JSON)
             .content("{\"withUserId\": \"%s\"}".formatted(withUserId)));
     }
