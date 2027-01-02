@@ -1,15 +1,25 @@
 package com.sprint.mopl.user.adapter.in.web;
 
+import java.util.UUID;
+
+import org.springframework.http.MediaType;
+import org.springframework.web.multipart.MultipartFile;
+
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Encoding;
 import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.parameters.RequestBody;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
+import com.sprint.mopl.common.dto.TokenSubject;
 import com.sprint.mopl.common.exception.ErrorResponse;
 import com.sprint.mopl.user.adapter.in.web.dto.UserCreateRequest;
+import com.sprint.mopl.user.adapter.in.web.dto.UserUpdateRequest;
 import com.sprint.mopl.user.application.dto.UserDto;
 
 /**
@@ -25,4 +35,24 @@ public interface UserApi {
     @ApiResponse(responseCode = "409", description = "이미 사용 중인 이메일",
         content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     UserDto signup(@Valid UserCreateRequest request);
+
+    @Operation(summary = "프로필 단건 조회", description = "회원 ID로 프로필을 조회합니다.")
+    @ApiResponse(responseCode = "200", description = "프로필 조회 성공")
+    @ApiResponse(responseCode = "401", description = "로그인하지 않았거나 유효하지 않은 토큰",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "404", description = "없는 회원",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    UserDto getProfile(UUID userId);
+
+    @Operation(summary = "프로필 수정", description = "본인의 이름과 프로필 이미지를 수정합니다. 이미지를 보내지 않으면 기존 이미지를 유지합니다.")
+    // Swagger 화면이 request 를 JSON 으로 보내게 한다. 없으면 화면에서 실행할 때 실패한다
+    @RequestBody(content = @Content(mediaType = MediaType.MULTIPART_FORM_DATA_VALUE,
+        encoding = @Encoding(name = "request", contentType = MediaType.APPLICATION_JSON_VALUE)))
+    @ApiResponse(responseCode = "200", description = "프로필 수정 성공")
+    @ApiResponse(responseCode = "401", description = "로그인하지 않았거나 유효하지 않은 토큰",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "403", description = "본인이 아닌 회원의 프로필 수정",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    UserDto updateProfile(@Parameter(hidden = true) TokenSubject principal, UUID userId,
+        @Valid UserUpdateRequest request, MultipartFile image);
 }

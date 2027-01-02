@@ -19,9 +19,11 @@ import lombok.extern.slf4j.Slf4j;
 
 import com.sprint.mopl.common.dto.UserSummary;
 import com.sprint.mopl.common.exception.MoplException;
+import com.sprint.mopl.common.storage.ImageStorage;
 import com.sprint.mopl.user.adapter.out.persistence.UserRepository;
 import com.sprint.mopl.user.application.dto.UserCreateCommand;
 import com.sprint.mopl.user.application.dto.UserDto;
+import com.sprint.mopl.user.application.dto.UserUpdateCommand;
 import com.sprint.mopl.user.application.mapper.UserMapper;
 import com.sprint.mopl.user.application.port.in.UserReader;
 import com.sprint.mopl.user.application.port.in.UserWriter;
@@ -47,6 +49,7 @@ public class UserService implements UserReader, UserWriter {
     private final PasswordEncoder passwordEncoder;
     private final UserRepository userRepository;
     private final UserMapper userMapper;
+    private final ImageStorage imageStorage;
 
     @Override
     public UserSummary getSummary(UUID userId) {
@@ -102,11 +105,13 @@ public class UserService implements UserReader, UserWriter {
     }
 
     @Transactional
-    public UserDto updateProfileKey(UUID userId) {
-        User user = this.findById(userId);
-        // TODO : Storage Port 연계 수정 필요
-        String profileImageKey = "";
-        user.updateProfileKey(profileImageKey);
+    public UserDto updateProfile(UserUpdateCommand command, String profileKey) {
+        if (!command.principalId().equals(command.userId())) {
+            throw new MoplException(UserErrorCode.USER_ACCESS_DENIED);
+        }
+        User user = this.findById(command.userId());
+        user.updateProfileKey(profileKey);
+        user.updateName(command.name());
         return this.toUserDto(user);
     }
 
@@ -136,12 +141,12 @@ public class UserService implements UserReader, UserWriter {
     }
 
     private UserDto toUserDto(User user) {
-        String profileUrlPath = user.getProfileImageKey(); // TODO : Storage Port 연계 수정 필요
+        String profileUrlPath = this.toProfileUrl(user.getProfileImageKey());
         return userMapper.toDto(user, profileUrlPath);
     }
 
     private UserSummary toUserSummary(User user) {
-        String profileUrlPath = user.getProfileImageKey(); // TODO : Storage Port 연계 수정 필요
+        String profileUrlPath = this.toProfileUrl(user.getProfileImageKey());
         return userMapper.toSummary(user, profileUrlPath);
     }
 
@@ -149,4 +154,9 @@ public class UserService implements UserReader, UserWriter {
         return exception.getCause() instanceof ConstraintViolationException cause
             && User.EMAIL_UNIQUE_CONSTRAINT.equalsIgnoreCase(cause.getConstraintName());
     }
+
+    private String toProfileUrl(String key) {
+        return key == null ? null : imageStorage.toUrl(key);
+    }
+
 }
