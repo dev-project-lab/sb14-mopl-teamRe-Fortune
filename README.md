@@ -52,8 +52,10 @@ GET이 아닌 요청(POST, PATCH, DELETE)은 `XSRF-TOKEN` 쿠키 값을 `X-XSRF-
 ```sh
 curl -s -c cookies.txt http://localhost:8080/api/auth/csrf-token
 TOKEN=$(awk '$6=="XSRF-TOKEN"{print $7}' cookies.txt)
-curl -b cookies.txt -H "X-XSRF-TOKEN: $TOKEN" \
+curl -b cookies.txt -c cookies.txt -H "X-XSRF-TOKEN: $TOKEN" \
   -d 'username=이메일' -d 'password=비밀번호' http://localhost:8080/api/auth/sign-in
+# 로그인하면 토큰이 바뀌므로 다시 읽습니다
+TOKEN=$(awk '$6=="XSRF-TOKEN"{print $7}' cookies.txt)
 ```
 
 - **테스트:** MockMvc 요청에 `.with(csrf())`를 붙입니다(`SecurityMockMvcRequestPostProcessors.csrf`).
