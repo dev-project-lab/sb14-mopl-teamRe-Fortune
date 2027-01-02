@@ -125,7 +125,7 @@ class SseDisconnectTest {
     static class App {
     }
 
-    // GET /api/sse 는 로그인한 회원을 받는 방법(#25)이 생긴 뒤에 만들어서, 테스트용 주소로 연다
+    // 로그인 없이 연결만 확인하려고 테스트용 주소로 연다
     @RestController
     static class TestController {
 
