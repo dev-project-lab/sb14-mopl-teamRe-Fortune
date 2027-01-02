@@ -20,6 +20,7 @@ import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import jakarta.servlet.DispatcherType;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -88,6 +89,8 @@ public class SecurityConfig {
             )
             .httpBasic(AbstractHttpConfigurer::disable) // Basic 인증 미사용 (매 요청마다 아이디/비밀번호 전송 방식)
             .authorizeHttpRequests(auth -> auth
+                // 처음에 로그인 검사를 통과한 비동기 요청(SSE)을 서버가 다시 넘길 때다. 로그인 정보가 없어 막으면 연결이 끊길 때마다 ERROR 가 남는다
+                .dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll()
                 .requestMatchers(PUBLIC_URLS).permitAll()
                 .requestMatchers(HttpMethod.GET, PUBLIC_GET_URLS).permitAll()
                 .requestMatchers(HttpMethod.POST, PUBLIC_POST_URLS).permitAll()

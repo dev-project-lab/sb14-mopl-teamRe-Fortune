@@ -93,6 +93,19 @@ class SseDisconnectTest {
     }
 
     @Test
+    @DisplayName("JSON으로 바꿀 수 없는 내용을 보내다 실패하면 응답도 끝내서 화면이 바로 다시 연결하게 한다")
+    void closeWhenDataCannotBeConverted() throws Exception {
+        try (Socket tab = new Socket("localhost", port)) {
+            BufferedReader response = openTab(tab);
+
+            sseService.send(USER_ID, "notifications", new Unconvertible());
+
+            assertThat(store.findAll(USER_ID)).isEmpty();
+            assertThat(response.lines()).contains(":connected"); // 끝까지 읽는다. 응답이 끝나지 않으면 5초 뒤 예외가 난다
+        }
+    }
+
+    @Test
     @DisplayName("다른 알 수 없는 오류는 그대로 500을 응답하고 [심각] 로그를 남긴다")
     void otherErrors() throws Exception {
         HttpURLConnection connection =
@@ -107,13 +120,25 @@ class SseDisconnectTest {
 
     private void openAndCloseTab() throws IOException {
         try (Socket tab = new Socket("localhost", port)) {
-            tab.getOutputStream().write(("GET /test/sse HTTP/1.1\r\nHost: localhost\r\n\r\n")
-                .getBytes(StandardCharsets.US_ASCII));
-            tab.setSoTimeout(5000); // 연결하자마자 200 이 와야 한다. 30초 신호를 기다리지 않는다
-            String status = new BufferedReader(new InputStreamReader(tab.getInputStream(), StandardCharsets.UTF_8))
-                .readLine();
-            assertThat(status).contains("200");
+            openTab(tab);
             tab.setSoLinger(true, 0); // 닫는 순간 서버와의 연결을 바로 끊는다
+        }
+    }
+
+    private BufferedReader openTab(Socket tab) throws IOException {
+        tab.getOutputStream().write(("GET /test/sse HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")
+            .getBytes(StandardCharsets.US_ASCII));
+        tab.setSoTimeout(5000); // 연결하자마자 200 이 와야 한다. 30초 신호를 기다리지 않는다
+        BufferedReader response =
+            new BufferedReader(new InputStreamReader(tab.getInputStream(), StandardCharsets.UTF_8));
+        assertThat(response.readLine()).contains("200");
+        return response;
+    }
+
+    static class Unconvertible {
+
+        public String getTitle() {
+            throw new UnsupportedOperationException("cannot convert");
         }
     }
 
@@ -125,7 +150,7 @@ class SseDisconnectTest {
     static class App {
     }
 
-    // GET /api/sse 는 로그인한 회원을 받는 방법(#25)이 생긴 뒤에 만들어서, 테스트용 주소로 연다
+    // 로그인 없이 연결만 확인하려고 테스트용 주소로 연다
     @RestController
     static class TestController {
 
