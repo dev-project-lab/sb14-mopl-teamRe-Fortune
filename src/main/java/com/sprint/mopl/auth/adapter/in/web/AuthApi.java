@@ -58,4 +58,10 @@ public interface AuthApi {
     default void signOut() {
         throw new IllegalStateException("로그아웃 필터가 처리해야 하는 요청입니다.");
     }
+
+    @Operation(summary = "CSRF 토큰 발급",
+        description = "XSRF-TOKEN 쿠키를 내려줍니다. GET이 아닌 요청은 이 쿠키 값을 X-XSRF-TOKEN 헤더에 넣어야 합니다.")
+    @SecurityRequirements // 로그인 없이 호출
+    @ApiResponse(responseCode = "204", description = "토큰 발급 성공 (본문 없음, XSRF-TOKEN 쿠키)")
+    void getCsrfToken();
 }

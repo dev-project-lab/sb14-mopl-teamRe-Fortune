@@ -42,6 +42,24 @@ docker compose down`으로 중지합니다. PostgreSQL 데이터는 볼륨에 �
 
 외부 키(JWT, 소셜 로그인, 메일 등)나 포트 변경이 필요하면 `.env`를 고칩니다. 앱 기동 시 자동으로 읽힙니다. IDE에서 테스트를 직접 실행하면 `test` 프로필을 지정하세요. DB가 필요한 테스트는 `@Import(PostgresTestConfig.class)`를 붙여야 격리된 컨테이너에 연결됩니다.
 
+## API를 직접 부를 때 (CSRF)
+
+GET이 아닌 요청(POST, PATCH, DELETE)은 `XSRF-TOKEN` 쿠키 값을 `X-XSRF-TOKEN` 헤더에 넣어야 합니다. 없거나 다르면 403입니다.
+
+- **화면, Swagger:** 자동으로 넣습니다.
+- **curl, Postman:** 먼저 `GET /api/auth/csrf-token`으로 쿠키를 받고, 그 값을 헤더와 쿠키에 함께 보냅니다.
+
+```sh
+curl -s -c cookies.txt http://localhost:8080/api/auth/csrf-token
+TOKEN=$(awk '$6=="XSRF-TOKEN"{print $7}' cookies.txt)
+curl -b cookies.txt -c cookies.txt -H "X-XSRF-TOKEN: $TOKEN" \
+  -d 'username=이메일' -d 'password=비밀번호' http://localhost:8080/api/auth/sign-in
+# 로그인하면 토큰이 바뀌므로 다시 읽습니다
+TOKEN=$(awk '$6=="XSRF-TOKEN"{print $7}' cookies.txt)
+```
+
+- **테스트:** MockMvc 요청에 `.with(csrf())`를 붙입니다(`SecurityMockMvcRequestPostProcessors.csrf`).
+
 ## 팀 작업
 
 - [기여 가이드](CONTRIBUTING.md)에서 이슈, 커밋, PR 순서를 확인합니다.

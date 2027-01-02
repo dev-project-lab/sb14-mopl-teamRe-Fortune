@@ -20,6 +20,7 @@ logging:
     com.sprint.mopl: debug             # 내 패키지
     org.hibernate.SQL: debug           # 실행되는 쿼리
     org.hibernate.orm.jdbc.bind: trace # 쿼리에 들어간 값 (Boot 3)
+    org.springframework.security.web.csrf: debug
 management:
   endpoints:
     web:
