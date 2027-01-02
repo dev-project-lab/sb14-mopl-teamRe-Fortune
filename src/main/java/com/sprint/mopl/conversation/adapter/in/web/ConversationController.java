@@ -4,6 +4,7 @@ import java.util.UUID;
 
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -43,5 +44,14 @@ public class ConversationController implements ConversationApi {
         @RequestParam("userId") UUID withUserId // API 명세의 userId 는 내가 아니라 상대다
     ) {
         return conversationFacade.getConversationWith(subject.userId(), withUserId);
+    }
+
+    @Override
+    @GetMapping("/{conversationId}")
+    public ConversationDto find(
+        @AuthenticationPrincipal TokenSubject subject,
+        @PathVariable UUID conversationId
+    ) {
+        return conversationFacade.getConversation(conversationId, subject.userId());
     }
 }

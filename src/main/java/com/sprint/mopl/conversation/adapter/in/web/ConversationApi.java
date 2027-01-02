@@ -36,4 +36,12 @@ public interface ConversationApi {
         @Parameter(hidden = true) TokenSubject subject,
         @Parameter(description = "상대 회원의 ID") UUID withUserId
     );
+
+    @Operation(summary = "대화방 정보 조회", description = "내가 참여한 대화방의 정보를 조회합니다.")
+    @ApiResponse(responseCode = "200", description = "대화방 조회 성공")
+    @ApiResponse(responseCode = "403", description = "참여하지 않은 대화방",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "404", description = "없는 대화방",
+        content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    ConversationDto find(@Parameter(hidden = true) TokenSubject subject, UUID conversationId);
 }
